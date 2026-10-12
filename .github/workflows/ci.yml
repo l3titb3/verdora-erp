@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Chạy tay khi lần đẩy không tự kích hoạt kiểm tra (ví dụ đẩy từ phiên làm việc tự động)
+  workflow_dispatch:
 
 jobs:
   test:
