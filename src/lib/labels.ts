@@ -1,11 +1,13 @@
 import type {
   ActivityType,
+  BrokerKind,
   ContractStatus,
   ContractType,
   CustomerStatus,
   CustomerType,
   OpportunityStage,
   PaymentMethod,
+  PayoutStatus,
   QuoteStatus,
   Role,
   SignerLevel,
@@ -15,7 +17,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   GIAM_DOC: 'Giám đốc',
   PGD_KINH_DOANH: 'PGĐ phụ trách Kinh doanh',
   PGD_KY_THUAT: 'PGĐ phụ trách Kỹ thuật - Thi công',
-  KE_TOAN: 'Hành chính - Kế toán',
+  KE_TOAN: 'Kế toán',
   NV_KINH_DOANH: 'Nhân viên kinh doanh',
 }
 
@@ -141,3 +143,18 @@ export const PRODUCT_GROUPS: Record<string, string> = {
 }
 
 export const VAT_RATES = [0, 5, 8, 10]
+
+export const BROKER_KIND_LABEL: Record<BrokerKind, string> = {
+  NOI_BO: 'Người lao động, thành viên Ban Giám đốc',
+  BEN_NGOAI: 'Bên môi giới ngoài Công ty',
+}
+
+export const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
+  DE_NGHI: 'Đề nghị chi',
+  DA_DUYET: 'Đã duyệt, chờ chuyển khoản',
+  DA_CHI: 'Đã chuyển khoản',
+  HUY: 'Đã hủy',
+}
+
+/** Kênh của Công ty: khách hàng tự liên hệ qua các kênh này không áp dụng chi phí môi giới (QC-KD-01 Điều 4) */
+export const COMPANY_CHANNELS = ['Zalo OA', 'Fanpage', 'TikTok', 'Google Business', 'Website']

@@ -3,6 +3,7 @@ import type { SessionUser } from '../auth'
 import { addDays, dateOnlyToInstant, todayVN } from '../rules/dates'
 import { receivableScope } from '../permissions'
 import type { Prisma } from '@prisma/client'
+import { payoutsAwaiting, registrationsAwaiting } from './brokerage'
 
 /** Điều kiện báo giá đang chờ người dùng duyệt */
 export function quotesAwaiting(user: SessionUser): Prisma.QuoteWhereInput | null {
@@ -28,7 +29,7 @@ export async function navCounts(user: SessionUser) {
   const endOfToday = dateOnlyToInstant(addDays(todayVN(), 1))
   const quoteWhere = quotesAwaiting(user)
   const contractWhere = contractsAwaiting(user)
-  const [tasks, quotes, contracts, overdue] = await Promise.all([
+  const [tasks, quotes, contracts, overdue, regs, payouts] = await Promise.all([
     prisma.activity.count({ where: { assigneeId: user.id, doneAt: null, dueAt: { lt: endOfToday } } }),
     quoteWhere ? prisma.quote.count({ where: quoteWhere }) : 0,
     contractWhere ? prisma.contract.count({ where: contractWhere }) : 0,
@@ -39,6 +40,8 @@ export async function navCounts(user: SessionUser) {
         select: { amount: true, paidAmount: true },
       })
       .then((rows) => rows.filter((r) => r.amount - r.paidAmount > 0).length),
+    registrationsAwaiting(user),
+    payoutsAwaiting(user),
   ])
-  return { tasks, quotes, contracts, overdue }
+  return { tasks, quotes, contracts, overdue, brokerage: regs.length + payouts.length }
 }

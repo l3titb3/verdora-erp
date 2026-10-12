@@ -50,4 +50,12 @@ export const can = {
   manageSettings: (u: U) => is(u, 'GIAM_DOC'),
   /** Giám đốc chấp thuận triển khai khi chưa nhận tạm ứng */
   waiveAdvance: (u: U) => is(u, 'GIAM_DOC'),
+  /** Lập phiếu đăng ký người mang về BM-KD-13 (QC-KD-01 Điều 5.1) */
+  registerBroker: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'PGD_KY_THUAT', 'NV_KINH_DOANH'),
+  /** Xem chi phí môi giới, bảng tổng hợp theo quý (QC-KD-01 Điều 8.3) */
+  viewBrokerage: (u: U) => seesAll(u),
+  /** Lập đề nghị chi, ghi chuyển khoản: Giám đốc lập, kế toán kiểm soát (QC-KD-01 Điều 8.1) */
+  managePayouts: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Phiếu giao vai trò khi cấp mã công trình (Quy chế 05.1 Điều 4.2) */
+  assignRoles: (u: U) => is(u, 'GIAM_DOC'),
 }

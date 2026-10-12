@@ -26,7 +26,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     where: { id },
     include: {
       customer: true,
-      opportunity: true,
+      opportunity: { include: { broker: { select: { name: true } } } },
       segment: true,
       lines: { orderBy: { sortOrder: 'asc' } },
       createdBy: { select: { name: true } },
@@ -91,8 +91,18 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
           <Line label={`Thuế GTGT ${q.vatRate}%`} value={formatVnd(q.vatAmount)} />
           <Line label="Tổng cộng" value={formatVnd(q.total)} strong />
           <Line label="Giá vốn dự kiến (nội bộ)" value={formatVnd(q.costTotal)} />
-          <Line label="Biên LN gộp" value={`${formatPercent(q.grossMargin)}${floor !== null ? ` (sàn ${floor}%)` : ''}`} warn={floor !== null && q.grossMargin < floor} />
+          <Line label="Biên LN gộp" value={`${formatPercent(q.grossMargin)}${q.brokerFee === 0 && floor !== null ? ` (sàn ${floor}%)` : ''}`} warn={q.brokerFee === 0 && floor !== null && q.grossMargin < floor} />
+          {q.brokerFee > 0 && <Line label={`Chi phí môi giới ${q.brokerRate.toLocaleString('vi-VN')}% (nội bộ)`} value={formatVnd(q.brokerFee)} />}
+          {q.brokerFee > 0 && <Line label="Biên LN gộp sau môi giới" value={`${formatPercent(q.marginAfterBroker)}${floor !== null ? ` (sàn ${floor}%)` : ''}`} warn={floor !== null && q.marginAfterBroker < floor} />}
+          {q.contributionMargin !== null && q.segment.contributionFloor !== null && (
+            <Line label="Biên LNĐG (sau chi phí chung)" value={`${formatPercent(q.contributionMargin)} (sàn ${q.segment.contributionFloor}%)`} warn={q.contributionMargin < q.segment.contributionFloor} />
+          )}
         </dl>
+        {q.opportunity?.broker && (
+          <p className="mt-3 text-right text-xs text-muted">
+            Người mang về: {q.opportunity.broker.name}{q.isRenewal ? ' · tái ký' : ''}. Chi phí môi giới tính vào dự toán, không in trên báo giá gửi khách (QC-KD-01 Điều 5.3).
+          </p>
+        )}
       </Card>
 
       <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">

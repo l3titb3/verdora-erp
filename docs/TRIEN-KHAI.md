@@ -1,6 +1,6 @@
 # Triển khai lên máy chủ
 
-Phần mềm cần một máy chủ chạy liên tục, có cơ sở dữ liệu PostgreSQL và địa chỉ truy cập qua HTTPS. Với 05 người dùng, một máy chủ ảo (VPS) Linux 2 vCPU, 2 - 4 GB RAM, 40 GB ổ đĩa là đủ (ước tính, tăng khi thêm phân hệ). Nên chọn nhà cung cấp có trung tâm dữ liệu tại Việt Nam vì phần mềm chứa dữ liệu cá nhân của khách hàng và người lao động.
+Phần mềm cần một máy chủ chạy liên tục, có cơ sở dữ liệu PostgreSQL và địa chỉ truy cập qua HTTPS. Với 04 - 05 người dùng, một máy chủ ảo (VPS) Linux 2 vCPU, 2 - 4 GB RAM, 40 GB ổ đĩa là đủ (ước tính, tăng khi thêm phân hệ). Nên chọn nhà cung cấp có trung tâm dữ liệu tại Việt Nam vì phần mềm chứa dữ liệu cá nhân của khách hàng và người lao động.
 
 ## Cách 1: Docker Compose trên VPS (khuyến nghị)
 
@@ -12,10 +12,10 @@ git clone <địa chỉ repo> /opt/lam-moc-thao-erp && cd /opt/lam-moc-thao-erp
 cp .env.example .env
 # Sửa .env: POSTGRES_PASSWORD (mật khẩu mạnh), COOKIE_SECURE=true
 
-# 2. Khởi động cơ sở dữ liệu, tạo bảng, tạo 05 tài khoản
+# 2. Khởi động cơ sở dữ liệu, tạo bảng, tạo 04 tài khoản giai đoạn 1
 docker compose up -d db
 docker compose run --rm tools                    # prisma migrate deploy
-docker compose run --rm tools npm run db:seed    # in mật khẩu tạm của 05 tài khoản, lưu lại
+docker compose run --rm tools npm run db:seed    # in mật khẩu tạm của 04 tài khoản, lưu lại
 
 # 3. Chạy ứng dụng (lắng nghe 127.0.0.1:3000)
 docker compose up -d --build app
@@ -68,7 +68,7 @@ Chạy ứng dụng trên một nền tảng hỗ trợ Next.js và PostgreSQL c
 
 1. Đăng nhập bằng tài khoản Giám đốc, đổi mật khẩu.
 2. Thiết lập > Thông tin công ty: điền số tài khoản ngân hàng, kiểm tra các ngưỡng phê duyệt.
-3. Thiết lập > Người dùng: sửa họ tên, email thật của 05 người; cấp mật khẩu tạm và gửi riêng cho từng người.
+3. Thiết lập > Người dùng: sửa họ tên, email thật của từng người (kế toán dịch vụ, người dùng thêm nếu có); cấp mật khẩu tạm và gửi riêng cho từng người.
 4. Danh mục > Hàng hóa - dịch vụ: nhập bảng giá chuẩn đã duyệt.
 5. Làm thử một vòng: tạo cơ hội, báo giá, duyệt, hợp đồng, ký, ghi phiếu thu. Kiểm tra bản in.
 

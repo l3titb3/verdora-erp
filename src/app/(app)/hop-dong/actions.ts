@@ -11,6 +11,7 @@ import { nextSeq } from '@/lib/counters'
 import { getCompany } from '@/lib/settings'
 import { roundVnd } from '@/lib/rules/money'
 import { contractApprovalStep, contractSignerLevel, needsProjectCode } from '@/lib/rules/approval'
+import { contractBrokerRate } from '@/lib/rules/brokerage'
 import { COUNTER_KEYS, formatContractNumber, formatProjectCode } from '@/lib/rules/numbering'
 import { dateOnlyToInstant, diffDays, parseDateOnly, todayVN } from '@/lib/rules/dates'
 import { advanceDueDate, afterSalesDates } from '@/lib/rules/followups'
@@ -71,6 +72,16 @@ async function readContract(user: SessionUser, fd: FormData) {
   }
 }
 
+/** Chi phí môi giới của hợp đồng lập từ báo giá có phiếu BM-KD-13 (QC-KD-01 Điều 4) */
+async function contractBroker(quoteId: string | null, segmentId: string, value: number) {
+  const quote = quoteId ? await prisma.quote.findUnique({ where: { id: quoteId }, include: { opportunity: { include: { broker: true } } } }) : null
+  const registration = quote?.opportunity?.broker ?? null
+  if (!quote || !registration) return { brokerRegistrationId: null, brokerRate: 0, brokerFee: 0 }
+  const segment = await prisma.segment.findUniqueOrThrow({ where: { id: segmentId } })
+  const brokerRate = contractBrokerRate(quote.brokerRate, segment, value)
+  return { brokerRegistrationId: registration.id, brokerRate, brokerFee: roundVnd((value * brokerRate) / 100) }
+}
+
 export async function saveContract(contractId: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireUser()
   if (!can.sell(user)) return { error: 'Bạn không có quyền soạn hợp đồng' }
@@ -86,7 +97,8 @@ export async function saveContract(contractId: string | null, _prev: ActionState
     if (current.status !== 'SOAN_THAO') return { error: 'Chỉ sửa hợp đồng đang soạn thảo' }
     if (!can.editSales(user, current)) return { error: 'Bạn không có quyền sửa hợp đồng này' }
     if (current.type !== data.type || current.customerId !== data.customerId) return { error: 'Không đổi loại hợp đồng, khách hàng sau khi đã cấp số. Hủy và lập hợp đồng mới.' }
-    await prisma.contract.update({ where: { id: contractId }, data: { ...data, signerLevel, ownerId } })
+    const broker = await contractBroker(current.quoteId, data.segmentId, data.value)
+    await prisma.contract.update({ where: { id: contractId }, data: { ...data, ...broker, signerLevel, ownerId } })
     await audit(prisma, { userId: user.id, action: 'SUA', entity: 'Contract', entityId: contractId })
     redirect(`/hop-dong/${contractId}`)
   }
@@ -99,12 +111,13 @@ export async function saveContract(contractId: string | null, _prev: ActionState
     if (await prisma.contract.findFirst({ where: { quoteId, status: { not: 'HUY' } } })) return { error: 'Báo giá này đã có hợp đồng' }
   }
   const customer = await prisma.customer.findUniqueOrThrow({ where: { id: data.customerId } })
+  const broker = await contractBroker(quoteId, data.segmentId, data.value)
   const year = todayVN().getUTCFullYear()
   const created = await prisma.$transaction(async (tx) => {
     const seq = await nextSeq(tx, COUNTER_KEYS.contract(data.type, year))
     if (quoteId) await tx.contract.updateMany({ where: { quoteId, status: 'HUY' }, data: { quoteId: null } })
     const c = await tx.contract.create({
-      data: { ...data, number: formatContractNumber(data.type, seq, year, customer.code), year, seq, quoteId, signerLevel, ownerId, createdById: user.id },
+      data: { ...data, ...broker, number: formatContractNumber(data.type, seq, year, customer.code), year, seq, quoteId, signerLevel, ownerId, createdById: user.id },
     })
     await audit(tx, { userId: user.id, action: 'TAO', entity: 'Contract', entityId: c.id, detail: c.number })
     return c
@@ -205,6 +218,7 @@ export async function approveContract(id: string, _prev: ActionState, fd: FormDa
           termDays: diffDays(due, signDate),
           dueDate: due,
           amount: roundVnd((contract.total * contract.advancePercent) / 100),
+          isAdvance: true,
           createdById: user.id,
         },
       })
@@ -224,6 +238,21 @@ export async function returnContract(id: string, _prev: ActionState, fd: FormDat
   await prisma.contract.update({ where: { id }, data: { status: 'SOAN_THAO', reviewedAt: null, reviewedById: null, proposedAt: null, proposedById: null } })
   await audit(prisma, { userId: user.id, action: 'TRA_VE_SOAN_THAO', entity: 'Contract', entityId: id, detail: reason })
   return done(id, 'Đã trả về soạn thảo')
+}
+
+/** Phiếu giao vai trò khi cấp mã công trình; thay đổi người đảm nhận là phiếu điều chỉnh (Quy chế 05.1 Điều 4.2) */
+export async function assignRoles(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const { user, contract } = await load(id)
+  if (!can.assignRoles(user)) return { error: 'Giám đốc ký Phiếu giao vai trò' }
+  if (!contract.projectCode) return { error: 'Hợp đồng chưa có mã công trình' }
+  const ids = { salesRoleId: str(fd, 'salesRoleId'), techRoleId: str(fd, 'techRoleId'), opsRoleId: str(fd, 'opsRoleId') }
+  if (!ids.salesRoleId || !ids.techRoleId || !ids.opsRoleId) return { error: 'Chọn người đảm nhận đủ 03 vai trò Kinh doanh, Kỹ thuật, Điều hành' }
+  const found = await prisma.user.count({ where: { id: { in: [...new Set(Object.values(ids))] as string[] }, active: true } })
+  if (found !== new Set(Object.values(ids)).size) return { error: 'Người đảm nhận không hợp lệ' }
+  const adjust = !!contract.rolesAssignedAt
+  await prisma.contract.update({ where: { id }, data: { ...ids, rolesAssignedById: user.id, rolesAssignedAt: new Date() } })
+  await audit(prisma, { userId: user.id, action: adjust ? 'DIEU_CHINH_VAI_TRO' : 'GIAO_VAI_TRO', entity: 'Contract', entityId: id, detail: str(fd, 'reason') ?? undefined })
+  return done(id, adjust ? 'Đã lập phiếu điều chỉnh vai trò' : 'Đã giao vai trò')
 }
 
 export async function waiveAdvance(id: string): Promise<ActionState> {

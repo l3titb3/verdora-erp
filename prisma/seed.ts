@@ -1,7 +1,8 @@
 /**
  * Khởi tạo dữ liệu.
- *   npm run db:seed        -> thông tin công ty, mảng kinh doanh, 05 tài khoản người dùng
- *   npm run db:seed:demo   -> thêm dữ liệu mẫu để chạy thử (KHÔNG dùng cho dữ liệu thật)
+ *   npm run db:seed        -> thông tin công ty, mảng kinh doanh, 04 tài khoản theo cơ cấu giai đoạn 1 (bộ hồ sơ Final)
+ *   npm run db:seed:demo   -> thêm tài khoản nhân viên kinh doanh mẫu và dữ liệu mẫu để chạy thử (KHÔNG dùng cho dữ liệu thật)
+ *   tsx prisma/seed.ts --nvkd -> thêm tài khoản nhân viên kinh doanh mẫu (kiểm thử phân quyền giai đoạn 2)
  * Mật khẩu ban đầu: biến môi trường SEED_PASSWORD, nếu không có thì sinh ngẫu nhiên và in ra màn hình.
  */
 import { randomBytes } from 'node:crypto'
@@ -10,6 +11,7 @@ import { PrismaClient, type ContractType, type Prisma, type Role } from '@prisma
 import { computeTotals, lineAmount, lineCost, priceFromCost } from '../src/lib/rules/pricing'
 import { addDays, addWorkingDays, todayVN, dateOnlyToInstant } from '../src/lib/rules/dates'
 import { contractSignerLevel, needsProjectCode, quoteApprovalLevel } from '../src/lib/rules/approval'
+import { brokerQuote } from '../src/lib/rules/brokerage'
 import {
   COUNTER_KEYS,
   formatContractNumber,
@@ -21,6 +23,7 @@ import {
 
 const prisma = new PrismaClient()
 const demo = process.argv.includes('--demo')
+const withSalesStaff = demo || process.argv.includes('--nvkd')
 
 async function seq(tx: Prisma.TransactionClient, key: string) {
   const c = await tx.counter.upsert({ where: { key }, create: { key, value: 1 }, update: { value: { increment: 1 } } })
@@ -37,45 +40,51 @@ async function seedBase() {
       shortName: 'LMT',
       taxCode: '4202065455',
       address: '06B/1 Phan Đình Giót, phường Tây Nha Trang, tỉnh Khánh Hòa',
-      phone: '0963 789 535',
+      phone: '0969 279 286',
       email: 'congtytnhhlammocthao@gmail.com',
+      slogan: 'Cây xanh - Cây cảnh - Cây trang trí - Cảnh quan - Chăm sóc, bảo trì cây xanh',
       legalRep: 'Phạm Quyền',
       legalRepTitle: 'Chủ tịch Hội đồng thành viên',
       director: 'Trần Quyết Chiến',
     },
   })
 
-  // QT-KD-01 mục 3 (biên LN gộp mục tiêu; mức sàn thấp hơn cận dưới mục tiêu 10 điểm %)
-  // và Quy chế phân bổ lợi nhuận Điều 4, Điều 5
+  // QT-KD-01 mục 3: biên LN gộp mục tiêu; mức sàn thấp hơn cận dưới biên mục tiêu 10 điểm %.
+  // Quy chế 05.1 Điều 4.1 (mã công trình từ 20 triệu đồng), Điều 5.2 (biên LNĐG sàn).
+  // QC-KD-01 Điều 4: mức chi môi giới, phát triển khách hàng.
   const segments: Prisma.SegmentCreateInput[] = [
-    { id: 'BAN_LE', name: 'Bán lẻ cây, chậu', sortOrder: 1, targetMarginMin: 40, targetMarginMax: 50, floorMargin: 30, allocatesProfit: false },
-    { id: 'BAN_BUON', name: 'Bán buôn cây, vật tư (đơn lớn)', sortOrder: 2, targetMarginMin: 20, targetMarginMax: 30, floorMargin: 10, allocatesProfit: true, projectCodeMinValue: 50_000_000, contributionFloor: 10, bonusRate: 10 },
-    { id: 'CHO_THUE', name: 'Cho thuê cây', sortOrder: 3, targetMarginMin: 55, targetMarginMax: 65, floorMargin: 45, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 25, bonusRate: 10, note: 'Biên tính trên vòng đời cây' },
-    { id: 'CHAM_SOC', name: 'Chăm sóc, bảo trì cây xanh', sortOrder: 4, targetMarginMin: 35, targetMarginMax: 45, floorMargin: 25, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 20, bonusRate: 10 },
-    { id: 'THI_CONG', name: 'Thi công cảnh quan', sortOrder: 5, targetMarginMin: 25, targetMarginMax: 35, floorMargin: 15, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 15, bonusRate: 15 },
-    { id: 'VSMT', name: 'Vệ sinh môi trường, duy trì cảnh quan', sortOrder: 6, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 12, bonusRate: 10, note: 'QT-KD-01 chưa quy định biên LN gộp mục tiêu' },
-    { id: 'HA_TANG', name: 'Xây dựng hạ tầng, công trình phụ trợ cảnh quan', sortOrder: 7, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 10, bonusRate: 12, note: 'QT-KD-01 chưa quy định biên LN gộp mục tiêu' },
+    { id: 'BAN_LE', name: 'Bán lẻ cây, chậu', sortOrder: 1, targetMarginMin: 40, targetMarginMax: 50, floorMargin: 30, allocatesProfit: false, note: 'Không áp dụng chi phí môi giới' },
+    { id: 'BAN_BUON', name: 'Bán buôn cây, vật tư (đơn lớn)', sortOrder: 2, targetMarginMin: 20, targetMarginMax: 30, floorMargin: 10, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 10, largeOrderMinValue: 50_000_000, brokerRate: 3 },
+    { id: 'CHO_THUE', name: 'Cho thuê cây', sortOrder: 3, targetMarginMin: 55, targetMarginMax: 65, floorMargin: 45, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 25, brokerRate: 5, brokerRenewalRate: 2, note: 'Biên tính trên vòng đời cây; biên LNĐG theo năm hợp đồng' },
+    { id: 'CHAM_SOC', name: 'Chăm sóc, bảo trì cây xanh', sortOrder: 4, targetMarginMin: 35, targetMarginMax: 45, floorMargin: 25, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 20, brokerRate: 5, brokerRenewalRate: 2, note: 'Biên LNĐG theo năm hợp đồng' },
+    { id: 'THI_CONG', name: 'Thi công cảnh quan', sortOrder: 5, targetMarginMin: 25, targetMarginMax: 35, floorMargin: 15, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 15, brokerRate: 5 },
+    { id: 'VSMT', name: 'Vệ sinh môi trường, duy trì cảnh quan', sortOrder: 6, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 12, brokerRate: 3, brokerRenewalRate: 1, note: 'QT-KD-01 chưa quy định biên LN gộp mục tiêu; xét theo biên LNĐG sàn' },
+    { id: 'HA_TANG', name: 'Xây dựng hạ tầng, công trình phụ trợ cảnh quan', sortOrder: 7, allocatesProfit: true, projectCodeMinValue: 20_000_000, contributionFloor: 10, brokerRate: 5, note: 'QT-KD-01 chưa quy định biên LN gộp mục tiêu; xét theo biên LNĐG sàn' },
   ]
   for (const s of segments) {
     await prisma.segment.upsert({ where: { id: s.id }, update: {}, create: s })
   }
 
-  if ((await prisma.user.count()) > 0) {
+  // Bộ hồ sơ Final - giai đoạn 1 (tối thiểu 12 tháng đầu, chưa tuyển dụng):
+  // 03 thành viên Ban Giám đốc kiêm nhiệm, kế toán dịch vụ thuê ngoài.
+  const users: Array<{ email: string; name: string; title: string; role: Role; isChairman?: boolean }> = [
+    { email: 'giamdoc@lammocthao.local', name: 'Trần Quyết Chiến', title: 'Giám đốc', role: 'GIAM_DOC' },
+    { email: 'pgd.kinhdoanh@lammocthao.local', name: 'Vương Chí Long', title: 'PGĐ phụ trách Kinh doanh', role: 'PGD_KINH_DOANH' },
+    { email: 'pgd.kythuat@lammocthao.local', name: 'Phạm Quyền', title: 'Chủ tịch HĐTV, kiêm PGĐ phụ trách Kỹ thuật - Thi công', role: 'PGD_KY_THUAT', isChairman: true },
+    { email: 'ketoan@lammocthao.local', name: 'Kế toán dịch vụ', title: 'Kế toán dịch vụ (thuê ngoài)', role: 'KE_TOAN' },
+  ]
+  if (withSalesStaff) {
+    users.push({ email: 'kinhdoanh@lammocthao.local', name: 'Nhân viên kinh doanh (mẫu)', title: 'Nhân viên kinh doanh - giai đoạn 2', role: 'NV_KINH_DOANH' })
+  }
+  const existing = new Set((await prisma.user.findMany({ select: { email: true } })).map((u) => u.email))
+  const missing = users.filter((u) => !existing.has(u.email))
+  if (existing.size > 0 && missing.every((u) => u.role !== 'NV_KINH_DOANH')) {
     console.log('Đã có tài khoản người dùng, bỏ qua bước tạo tài khoản.')
     return
   }
-
-  // Cơ cấu theo Danh mục hồ sơ v3.0: Ban Giám đốc 03 người, Phòng HCKT, Phòng KD
-  const users: Array<{ email: string; name: string; title: string; role: Role; isChairman?: boolean }> = [
-    { email: 'giamdoc@lammocthao.local', name: 'Trần Quyết Chiến', title: 'Giám đốc', role: 'GIAM_DOC' },
-    { email: 'pgd.kinhdoanh@lammocthao.local', name: 'Long', title: 'PGĐ phụ trách Kinh doanh', role: 'PGD_KINH_DOANH' },
-    { email: 'pgd.kythuat@lammocthao.local', name: 'Phạm Quyền', title: 'Chủ tịch HĐTV, kiêm PGĐ phụ trách Kỹ thuật - Thi công', role: 'PGD_KY_THUAT', isChairman: true },
-    { email: 'ketoan@lammocthao.local', name: 'Kế toán tổng hợp', title: 'Kế toán tổng hợp - Phòng HCKT', role: 'KE_TOAN' },
-    { email: 'kinhdoanh@lammocthao.local', name: 'Nhân viên kinh doanh', title: 'Nhân viên kinh doanh', role: 'NV_KINH_DOANH' },
-  ]
   const fixed = process.env.SEED_PASSWORD
   console.log('\nTài khoản đăng nhập (đổi mật khẩu ở lần đăng nhập đầu tiên):')
-  for (const u of users) {
+  for (const u of existing.size > 0 ? missing.filter((m) => m.role === 'NV_KINH_DOANH') : missing) {
     const password = fixed ?? randomBytes(6).toString('base64url')
     await prisma.user.create({
       data: { ...u, isChairman: u.isChairman ?? false, passwordHash: await bcrypt.hash(password, 10), mustChangePassword: !fixed },
@@ -153,6 +162,24 @@ async function seedDemo() {
   const oG = await opportunity({ title: 'Duy trì cảnh quan khu đô thị G', customerId: cG, segmentId: 'VSMT', stage: 'DAM_PHAN', expectedValue: 600_000_000, expectedCloseDate: addDays(today, 20), ownerId: pgdkd, source: 'Mời thầu', receivedAt: at(15), firstContactAt: at(15, 11) })
   await opportunity({ title: 'Cây trang trí nhà hàng H', customerId: cH, segmentId: 'BAN_LE', stage: 'TIEP_NHAN', needsSurvey: false, expectedValue: 8_000_000, source: 'TikTok', receivedAt: new Date(Date.now() - 50 * 60000) })
 
+  // BM-KD-13 mẫu: thành viên Ban Giám đốc mang công trình về (thưởng phát triển khách hàng, QC-KD-01)
+  const reserveEnd = (daysAgo: number) => addDays(addDays(today, -daysAgo), company.brokerReserveDays)
+  const pq = await prisma.user.findUniqueOrThrow({ where: { id: pgdkt } })
+  const brokerA = await prisma.brokerRegistration.create({
+    data: {
+      opportunityId: oA.id, kind: 'NOI_BO', userId: pgdkt, name: `${pq.name} - ${pq.title}`, attested: true, bankAccount: 'Tài khoản cá nhân (mẫu)',
+      registeredAt: addDays(today, -60), expiresAt: reserveEnd(60), confirmedById: gd, confirmedAt: at(60, 10), createdById: pgdkt,
+    },
+  })
+  // Bên môi giới ngoài Công ty có hợp đồng dịch vụ môi giới, chờ Giám đốc xác nhận
+  await prisma.brokerRegistration.create({
+    data: {
+      opportunityId: oF.id, kind: 'BEN_NGOAI', name: 'Ông Nguyễn Văn M (bên môi giới mẫu)', idNumber: '0000000000xx', agreementNo: `001/${year}/HĐMG/LMT`,
+      bankAccount: 'Số tài khoản mẫu - Ngân hàng mẫu', attested: true, registeredAt: addDays(today, -3), expiresAt: reserveEnd(3), createdById: pgdkd,
+    },
+  })
+  const brokered = new Set([oA.id, oF.id])
+
   await prisma.survey.create({
     data: {
       opportunityId: oF.id, surveyDate: addDays(today, -1), surveyorId: pgdkt, location: 'Sân trường F', needs: ['Thi công'],
@@ -167,7 +194,12 @@ async function seedDemo() {
     title?: string; approvedById?: string
   }) {
     const totals = computeTotals(input.lines, company.defaultVatRate)
-    const approval = quoteApprovalLevel({ total: totals.total, grossMargin: totals.grossMargin, floorMargin: segments[input.segmentId].floorMargin }, company)
+    const segment = segments[input.segmentId]
+    const broker = brokerQuote({ ...totals, isRenewal: false, hasBroker: !!input.opportunityId && brokered.has(input.opportunityId) }, segment, company)
+    const approval = quoteApprovalLevel(
+      { total: totals.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor },
+      company,
+    )
     const s = await prisma.$transaction((tx) => seq(tx, COUNTER_KEYS.quote(year)))
     const quoteDate = addDays(today, -input.daysAgo)
     const submitted = input.status !== 'NHAP'
@@ -177,7 +209,8 @@ async function seedDemo() {
         number: formatQuoteNumber(s, year), year, seq: s, customerId: input.customerId, opportunityId: input.opportunityId, segmentId: input.segmentId,
         title: input.title, quoteDate, validUntil: addDays(quoteDate, company.quoteValidDays), status: input.status, vatRate: company.defaultVatRate,
         includesShipping: true, includesInstall: true, warrantyDays: 30, paymentTerms: 'Tạm ứng 50%, thanh toán phần còn lại sau nghiệm thu', executionDays: 10,
-        ...totals, approvalLevel: submitted ? approval.level : null, approvalReasons: submitted ? approval.reasons : [],
+        ...totals, brokerRate: broker.rate, brokerFee: broker.fee, marginAfterBroker: broker.marginAfterBroker, contributionMargin: broker.contributionMargin,
+        approvalLevel: submitted ? approval.level : null, approvalReasons: submitted ? approval.reasons : [],
         submittedAt: submitted ? at(input.daysAgo) : null,
         approvedById: approved ? (input.approvedById ?? (approval.level === 'GIAM_DOC' ? gd : pgdkd)) : null,
         approvedAt: approved ? at(input.daysAgo, 14) : null,
@@ -217,12 +250,14 @@ async function seedDemo() {
   async function contract(input: {
     type: ContractType; customerId: string; quoteId?: string; segmentId: string; title: string; value: number; ownerId: string
     signedDaysAgo: number; months?: number; advancePercent?: number; status: 'DA_KY' | 'HOAN_THANH'; paymentTermDays: number
+    brokerRate?: number; brokerRegistrationId?: string
   }) {
     const customer = await prisma.customer.findUniqueOrThrow({ where: { id: input.customerId } })
     const vatAmount = Math.round((input.value * company.defaultVatRate) / 100)
     const total = input.value + vatAmount
     const signerLevel = contractSignerLevel(input.type, total, company)
     const signDate = addDays(today, -input.signedDaysAgo)
+    const brokerRate = input.brokerRate ?? 0
     const [s, p] = await prisma.$transaction(async (tx) => [
       await seq(tx, COUNTER_KEYS.contract(input.type, year)),
       needsProjectCode(segments[input.segmentId], input.value) ? await seq(tx, COUNTER_KEYS.project(year)) : null,
@@ -236,32 +271,40 @@ async function seedDemo() {
         ownerId: input.ownerId, signerLevel, status: input.status, reviewedById: kt, reviewedAt: at(input.signedDaysAgo + 1),
         approvedById: signerLevel === 'PGD_KINH_DOANH' ? pgdkd : gd, approvedAt: at(input.signedDaysAgo),
         completedAt: input.status === 'HOAN_THANH' ? at(input.signedDaysAgo - 10) : null, createdById: input.ownerId,
+        brokerRegistrationId: input.brokerRegistrationId, brokerRate, brokerFee: Math.round((input.value * brokerRate) / 100),
+        // Phiếu giao vai trò khi cấp mã công trình (Quy chế 05.1 Điều 4.2)
+        ...(p ? { salesRoleId: input.ownerId, techRoleId: pgdkt, opsRoleId: gd, rolesAssignedById: gd, rolesAssignedAt: at(input.signedDaysAgo) } : {}),
       },
     })
   }
 
-  const ctA = await contract({ type: 'THI_CONG', customerId: cA, quoteId: qA.id, segmentId: 'THI_CONG', title: 'Thi công sân vườn biệt thự A', value: 180_000_000, ownerId: nv, signedDaysAgo: 50, advancePercent: 50, status: 'HOAN_THANH', paymentTermDays: 15 })
+  const ctA = await contract({ type: 'THI_CONG', customerId: cA, quoteId: qA.id, segmentId: 'THI_CONG', title: 'Thi công sân vườn biệt thự A', value: 180_000_000, ownerId: nv, signedDaysAgo: 50, advancePercent: 50, status: 'HOAN_THANH', paymentTermDays: 15, brokerRate: qA.brokerRate, brokerRegistrationId: brokerA.id })
   const ctB = await contract({ type: 'CHO_THUE', customerId: cB, quoteId: qB.id, segmentId: 'CHO_THUE', title: 'Cho thuê cây sảnh khách sạn B', value: 36_000_000, ownerId: nv, signedDaysAgo: 40, months: 12, status: 'DA_KY', paymentTermDays: 10 })
   const ctC = await contract({ type: 'CHAM_SOC', customerId: cC, segmentId: 'CHAM_SOC', title: 'Chăm sóc cảnh quan Resort C', value: 45_000_000, ownerId: pgdkd, signedDaysAgo: 38, months: 12, status: 'DA_KY', paymentTermDays: 10 })
   const ctD = await contract({ type: 'MUA_BAN', customerId: cD, quoteId: qD.id, segmentId: 'BAN_BUON', title: 'Cung cấp cây văn phòng D', value: 60_000_000, ownerId: nv, signedDaysAgo: 18, status: 'HOAN_THANH', paymentTermDays: 15 })
 
-  async function receivable(input: { contractId: string; customerId: string; ownerId: string; docNo: string; description: string; issuedDaysAgo: number; termDays: number; amount: number; paid?: Array<{ daysAgo: number; amount: number }> }) {
+  async function receivable(input: { contractId: string; customerId: string; ownerId: string; docNo: string; description: string; issuedDaysAgo: number; termDays: number; amount: number; paid?: Array<{ daysAgo: number; amount: number }>; isAdvance?: boolean }) {
     const issueDate = addDays(today, -input.issuedDaysAgo)
     const paid = (input.paid ?? []).reduce((s, p) => s + p.amount, 0)
     return prisma.receivable.create({
       data: {
         contractId: input.contractId, customerId: input.customerId, ownerId: input.ownerId, docNo: input.docNo, description: input.description,
-        issueDate, termDays: input.termDays, dueDate: addDays(issueDate, input.termDays), amount: input.amount, paidAmount: paid, createdById: kt,
+        issueDate, termDays: input.termDays, dueDate: addDays(issueDate, input.termDays), amount: input.amount, paidAmount: paid, isAdvance: input.isAdvance ?? false, createdById: kt,
         payments: { create: (input.paid ?? []).map((p) => ({ customerId: input.customerId, date: addDays(today, -p.daysAgo), amount: p.amount, method: 'CHUYEN_KHOAN' as const, createdById: kt })) },
       },
     })
   }
-  await receivable({ contractId: ctA.id, customerId: cA, ownerId: nv, docNo: 'Tạm ứng đợt 1', description: 'Tạm ứng 50% hợp đồng', issuedDaysAgo: 50, termDays: 3, amount: 97_200_000, paid: [{ daysAgo: 48, amount: 97_200_000 }] })
+  await receivable({ contractId: ctA.id, customerId: cA, ownerId: nv, docNo: 'Tạm ứng đợt 1', description: 'Tạm ứng 50% hợp đồng', issuedDaysAgo: 50, termDays: 3, amount: 97_200_000, paid: [{ daysAgo: 48, amount: 97_200_000 }], isAdvance: true })
   await receivable({ contractId: ctA.id, customerId: cA, ownerId: nv, docNo: 'HĐ 0000012', description: 'Thanh toán sau nghiệm thu', issuedDaysAgo: 38, termDays: 15, amount: 97_200_000, paid: [{ daysAgo: 20, amount: 97_200_000 }] })
   await receivable({ contractId: ctB.id, customerId: cB, ownerId: nv, docNo: 'HĐ 0000020', description: 'Tiền thuê cây tháng 1', issuedDaysAgo: 48, termDays: 10, amount: 3_240_000 })
   await receivable({ contractId: ctB.id, customerId: cB, ownerId: nv, docNo: 'HĐ 0000026', description: 'Tiền thuê cây tháng 2', issuedDaysAgo: 18, termDays: 10, amount: 3_240_000 })
   await receivable({ contractId: ctC.id, customerId: cC, ownerId: pgdkd, docNo: 'HĐ 0000021', description: 'Phí chăm sóc tháng 1', issuedDaysAgo: 20, termDays: 10, amount: 4_050_000, paid: [{ daysAgo: 6, amount: 2_700_000 }] })
   await receivable({ contractId: ctD.id, customerId: cD, ownerId: nv, docNo: 'HĐ 0000030', description: 'Cung cấp cây văn phòng', issuedDaysAgo: 12, termDays: 15, amount: 64_800_000 })
+
+  // Chi môi giới hợp đồng biệt thự A (QC-KD-01 Điều 6): đợt 1 đã chuyển khoản, phần còn lại chờ Giám đốc duyệt
+  const first = Math.round(Math.min((ctA.brokerFee * company.brokerFirstPct) / 100, (97_200_000 * company.brokerDepositCap) / 100))
+  await prisma.brokerPayout.create({ data: { contractId: ctA.id, amount: first, status: 'DA_CHI', requestedById: kt, requestedAt: at(47), approvedById: gd, approvedAt: at(47, 14), paidDate: addDays(today, -46), transferRef: 'UNC mẫu 001', note: 'Đợt 1 sau khi nhận tạm ứng' } })
+  await prisma.brokerPayout.create({ data: { contractId: ctA.id, amount: ctA.brokerFee - first, status: 'DE_NGHI', requestedById: kt, requestedAt: at(19), note: 'Phần còn lại theo tiền thu sau nghiệm thu' } })
 
   const activities: Prisma.ActivityUncheckedCreateInput[] = [
     { type: 'GOI_DIEN', subject: 'Gọi lại sau gửi báo giá duy trì cảnh quan', customerId: cG, opportunityId: oG.id, assigneeId: pgdkd, dueAt: dateOnlyToInstant(addWorkingDays(addDays(today, -6), 2)), auto: true, createdById: pgdkd },
@@ -274,7 +317,7 @@ async function seedDemo() {
   for (const a of activities) await prisma.activity.create({ data: a })
 
   await prisma.companySetting.update({ where: { id: 1 }, data: { demoData: true } })
-  console.log('Đã thêm dữ liệu mẫu: 8 khách hàng, 8 cơ hội, 5 báo giá, 4 hợp đồng, 6 khoản công nợ.')
+  console.log('Đã thêm dữ liệu mẫu: 8 khách hàng, 8 cơ hội, 2 phiếu đăng ký người mang về, 5 báo giá, 4 hợp đồng, 6 khoản công nợ, 2 khoản chi môi giới.')
 }
 
 async function main() {

@@ -40,7 +40,7 @@ export default async function DashboardPage() {
           label="Nợ quá hạn trên 30 ngày"
           value={formatPercent(d.aging.over30Ratio)}
           tone={overLimit ? 'bad' : d.aging.over30 > 0 ? 'warn' : 'good'}
-          hint={`Ngưỡng ${formatPercent(company.overdueRatioLimit, 0)} tổng nợ phải thu (Điều 9a)`}
+          hint={`Ngưỡng ${formatPercent(company.overdueRatioLimit, 0)} tổng nợ phải thu (Quy chế 05.1 Điều 9)`}
         />
       </div>
 

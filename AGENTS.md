@@ -16,3 +16,4 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Ngưỡng tiền, tỷ lệ lấy từ `CompanySetting` và `Segment`, không viết cứng trong mã.
 - Tiền VND là số nguyên (`roundVnd`). Ngày thuần lưu 00:00 UTC; dùng các hàm trong `src/lib/rules/dates.ts`.
 - Không chạy lệnh xóa hay đặt lại cơ sở dữ liệu (`prisma migrate reset`, `DROP DATABASE`) trên cơ sở dữ liệu thật. Kiểm thử end-to-end tự tạo và tự xóa cơ sở dữ liệu riêng `lmt_e2e_*`.
+- Căn cứ hiện hành là bộ hồ sơ bản Final (xem `docs/QUY-TAC-NGHIEP-VU.md`, mục "Thay đổi so với bản 3.0"). Chi phí môi giới theo QC-KD-01 nằm ở `src/lib/rules/brokerage.ts`.

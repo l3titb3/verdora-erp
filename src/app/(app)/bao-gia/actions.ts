@@ -17,6 +17,7 @@ import { addDays, dateOnlyToInstant, parseDateOnly, todayVN } from '@/lib/rules/
 import { quoteCallbackDate } from '@/lib/rules/followups'
 import { num, str, type ActionState } from '@/lib/action'
 import { visibleCustomer, visibleQuote } from '@/lib/queries/access'
+import { computeQuoteBroker } from '@/lib/queries/brokerage'
 import { VAT_RATES } from '@/lib/labels'
 
 const lineSchema = z.object({
@@ -63,6 +64,8 @@ async function readQuote(user: SessionUser, fd: FormData) {
   }
   const company = await getCompany()
   const totals = computeTotals(lines.data, vatRate)
+  const isRenewal = fd.get('isRenewal') === 'on'
+  const { result: broker } = await computeQuoteBroker({ subtotal: totals.subtotal, costTotal: totals.costTotal, isRenewal, segmentId, opportunityId })
   return {
     data: {
       customerId,
@@ -81,6 +84,11 @@ async function readQuote(user: SessionUser, fd: FormData) {
       contactPhone: str(fd, 'contactPhone'),
       note: str(fd, 'note'),
       ...totals,
+      isRenewal,
+      brokerRate: broker.rate,
+      brokerFee: broker.fee,
+      marginAfterBroker: broker.marginAfterBroker,
+      contributionMargin: broker.contributionMargin,
     },
     lines: lines.data.map((l, i) => ({ ...l, sortOrder: i, amount: lineAmount(l), costAmount: lineCost(l) })),
   }
@@ -138,16 +146,23 @@ function done(id: string, ok: string): ActionState {
   return { ok }
 }
 
-/** QT-KD-01 bước 5: trình duyệt, xác định cấp duyệt theo biên LN và giá trị */
+/** QT-KD-01 bước 4, 5: tính lại chi phí môi giới, biên sau môi giới; xác định cấp duyệt */
 export async function submitQuote(id: string): Promise<ActionState> {
   const { user, quote } = await loadForAction(id)
   if (!can.editSales(user, { createdById: quote.createdById })) return { error: 'Bạn không có quyền trình báo giá này' }
   if (!['NHAP', 'TU_CHOI'].includes(quote.status)) return { error: 'Báo giá không ở trạng thái nháp' }
-  const [company, segment] = await Promise.all([getCompany(), prisma.segment.findUniqueOrThrow({ where: { id: quote.segmentId } })])
-  const approval = quoteApprovalLevel({ total: quote.total, grossMargin: quote.grossMargin, floorMargin: segment.floorMargin }, company)
+  const company = await getCompany()
+  const { result: broker, segment } = await computeQuoteBroker(quote)
+  const approval = quoteApprovalLevel(
+    { total: quote.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor },
+    company,
+  )
   await prisma.quote.update({
     where: { id },
-    data: { status: 'CHO_DUYET', approvalLevel: approval.level, approvalReasons: approval.reasons, submittedAt: new Date(), rejectedReason: null },
+    data: {
+      status: 'CHO_DUYET', approvalLevel: approval.level, approvalReasons: approval.reasons, submittedAt: new Date(), rejectedReason: null,
+      brokerRate: broker.rate, brokerFee: broker.fee, marginAfterBroker: broker.marginAfterBroker, contributionMargin: broker.contributionMargin,
+    },
   })
   await audit(prisma, { userId: user.id, action: 'TRINH_DUYET', entity: 'Quote', entityId: id, detail: approval.level })
   return done(id, 'Đã trình duyệt')
@@ -173,11 +188,20 @@ export async function rejectQuote(id: string, _prev: ActionState, fd: FormData):
   return done(id, 'Đã trả lại báo giá')
 }
 
+/** Phiếu BM-KD-13 thay đổi sau khi duyệt thì chi phí môi giới trong báo giá không còn đúng */
+async function brokerStale(quote: Quote): Promise<string | null> {
+  const { result } = await computeQuoteBroker(quote)
+  if (result.fee === quote.brokerFee) return null
+  return 'Phiếu đăng ký người mang về (BM-KD-13) thay đổi sau khi duyệt: chi phí môi giới chưa được tính đúng. Tạo bản sửa đổi để tính lại và trình duyệt.'
+}
+
 /** QT-KD-01 bước 6: gửi báo giá, hẹn gọi lại sau 02 ngày */
 export async function markSent(id: string): Promise<ActionState> {
   const { user, quote } = await loadForAction(id)
   if (!can.editSales(user, { createdById: quote.createdById })) return { error: 'Bạn không có quyền' }
   if (quote.status !== 'DA_DUYET') return { error: 'Chỉ gửi khách báo giá đã được duyệt' }
+  const stale = await brokerStale(quote)
+  if (stale) return { error: stale }
   const now = new Date()
   const today = todayVN()
   await prisma.$transaction(async (tx) => {
@@ -200,6 +224,8 @@ export async function markWon(id: string): Promise<ActionState> {
   const { user, quote } = await loadForAction(id)
   if (!can.editSales(user, { createdById: quote.createdById })) return { error: 'Bạn không có quyền' }
   if (!['DA_DUYET', 'DA_GUI'].includes(quote.status)) return { error: 'Chỉ ghi nhận khách đồng ý với báo giá đã duyệt' }
+  const stale = quote.status === 'DA_DUYET' ? await brokerStale(quote) : null
+  if (stale) return { error: stale }
   const now = new Date()
   const retail = quote.segmentId === 'BAN_LE'
   await prisma.$transaction(async (tx) => {
@@ -285,5 +311,10 @@ function pickCopyable(q: Quote) {
     total: q.total,
     costTotal: q.costTotal,
     grossMargin: q.grossMargin,
+    isRenewal: q.isRenewal,
+    brokerRate: q.brokerRate,
+    brokerFee: q.brokerFee,
+    marginAfterBroker: q.marginAfterBroker,
+    contributionMargin: q.contributionMargin,
   }
 }

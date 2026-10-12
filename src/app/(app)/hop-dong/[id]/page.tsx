@@ -2,19 +2,21 @@ import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
-import { visibleContract } from '@/lib/queries/access'
+import { activeUsers, visibleContract } from '@/lib/queries/access'
 import { Badge, ButtonLink, Card, DescList, Notice, PageHeader, Table, Td, Th } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
-import { Field, FormGrid, Input, Textarea } from '@/components/form'
+import { Checkbox, Field, FormGrid, Input, Select, Textarea } from '@/components/form'
 import { History } from '@/components/history'
 import { CONTRACT_STATUS_LABEL, CONTRACT_TYPE_LABEL, SIGNER_LABEL } from '@/lib/labels'
 import { formatVnd } from '@/lib/rules/money'
 import { formatDate, formatDateTime, toInputDate, todayVN } from '@/lib/rules/dates'
 import { AGING_LABEL, agingBucket, isDeliveryOnHold, outstanding } from '@/lib/rules/aging'
 import { contractApprovalStep, SIGNER_BASIS } from '@/lib/rules/approval'
+import { salesPointsExcluded } from '@/lib/rules/brokerage'
 import { contractStatusTone } from '@/lib/tones'
 import { cn } from '@/lib/cn'
-import { approveContract, cancelContract, completeContract, liquidateContract, proposeContract, returnContract, reviewContract, submitContract, waiveAdvance } from '../actions'
+import { BrokerageCard } from './brokerage-card'
+import { approveContract, assignRoles, cancelContract, completeContract, liquidateContract, proposeContract, returnContract, reviewContract, submitContract, waiveAdvance } from '../actions'
 import { addReceivable } from '../../cong-no/actions'
 
 export const metadata = { title: 'Chi tiết hợp đồng' }
@@ -33,16 +35,22 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
       reviewedBy: { select: { name: true } },
       proposedBy: { select: { name: true } },
       approvedBy: { select: { name: true } },
+      salesRole: { select: { name: true } },
+      techRole: { select: { name: true } },
+      opsRole: { select: { name: true } },
+      rolesAssignedBy: { select: { name: true } },
+      brokerRegistration: { select: { kind: true, userId: true, name: true } },
       receivables: { orderBy: { issueDate: 'asc' }, include: { payments: { orderBy: { date: 'asc' } } } },
     },
   })
+  const users = c.projectCode && can.assignRoles(user) ? await activeUsers() : []
   const today = todayVN()
   const editable = can.editSales(user, c)
   const step = c.status === 'CHO_DUYET' && c.reviewedAt ? contractApprovalStep(user, c) : null
   const canReview = c.status === 'CHO_DUYET' && !c.reviewedAt && can.reviewContract(user)
   const billed = c.receivables.reduce((s, r) => s + r.amount, 0)
   const paid = c.receivables.reduce((s, r) => s + r.paidAmount, 0)
-  const advance = c.receivables.find((r) => r.docNo === 'Tạm ứng đợt 1')
+  const advance = c.receivables.find((r) => r.isAdvance)
   const advancePending = c.status === 'DA_KY' && c.advancePercent > 0 && advance && outstanding(advance) > 0 && !c.advanceWaived
   const hold = isDeliveryOnHold(c.customer.receivables, today)
   const orgMissingTax = c.customer.type === 'TO_CHUC' && !c.customer.taxCode
@@ -109,6 +117,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
                 ['Tạm ứng', c.advancePercent > 0 ? `${c.advancePercent}%` : 'Không'],
                 ['Giữ lại bảo hành', c.retentionPercent > 0 ? `${c.retentionPercent}%` : 'Không'],
                 ['Bảo hành', c.warrantyDays ? `${c.warrantyDays} ngày` : '-'],
+                ...(c.brokerRegistration ? [['Chi phí môi giới', c.brokerFee > 0 ? `${formatVnd(c.brokerFee)} đ (${c.brokerRate.toLocaleString('vi-VN')}%, ${c.brokerRegistration.name})` : 'Không áp dụng'] as [string, string]] : []),
                 ['Ghi chú', c.note ?? '-'],
               ]}
             />
@@ -152,12 +161,15 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
                       <Field label="Ngày hóa đơn" required><Input name="issueDate" type="date" defaultValue={toInputDate(today)} required /></Field>
                       <Field label="Thời hạn thanh toán (ngày)"><Input name="termDays" defaultValue={c.paymentTermDays} inputMode="numeric" /></Field>
                       <Field label="Giá trị gồm VAT (đồng)" required hint={`Còn chưa ghi: ${formatVnd(c.total - billed)} đ`}><Input name="amount" inputMode="numeric" required /></Field>
+                      <div className="pt-6"><Checkbox name="isAdvance" label="Khoản đặt cọc / tạm ứng" /></div>
                     </FormGrid>
                   </ActionForm>
                 </div>
               </details>
             )}
           </Card>
+
+          {c.brokerRegistration && <BrokerageCard contractId={id} user={user} />}
 
           <Card title="Lịch sử">
             <History entity="Contract" entityId={id} />
@@ -191,6 +203,35 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
               )}
             </div>
           </Card>
+
+          {c.projectCode && (
+            <Card title="Phiếu giao vai trò" badge={<Badge tone="indigo">{c.projectCode}</Badge>}>
+              <p className="text-xs text-muted">Quy chế 05.1 Điều 4.2: Giám đốc ký khi cấp mã công trình. Một người có thể đảm nhận nhiều vai trò; thay đổi người đảm nhận lập phiếu điều chỉnh.</p>
+              <ul className="mt-3 space-y-1 text-sm">
+                <li>Người mang về / bên môi giới: <b>{c.brokerRegistration?.name ?? 'Không có'}</b></li>
+                <li>Kinh doanh (tìm khách, báo giá, ký, thu tiền): <b>{c.salesRole?.name ?? 'Chưa giao'}</b></li>
+                <li>Kỹ thuật (khảo sát, dự toán, chỉ huy, nghiệm thu, bảo hành): <b>{c.techRole?.name ?? 'Chưa giao'}</b></li>
+                <li>Điều hành (tài chính, hồ sơ, pháp lý, điều phối): <b>{c.opsRole?.name ?? 'Chưa giao'}</b></li>
+                {c.rolesAssignedBy && <li className="text-muted">Giao: {c.rolesAssignedBy.name}, {formatDateTime(c.rolesAssignedAt)}</li>}
+              </ul>
+              {salesPointsExcluded(c.salesRoleId, c.brokerRegistration) && (
+                <div className="mt-3"><Notice tone="indigo">Người phụ trách vai trò Kinh doanh hưởng khoản chi môi giới: hợp đồng không tính điểm vai trò Kinh doanh vào Quỹ hiệu quả quý (QC-KD-01 Điều 8.2).</Notice></div>
+              )}
+              {can.assignRoles(user) && (
+                <details className="mt-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-brand">{c.rolesAssignedAt ? 'Lập phiếu điều chỉnh' : 'Giao vai trò'}</summary>
+                  <div className="mt-3">
+                    <ActionForm action={assignRoles.bind(null, id)} submitLabel={c.rolesAssignedAt ? 'Lưu phiếu điều chỉnh' : 'Lưu phiếu giao vai trò'} size="sm">
+                      <Field label="Kinh doanh"><Select name="salesRoleId" defaultValue={c.salesRoleId ?? c.ownerId ?? ''} placeholder="Chọn người" options={users.map((u) => ({ value: u.id, label: u.name }))} /></Field>
+                      <Field label="Kỹ thuật"><Select name="techRoleId" defaultValue={c.techRoleId ?? ''} placeholder="Chọn người" options={users.map((u) => ({ value: u.id, label: u.name }))} /></Field>
+                      <Field label="Điều hành"><Select name="opsRoleId" defaultValue={c.opsRoleId ?? ''} placeholder="Chọn người" options={users.map((u) => ({ value: u.id, label: u.name }))} /></Field>
+                      {c.rolesAssignedAt && <Field label="Lý do điều chỉnh"><Input name="reason" /></Field>}
+                    </ActionForm>
+                  </div>
+                </details>
+              )}
+            </Card>
+          )}
 
           {['DA_KY', 'HOAN_THANH'].includes(c.status) && (
             <Card title="Thực hiện hợp đồng">

@@ -82,13 +82,13 @@ export function ContractFields({ values: v, customers, segments, owners, canAssi
         </Field>
       </FormGrid>
       <div className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-indigo-950">
-        <b>Thẩm quyền ký (Điều 9 Quy chế tổ chức), tính trên giá trị gồm VAT:</b>
+        <b>Thẩm quyền ký (QT-KD-01 bước 7, Giấy ủy quyền 01, 02/2026), tính trên giá trị đã gồm thuế:</b>
         <ul className="mt-1 list-disc pl-5">
-          <li>Mua bán, cho thuê, dịch vụ dưới {formatVnd(limits.pgdSignLimit)} đ: PGĐ Kinh doanh ký (GUQ 02/2026).</li>
-          <li>Từ {formatVnd(limits.pgdSignLimit)} đ đến dưới {formatVnd(limits.gdSignLimit)} đ, và hợp đồng thi công: Giám đốc ký (GUQ 01/2026).</li>
-          <li>Từ {formatVnd(limits.gdSignLimit)} đ: Giám đốc đề xuất, ký; Chủ tịch HĐTV phê duyệt.</li>
+          <li>Mua bán cây, chậu, vật tư; cho thuê cây; chăm sóc, duy trì dưới {formatVnd(limits.pgdSignLimit)} đ: PGĐ Kinh doanh ký (GUQ 02/2026).</li>
+          <li>Hợp đồng dưới {formatVnd(limits.gdSignLimit)} đ còn lại (thi công, vệ sinh môi trường, từ {formatVnd(limits.pgdSignLimit)} đ): Giám đốc ký (GUQ 01/2026).</li>
+          <li>Từ {formatVnd(limits.gdSignLimit)} đ: Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt, ký.</li>
         </ul>
-        <p className="mt-1">Trước khi trình ký, Phòng HCKT rà soát hình thức hợp đồng. Không sửa điều khoản mẫu khi chưa được Giám đốc đồng ý.</p>
+        <p className="mt-1">Trước khi trình ký, kế toán rà soát hình thức hợp đồng. Không sửa điều khoản mẫu khi chưa được Giám đốc đồng ý; công trình sử dụng vốn nhà nước hoặc thuộc dự án đầu tư xây dựng áp dụng mẫu hợp đồng xây dựng theo quy định.</p>
       </div>
     </div>
   )

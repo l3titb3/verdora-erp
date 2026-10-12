@@ -38,11 +38,13 @@ export default async function NewQuotePage({ searchParams }: { searchParams: Pro
           contactName: me?.name ?? '',
           contactPhone: me?.phone ?? opts.company.phone,
           note: '',
+          isRenewal: false,
           lines: [],
         }}
         customers={opts.customers}
         opportunities={opts.opportunities}
         segments={opts.segments}
+        brokerSettings={opts.brokerSettings}
         products={opts.products}
         vatRates={opts.vatRates}
         validDays={opts.company.quoteValidDays}

@@ -6,12 +6,13 @@ import type { ActionState } from '@/lib/action'
 import { parseNumber } from '@/lib/action'
 import { computeTotals, grossMarginPercent, lineAmount, lineCost } from '@/lib/rules/pricing'
 import { quoteApprovalLevel } from '@/lib/rules/approval'
+import { brokerQuote, type BrokerSegment, type BrokerSettings } from '@/lib/rules/brokerage'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
 import { buttonClass } from './ui'
 import { cn } from '@/lib/cn'
 
 export type EditorProduct = { id: string; code: string; name: string; spec: string | null; unit: string; listPrice: number; costPrice: number }
-export type EditorSegment = { id: string; name: string; floorMargin: number | null; targetMarginMin: number | null; targetMarginMax: number | null }
+export type EditorSegment = BrokerSegment & { id: string; name: string; targetMarginMin: number | null; targetMarginMax: number | null }
 export type EditorLine = { productId: string | null; name: string; spec: string; unit: string; quantity: string; unitPrice: string; unitCost: string }
 export type EditorInitial = {
   customerId: string
@@ -28,6 +29,7 @@ export type EditorInitial = {
   contactName: string
   contactPhone: string
   note: string
+  isRenewal: boolean
   lines: EditorLine[]
 }
 
@@ -35,8 +37,9 @@ type Props = {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>
   initial: EditorInitial
   customers: Array<{ id: string; label: string }>
-  opportunities: Array<{ id: string; label: string; customerId: string; segmentId: string }>
+  opportunities: Array<{ id: string; label: string; customerId: string; segmentId: string; broker: string | null }>
   segments: EditorSegment[]
+  brokerSettings: BrokerSettings
   products: EditorProduct[]
   vatRates: number[]
   validDays: number
@@ -55,13 +58,23 @@ export function QuoteEditor(props: Props) {
   const [segmentId, setSegmentId] = useState(props.initial.segmentId)
   const [vatRate, setVatRate] = useState(props.initial.vatRate)
   const [lines, setLines] = useState<EditorLine[]>(props.initial.lines.length ? props.initial.lines : [emptyLine()])
+  const [isRenewal, setIsRenewal] = useState(props.initial.isRenewal)
 
   const segment = props.segments.find((s) => s.id === segmentId)
   const opps = props.opportunities.filter((o) => o.customerId === customerId)
+  const brokerName = props.opportunities.find((o) => o.id === opportunityId)?.broker ?? null
   const priced = lines.map((l) => ({ quantity: n(l.quantity), unitPrice: n(l.unitPrice), unitCost: n(l.unitCost) }))
   const totals = computeTotals(priced, vatRate)
-  const approval = segment ? quoteApprovalLevel({ total: totals.total, grossMargin: totals.grossMargin, floorMargin: segment.floorMargin }, { quoteGdThreshold: props.gdThreshold }) : null
-  const belowFloor = segment?.floorMargin !== null && segment?.floorMargin !== undefined && totals.subtotal > 0 && totals.grossMargin < segment.floorMargin
+  const broker = segment ? brokerQuote({ subtotal: totals.subtotal, costTotal: totals.costTotal, isRenewal, hasBroker: !!brokerName }, segment, props.brokerSettings) : null
+  const approval =
+    segment && broker
+      ? quoteApprovalLevel(
+          { total: totals.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor },
+          { quoteGdThreshold: props.gdThreshold },
+        )
+      : null
+  const belowFloor = segment?.floorMargin != null && broker !== null && totals.subtotal > 0 && broker.marginAfterBroker < segment.floorMargin
+  const belowContribution = broker?.contributionFloor != null && broker.contributionMargin !== null && totals.subtotal > 0 && broker.contributionMargin < broker.contributionFloor
 
   const update = (i: number, patch: Partial<EditorLine>) => setLines((ls) => ls.map((l, idx) => (idx === i ? { ...l, ...patch } : l)))
   const pickProduct = (i: number, productId: string) => {
@@ -99,7 +112,7 @@ export function QuoteEditor(props: Props) {
             {opps.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </Labeled>
-        <Labeled label="Mảng kinh doanh" required hint={segment ? (segment.floorMargin !== null ? `Biên LN gộp mục tiêu ${segment.targetMarginMin}-${segment.targetMarginMax}%, sàn ${segment.floorMargin}%` : 'Chưa quy định biên sàn: báo giá trình Giám đốc') : undefined}>
+        <Labeled label="Mảng kinh doanh" required hint={segment ? segmentHint(segment) : undefined}>
           <select name="segmentId" value={segmentId} onChange={(e) => setSegmentId(e.target.value)} className={control} required>
             <option value="">Chọn mảng</option>
             {props.segments.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -111,6 +124,12 @@ export function QuoteEditor(props: Props) {
         <Labeled label="Ngày báo giá" hint={`Hiệu lực ${props.validDays} ngày kể từ ngày lập`}>
           <input name="quoteDate" type="date" defaultValue={props.initial.quoteDate} className={control} required />
         </Labeled>
+        {segment?.brokerRenewalRate != null && (
+          <label className="inline-flex items-center gap-2 pt-6 text-sm">
+            <input type="checkbox" name="isRenewal" checked={isRenewal} onChange={(e) => setIsRenewal(e.target.checked)} className="accent-brand" />
+            Tái ký với khách hàng cũ (mức chi môi giới tái ký {segment.brokerRenewalRate}%)
+          </label>
+        )}
       </section>
 
       <section className="rounded-2xl border border-line bg-white">
@@ -182,9 +201,25 @@ export function QuoteEditor(props: Props) {
             </div>
             <Total label="Tổng cộng" value={formatVnd(totals.total)} strong />
             <Total label="Giá vốn dự kiến" value={formatVnd(totals.costTotal)} muted />
-            <Total label="Biên LN gộp" value={formatPercent(totals.grossMargin)} warn={belowFloor} />
+            {broker && broker.fee > 0 && (
+              <Total label={`Chi phí môi giới ${broker.rate.toLocaleString('vi-VN')}%`} value={formatVnd(broker.fee)} muted />
+            )}
+            <Total label={broker && broker.fee > 0 ? 'Biên LN gộp sau môi giới' : 'Biên LN gộp'} value={formatPercent(broker?.marginAfterBroker ?? totals.grossMargin)} warn={belowFloor} />
+            {broker?.contributionMargin != null && (
+              <Total label={`Biên LNĐG (sau chi phí chung ${props.brokerSettings.overheadRate}%)`} value={formatPercent(broker.contributionMargin)} warn={belowContribution} />
+            )}
           </dl>
         </div>
+        {brokerName && broker && totals.subtotal > 0 && (
+          <div className="mx-5 mb-3 rounded-xl bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
+            Cơ hội có người mang về <b>{brokerName}</b> (BM-KD-13).{' '}
+            {broker.standardRate === 0
+              ? 'Mảng hoặc giá trị đơn hàng này không áp dụng khoản chi môi giới (QC-KD-01 Điều 4).'
+              : broker.reduced
+                ? `Mức đầy đủ ${broker.standardRate}% làm báo giá dưới sàn: hệ thống giảm còn ${broker.rate.toLocaleString('vi-VN')}% (không thấp hơn ${Math.min(broker.standardRate, props.brokerSettings.brokerMinRate)}%, QC-KD-01 Điều 5.3).`
+                : `Khoản chi ${broker.rate}% giá trị chưa VAT đã tính vào dự toán (QC-KD-01 Điều 5.3).`}
+          </div>
+        )}
         {approval && totals.subtotal > 0 && (
           <div className={cn('mx-5 mb-5 rounded-xl px-4 py-3 text-sm', approval.level === 'GIAM_DOC' ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900')}>
             {approval.level === 'GIAM_DOC' ? (
@@ -215,6 +250,13 @@ export function QuoteEditor(props: Props) {
       </div>
     </form>
   )
+}
+
+function segmentHint(s: EditorSegment): string {
+  const parts: string[] = []
+  if (s.floorMargin !== null) parts.push(`Biên LN gộp mục tiêu ${s.targetMarginMin}-${s.targetMarginMax}%, sàn ${s.floorMargin}%`)
+  if (s.contributionFloor !== null) parts.push(`biên LNĐG sàn ${s.contributionFloor}%${s.largeOrderMinValue ? ` (đơn từ ${formatVnd(s.largeOrderMinValue)} đ)` : ''}`)
+  return parts.length ? parts.join('; ') : 'Chưa quy định biên sàn: báo giá trình Giám đốc'
 }
 
 function Labeled({ label, required, hint, className, children }: { label: string; required?: boolean; hint?: string; className?: string; children: React.ReactNode }) {

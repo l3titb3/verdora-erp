@@ -86,8 +86,18 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
     pgdCreditLimit: num(fd, 'pgdCreditLimit'),
     overdueRatioLimit: num(fd, 'overdueRatioLimit'),
     quoteValidDays: num(fd, 'quoteValidDays'),
+    overheadRate: num(fd, 'overheadRate'),
+    cashFundLimit: num(fd, 'cashFundLimit'),
+    brokerMinRate: num(fd, 'brokerMinRate'),
+    brokerReserveDays: num(fd, 'brokerReserveDays'),
+    brokerFirstPct: num(fd, 'brokerFirstPct'),
+    brokerDepositCap: num(fd, 'brokerDepositCap'),
+    brokerChairLimit: num(fd, 'brokerChairLimit'),
   }
   if (Object.values(numbers).some((v) => v === null || v < 0)) return { error: 'Tham số phải là số không âm' }
+  for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap]) {
+    if (v! >= 100) return { error: 'Tỷ lệ phải nhỏ hơn 100%' }
+  }
   if (numbers.pgdSignLimit! >= numbers.gdSignLimit!) return { error: 'Hạn mức ký của PGĐ phải nhỏ hơn hạn mức của Giám đốc' }
   await prisma.companySetting.update({
     where: { id: 1 },
@@ -102,6 +112,14 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
       pgdCreditLimit: numbers.pgdCreditLimit!,
       overdueRatioLimit: numbers.overdueRatioLimit!,
       quoteValidDays: Math.round(numbers.quoteValidDays!),
+      slogan: str(fd, 'slogan'),
+      overheadRate: numbers.overheadRate!,
+      cashFundLimit: numbers.cashFundLimit!,
+      brokerMinRate: numbers.brokerMinRate!,
+      brokerReserveDays: Math.round(numbers.brokerReserveDays!),
+      brokerFirstPct: numbers.brokerFirstPct!,
+      brokerDepositCap: numbers.brokerDepositCap!,
+      brokerChairLimit: numbers.brokerChairLimit!,
       demoData: fd.get('demoData') === 'on',
     },
   })

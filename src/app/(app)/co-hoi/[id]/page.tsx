@@ -1,21 +1,27 @@
 import type { OpportunityStage } from '@prisma/client'
 import Link from 'next/link'
+import { Printer } from 'lucide-react'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
 import { activeUsers, visibleOpportunity } from '@/lib/queries/access'
-import { Badge, ButtonLink, Card, DescList, Notice, PageHeader, Table, Td, Th } from '@/components/ui'
+import { Badge, ButtonLink, Card, DescList, Notice, PageHeader, Table, Td, Th, buttonClass } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { Checkbox, Field, FormGrid, Input, Select, Textarea } from '@/components/form'
 import { ActivityForm } from '@/components/activity-form'
 import { ActivityList } from '@/components/activity-list'
-import { OPPORTUNITY_STAGES, QUOTE_STATUS_LABEL, STAGE_LABEL } from '@/lib/labels'
+import { BrokerRegistrationForm } from '@/components/broker-registration-form'
+import { BROKER_KIND_LABEL, COMPANY_CHANNELS, OPPORTUNITY_STAGES, QUOTE_STATUS_LABEL, STAGE_LABEL } from '@/lib/labels'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
 import { formatDate, formatDateTime, toInputDate, todayVN } from '@/lib/rules/dates'
 import { opportunitySla } from '@/lib/sla'
+import { getCompany } from '@/lib/settings'
+import { registrationInclude, brokerParty } from '@/lib/queries/brokerage'
+import { brokerFeeForApproval, brokerStandardRate, canConfirmRegistration, expectedBrokerFee, needsChairApproval } from '@/lib/rules/brokerage'
 import { cn } from '@/lib/cn'
 import { addActivity } from '../../khach-hang/actions'
 import { markContacted, markLost, moveStage, saveSurvey } from '../actions'
+import { chairApproveRegistration, confirmRegistration, createRegistration, deleteRegistration } from '../../moi-gioi/actions'
 
 const NEEDS = ['Mua cây', 'Thuê cây', 'Thi công', 'Chăm sóc']
 
@@ -34,16 +40,24 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
         owner: { select: { name: true } },
         survey: { include: { surveyor: { select: { name: true } } } },
         quotes: { orderBy: { createdAt: 'desc' } },
+        broker: { include: { ...registrationInclude, contracts: { where: { status: { not: 'HUY' } }, select: { brokerFee: true } } } },
       },
     }),
     prisma.activity.findMany({ where: { opportunityId: id }, orderBy: [{ doneAt: { sort: 'asc', nulls: 'first' } }, { createdAt: 'desc' }], include: { assignee: { select: { name: true } } } }),
     activeUsers(),
   ])
+  const company = await getCompany()
   const editable = can.editSales(user, o) && o.stage !== 'THANG' && o.stage !== 'THUA'
   const flags = opportunitySla({ ...o, quoteCount: o.quotes.length })
   const steps: OpportunityStage[] = OPPORTUNITY_STAGES.filter((s) => s !== 'THUA')
   const currentIndex = steps.indexOf(o.stage)
   const s = o.survey
+  const br = o.broker
+  const quoteSent = o.quotes.some((q) => q.sentAt)
+  const standardRate = brokerStandardRate(o.segment, o.expectedValue, false)
+  const expectedFee = expectedBrokerFee(o.segment, o.expectedValue)
+  const chairNeeded = !!br && needsChairApproval(br.kind, brokerFeeForApproval(o.segment, o.expectedValue, br.contracts.map((c) => c.brokerFee)), company)
+  const today = todayVN()
 
   return (
     <>
@@ -93,6 +107,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
                 ['Nhận yêu cầu lúc', formatDateTime(o.receivedAt)],
                 ['Phản hồi khách lúc', o.firstContactAt ? formatDateTime(o.firstContactAt) : null],
                 ['Mục tiêu biên LN gộp', o.segment.targetMarginMin !== null ? `${o.segment.targetMarginMin}-${o.segment.targetMarginMax}% (sàn ${o.segment.floorMargin}%)` : 'Chưa quy định'],
+                ...(o.segment.contributionFloor !== null ? [['Biên LNĐG sàn', `${o.segment.contributionFloor}% sau chi phí môi giới, chi phí chung ${company.overheadRate}%`] as [string, string]] : []),
                 ['Ghi chú', o.note ?? '-'],
               ]}
             />
@@ -102,6 +117,57 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
               </div>
             )}
           </Card>
+
+          {(br || o.segment.brokerRate !== null) && (
+            <Card
+              title="Người mang về (BM-KD-13)"
+              badge={br ? (br.confirmedAt ? <Badge tone="green">Giám đốc đã xác nhận</Badge> : <Badge tone="amber">Chờ xác nhận</Badge>) : <Badge tone="gray">Không có</Badge>}
+              actions={br && <Link href={`/in/dang-ky-khach-hang/${id}`} target="_blank" className={buttonClass('secondary', 'sm')}><Printer className="size-4" /> In phiếu</Link>}
+            >
+              {br ? (
+                <>
+                  <DescList
+                    items={[
+                      ['Người mang về', br.name],
+                      ['Đối tượng', BROKER_KIND_LABEL[br.kind]],
+                      ...(br.kind === 'BEN_NGOAI' ? [['Số định danh / MST', br.idNumber], ['Hợp đồng môi giới', br.agreementNo]] as Array<[string, string | null]> : []),
+                      ['Đăng ký / hết hạn bảo lưu', <span key="d">{formatDate(br.registeredAt)} - {formatDate(br.expiresAt)} {br.expiresAt < today && <Badge tone="orange">Hết hạn bảo lưu</Badge>}</span>],
+                      ['Mức chi theo Điều 4', standardRate > 0 ? `${standardRate}% giá trị chưa VAT (dự kiến ${formatVnd(expectedFee)} đ)` : 'Không áp dụng với giá trị dự kiến hiện tại'],
+                      ['Tài khoản nhận', br.bankAccount ?? '-'],
+                      ['Chia hoa hồng', br.shareNote ?? '-'],
+                      ['Xác nhận', br.confirmedBy ? `${br.confirmedBy.name}, ${formatDateTime(br.confirmedAt)}` : 'Chưa xác nhận'],
+                      ...(chairNeeded ? [['CT HĐTV chấp thuận HĐMG', br.chairApprovedBy ? `${br.chairApprovedBy.name}, ${formatDateTime(br.chairApprovedAt)}` : 'Chưa chấp thuận']] as Array<[string, string]> : []),
+                    ]}
+                  />
+                  <p className="mt-3 text-xs text-muted">Khoản chi tính vào dự toán, báo giá; biên sàn tính sau khi trừ khoản chi (QC-KD-01 Điều 5.3). Chỉ chi khi hợp đồng đã ký và đã nhận tiền đặt cọc.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {!br.confirmedAt && canConfirmRegistration(user, brokerParty(br)) && <ActionForm action={confirmRegistration.bind(null, br.id)} submitLabel="Giám đốc xác nhận phiếu" size="sm" />}
+                    {user.isChairman && !br.chairApprovedAt && chairNeeded && (
+                      <ActionForm action={chairApproveRegistration.bind(null, br.id)} submitLabel="Chủ tịch HĐTV chấp thuận HĐMG" size="sm" variant="secondary" />
+                    )}
+                    {(user.role === 'GIAM_DOC' || (!br.confirmedAt && br.createdById === user.id)) && (
+                      <ActionForm action={deleteRegistration.bind(null, br.id)} submitLabel="Xóa phiếu" size="sm" variant="ghost" confirm="Xóa phiếu đăng ký người mang về?" />
+                    )}
+                  </div>
+                </>
+              ) : quoteSent ? (
+                <p className="text-sm text-muted">Đã gửi báo giá cho khách: không lập phiếu đăng ký sau khi gửi báo giá (QC-KD-01 Điều 5.1).</p>
+              ) : can.registerBroker(user) && o.stage !== 'THANG' && o.stage !== 'THUA' ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted">
+                    Người giới thiệu, môi giới, mang hợp đồng về đăng ký trước khi Công ty gửi báo giá; bảo lưu {company.brokerReserveDays} ngày.
+                    Mức chi mảng {o.segment.name}: {o.segment.brokerRate}%{o.segment.brokerRenewalRate !== null ? ` (tái ký ${o.segment.brokerRenewalRate}%)` : ''}{o.segment.largeOrderMinValue ? `, đơn từ ${formatVnd(o.segment.largeOrderMinValue)} đ` : ''}.
+                  </p>
+                  {COMPANY_CHANNELS.includes(o.source ?? o.customer.source ?? '') && (
+                    <Notice>Cơ hội ghi nhận qua kênh của Công ty ({o.source ?? o.customer.source}). Khách hàng tự liên hệ qua kênh của Công ty không áp dụng khoản chi (QC-KD-01 Điều 4).</Notice>
+                  )}
+                  <BrokerRegistrationForm action={createRegistration.bind(null, id)} users={users} defaultUserId={o.ownerId ?? user.id} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted">Chưa có người mang về.</p>
+              )}
+            </Card>
+          )}
 
           {o.needsSurvey && (
             <Card title="Phiếu khảo sát hiện trạng (BM-KD-01)" badge={s ? <Badge tone="green">Đã khảo sát {formatDate(s.surveyDate)}</Badge> : <Badge tone="orange">Chưa khảo sát</Badge>}>

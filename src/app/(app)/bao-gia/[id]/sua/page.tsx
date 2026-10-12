@@ -19,8 +19,8 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
   const [opts, lines] = await Promise.all([quoteEditorOptions(user), prisma.quoteLine.findMany({ where: { quoteId: id }, orderBy: { sortOrder: 'asc' } })])
   // Cơ hội đang gắn có thể đã đóng; vẫn giữ trong danh sách chọn
   if (quote.opportunityId && !opts.opportunities.some((o) => o.id === quote.opportunityId)) {
-    const o = await prisma.opportunity.findUnique({ where: { id: quote.opportunityId } })
-    if (o) opts.opportunities.push({ id: o.id, label: `${o.code} · ${o.title}`, customerId: o.customerId, segmentId: o.segmentId })
+    const o = await prisma.opportunity.findUnique({ where: { id: quote.opportunityId }, include: { broker: { select: { name: true } } } })
+    if (o) opts.opportunities.push({ id: o.id, label: `${o.code} · ${o.title}`, customerId: o.customerId, segmentId: o.segmentId, broker: o.broker?.name ?? null })
   }
   return (
     <>
@@ -43,11 +43,13 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
           contactName: quote.contactName ?? '',
           contactPhone: quote.contactPhone ?? '',
           note: quote.note ?? '',
+          isRenewal: quote.isRenewal,
           lines: lines.map((l) => ({ productId: l.productId, name: l.name, spec: l.spec ?? '', unit: l.unit, quantity: String(l.quantity), unitPrice: String(l.unitPrice), unitCost: String(l.unitCost) })),
         }}
         customers={opts.customers}
         opportunities={opts.opportunities}
         segments={opts.segments}
+        brokerSettings={opts.brokerSettings}
         products={opts.products}
         vatRates={opts.vatRates}
         validDays={opts.company.quoteValidDays}

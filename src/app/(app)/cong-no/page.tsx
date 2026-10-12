@@ -50,7 +50,7 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Tổng còn phải thu" value={formatVndShort(summary.totalOutstanding)} hint={`Đến ngày ${formatDate(today)}`} />
         <Stat label="Quá hạn trên 30 ngày" value={formatVndShort(summary.over30)} tone={summary.over30 > 0 ? 'bad' : 'good'} hint="Tạm dừng giao hàng mới" />
-        <Stat label="Tỷ lệ nợ quá hạn trên 30 ngày" value={formatPercent(summary.over30Ratio)} tone={summary.over30Ratio > company.overdueRatioLimit ? 'bad' : 'good'} hint={`Ngưỡng ${company.overdueRatioLimit}% (Điều 9a)`} />
+        <Stat label="Tỷ lệ nợ quá hạn trên 30 ngày" value={formatPercent(summary.over30Ratio)} tone={summary.over30Ratio > company.overdueRatioLimit ? 'bad' : 'good'} hint={`Ngưỡng ${company.overdueRatioLimit}% (Quy chế 05.1 Điều 9)`} />
         <Stat label="Đến hạn trong 3 ngày" value={dueSoon} tone={dueSoon > 0 ? 'warn' : 'default'} hint="Nhắc khách trước hạn (QT-KD-01 bước 11)" />
       </div>
 

@@ -3,7 +3,7 @@ import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { receivableScope } from '@/lib/permissions'
 import { getCompany } from '@/lib/settings'
-import { DocHeader, DocTable, Signatures } from '@/components/doc-header'
+import { DocFooter, DocHeader, DocTable, Signatures } from '@/components/doc-header'
 import { formatVnd, roundVnd, vndInWords } from '@/lib/rules/money'
 import { formatDate, todayVN } from '@/lib/rules/dates'
 
@@ -25,7 +25,7 @@ export default async function PaymentRequestPage({ params }: { params: Promise<{
 
   return (
     <>
-      <DocHeader company={company.name} number={`....../${today.getUTCFullYear()}/ĐNTT-LMT`} date={today} />
+      <DocHeader company={company.name} slogan={company.slogan} number={`....../${today.getUTCFullYear()}/ĐNTT-LMT`} date={today} />
       <h1 className="mt-2 text-center text-xl font-bold">ĐỀ NGHỊ THANH TOÁN</h1>
       <p className="mt-4">Kính gửi: <b>{r.customer.name}</b></p>
       <p>Căn cứ Hợp đồng số {c.number} ngày {formatDate(c.signDate)}; căn cứ Biên bản nghiệm thu/giao nhận số ................ ngày ..... /..... /20.....</p>
@@ -46,6 +46,7 @@ export default async function PaymentRequestPage({ params }: { params: Promise<{
         Hồ sơ kèm theo: biên bản nghiệm thu/giao nhận, hóa đơn điện tử số {r.docNo ?? '..........'}. Hạn thanh toán: {formatDate(r.dueDate)}.
       </p>
       <Signatures right={{ title: 'GIÁM ĐỐC', note: '(Ký, ghi rõ họ tên, đóng dấu)', name: company.director }} />
+      <DocFooter company={company} />
     </>
   )
 }

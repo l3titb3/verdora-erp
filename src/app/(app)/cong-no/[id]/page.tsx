@@ -12,6 +12,7 @@ import { AGING_ACTION, AGING_LABEL, agingBucket, daysOverdue, outstanding } from
 import { formatVnd } from '@/lib/rules/money'
 import { formatDate, toInputDate, todayVN } from '@/lib/rules/dates'
 import { PAYMENT_METHOD_LABEL } from '@/lib/labels'
+import { getCompany } from '@/lib/settings'
 import { addPayment, deletePayment, deleteReceivable, remindDebt } from '../actions'
 
 export const metadata = { title: 'Khoản phải thu' }
@@ -92,7 +93,7 @@ export default async function ReceivableDetailPage({ params }: { params: Promise
                   <FormGrid>
                     <Field label="Ngày thu" required><Input name="date" type="date" defaultValue={toInputDate(today)} required /></Field>
                     <Field label="Số tiền (đồng)" required><Input name="amount" defaultValue={rest} inputMode="numeric" required /></Field>
-                    <Field label="Hình thức"><Select name="method" defaultValue="CHUYEN_KHOAN" options={Object.entries(PAYMENT_METHOD_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
+                    <Field label="Hình thức" hint={`Tồn quỹ tiền mặt cuối ngày không vượt ${formatVnd((await getCompany()).cashFundLimit)} đ; số vượt nộp vào tài khoản ngân hàng (Điều 12 Quy chế tài chính)`}><Select name="method" defaultValue="CHUYEN_KHOAN" options={Object.entries(PAYMENT_METHOD_LABEL).map(([value, label]) => ({ value, label }))} /></Field>
                     <Field label="Số chứng từ, mã giao dịch"><Input name="reference" /></Field>
                   </FormGrid>
                 </ActionForm>

@@ -59,6 +59,7 @@ export async function addReceivable(_prev: ActionState, fd: FormData): Promise<A
       termDays,
       dueDate: addDays(issueDate, termDays),
       amount: roundVnd(amount),
+      isAdvance: !!contractId && fd.get('isAdvance') === 'on',
       note: str(fd, 'note'),
       createdById: user.id,
     },

@@ -51,9 +51,14 @@ export async function saveSegment(id: string, _prev: ActionState, fd: FormData):
   const min = num(fd, 'targetMarginMin')
   const max = num(fd, 'targetMarginMax')
   const floor = num(fd, 'floorMargin')
-  for (const v of [min, max, floor, num(fd, 'contributionFloor'), num(fd, 'bonusRate')]) {
+  const brokerRate = num(fd, 'brokerRate')
+  const brokerRenewalRate = num(fd, 'brokerRenewalRate')
+  for (const v of [min, max, floor, num(fd, 'contributionFloor'), brokerRate, brokerRenewalRate]) {
     if (v !== null && (v < 0 || v >= 100)) return { error: 'Tỷ lệ phải từ 0 đến dưới 100%' }
   }
+  if (brokerRenewalRate !== null && (brokerRate === null || brokerRenewalRate > brokerRate)) return { error: 'Mức chi tái ký không được cao hơn mức chi năm đầu' }
+  const largeOrderMinValue = num(fd, 'largeOrderMinValue')
+  if (largeOrderMinValue !== null && largeOrderMinValue < 0) return { error: 'Ngưỡng đơn lớn không hợp lệ' }
   if (min !== null && max !== null && min > max) return { error: 'Biên mục tiêu: cận dưới phải nhỏ hơn cận trên' }
   if (floor !== null && min !== null && floor > min) return { error: 'Mức sàn không được cao hơn biên mục tiêu' }
   await prisma.segment.update({
@@ -65,7 +70,9 @@ export async function saveSegment(id: string, _prev: ActionState, fd: FormData):
       floorMargin: floor,
       projectCodeMinValue: num(fd, 'projectCodeMinValue'),
       contributionFloor: num(fd, 'contributionFloor'),
-      bonusRate: num(fd, 'bonusRate'),
+      largeOrderMinValue: largeOrderMinValue === null ? null : roundVnd(largeOrderMinValue),
+      brokerRate,
+      brokerRenewalRate,
       note: str(fd, 'note'),
     },
   })

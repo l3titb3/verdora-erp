@@ -2,7 +2,7 @@ import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { getCompany } from '@/lib/settings'
 import { visibleQuote } from '@/lib/queries/access'
-import { DocHeader, DocTable, Signatures } from '@/components/doc-header'
+import { DocFooter, DocHeader, DocTable, Signatures } from '@/components/doc-header'
 import { formatVnd, vndInWords } from '@/lib/rules/money'
 import { formatDate } from '@/lib/rules/dates'
 
@@ -25,7 +25,7 @@ export default async function PrintQuotePage({ params }: { params: Promise<{ id:
       {!approved && (
         <div className="mb-4 border-2 border-red-600 py-1 text-center font-bold text-red-600">BẢN NHÁP - BÁO GIÁ CHƯA ĐƯỢC DUYỆT, KHÔNG GỬI KHÁCH</div>
       )}
-      <DocHeader company={company.name} number={q.number} date={q.quoteDate} />
+      <DocHeader company={company.name} slogan={company.slogan} number={q.number} date={q.quoteDate} />
       <h1 className="mt-2 text-center text-xl font-bold">BÁO GIÁ</h1>
       {q.title && <p className="text-center italic">V/v: {q.title}</p>}
       <p className="mt-4">Kính gửi: <b>{q.customer.name}</b></p>
@@ -65,6 +65,7 @@ export default async function PrintQuotePage({ params }: { params: Promise<{ id:
       <p>Người liên hệ: {q.contactName ?? '..........................'} Điện thoại: {q.contactPhone ?? company.phone}</p>
       <Signatures right={{ title: 'GIÁM ĐỐC / NGƯỜI ĐƯỢC ỦY QUYỀN', note: '(Ký, ghi rõ họ tên, đóng dấu)' }} />
       <p className="mt-8 text-xs text-zinc-500">{company.name} · MST {company.taxCode} · {company.address} · ĐT {company.phone} · {company.email}</p>
+      <DocFooter company={company} />
     </>
   )
 }
