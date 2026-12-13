@@ -1,9 +1,10 @@
+import { PLAN_LINES } from '@/lib/labels'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
 import { Badge, Card, PageHeader, RuleBadge } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
-import { Field, Input } from '@/components/form'
+import { Field, Input, Select } from '@/components/form'
 import { formatVnd } from '@/lib/rules/money'
 import { saveSegment } from '../actions'
 
@@ -44,7 +45,8 @@ export default async function SegmentsPage() {
                   <Field label="Mức chi tái ký (%)"><Input name="brokerRenewalRate" defaultValue={s.brokerRenewalRate ?? ''} inputMode="decimal" /></Field>
                   <Field label="Đơn lớn từ (đồng, chưa VAT)" hint="Áp dụng môi giới, biên LNĐG sàn" className="col-span-2"><Input name="largeOrderMinValue" defaultValue={s.largeOrderMinValue ?? ''} inputMode="numeric" /></Field>
                   <Field label="Cấp mã công trình từ (đồng, chưa VAT)" className="col-span-2"><Input name="projectCodeMinValue" defaultValue={s.projectCodeMinValue ?? ''} inputMode="numeric" disabled={!s.allocatesProfit} /></Field>
-                  <Field label="Ghi chú" className="col-span-2 xl:col-span-6"><Input name="note" defaultValue={s.note ?? ''} /></Field>
+                  <Field label="Nhóm kế hoạch (L1-L6)" hint="Kế hoạch kinh doanh 2027" className="col-span-2"><Select name="planLine" defaultValue={s.planLine ?? ''} placeholder="Chưa gán" options={Object.entries(PLAN_LINES).map(([value, label]) => ({ value, label: `${value} - ${label}` }))} /></Field>
+                  <Field label="Ghi chú" className="col-span-2 xl:col-span-4"><Input name="note" defaultValue={s.note ?? ''} /></Field>
                 </div>
               </ActionForm>
             ) : (

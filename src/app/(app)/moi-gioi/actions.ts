@@ -38,6 +38,9 @@ export async function createRegistration(opportunityId: string, _prev: ActionSta
 
   const kind = str(fd, 'kind') as BrokerKind | null
   if (kind !== 'NOI_BO' && kind !== 'BEN_NGOAI') return { error: 'Chọn người mang về là nội bộ hay bên ngoài' }
+  if (kind === 'BEN_NGOAI' && opp.stateFunded) {
+    return { error: 'Gói thầu, hợp đồng sử dụng vốn nhà nước, dịch vụ công ích: Công ty không ký hợp đồng môi giới và không chi cho bên môi giới ngoài Công ty (QC-KD-01 Điều 3). Chỉ áp dụng thưởng phát triển khách hàng nội bộ.' }
+  }
   let userId: string | null = null
   let name: string
   if (kind === 'NOI_BO') {

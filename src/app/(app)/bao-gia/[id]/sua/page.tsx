@@ -20,7 +20,7 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
   // Cơ hội đang gắn có thể đã đóng; vẫn giữ trong danh sách chọn
   if (quote.opportunityId && !opts.opportunities.some((o) => o.id === quote.opportunityId)) {
     const o = await prisma.opportunity.findUnique({ where: { id: quote.opportunityId }, include: { broker: { select: { name: true } } } })
-    if (o) opts.opportunities.push({ id: o.id, label: `${o.code} · ${o.title}`, customerId: o.customerId, segmentId: o.segmentId, broker: o.broker?.name ?? null })
+    if (o) opts.opportunities.push({ id: o.id, label: `${o.code} · ${o.title}`, customerId: o.customerId, segmentId: o.segmentId, stateFunded: o.stateFunded, broker: o.broker?.name ?? null })
   }
   return (
     <>
@@ -54,6 +54,7 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
         vatRates={opts.vatRates}
         validDays={opts.company.quoteValidDays}
         gdThreshold={opts.company.quoteGdThreshold}
+        hasPgdKinhDoanh={opts.company.hasPgdKinhDoanh}
       />
     </>
   )

@@ -1,8 +1,8 @@
 {
-  "name": "lam-moc-thao-erp",
+  "name": "verdora-erp",
   "version": "0.1.0",
   "private": true,
-  "description": "Phần mềm quản trị Công ty TNHH Lâm Mộc Thảo",
+  "description": "Phần mềm quản trị Công ty TNHH VERDORA",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

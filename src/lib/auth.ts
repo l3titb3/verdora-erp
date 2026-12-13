@@ -7,7 +7,7 @@ import bcrypt from 'bcryptjs'
 import type { Role } from '@prisma/client'
 import { prisma } from './db'
 
-const COOKIE_NAME = 'lmt_session'
+const COOKIE_NAME = 'vdr_session'
 const SESSION_DAYS = 7
 const MAX_FAILED_LOGINS = 5
 const LOCK_MINUTES = 15

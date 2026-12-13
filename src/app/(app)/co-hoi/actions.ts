@@ -34,6 +34,7 @@ async function readOpportunity(fd: FormData) {
       title,
       segmentId,
       needsSurvey: str(fd, 'kind') !== 'retail',
+      stateFunded: fd.get('stateFunded') === 'on',
       expectedValue,
       expectedCloseDate: parseDateOnly(str(fd, 'expectedCloseDate')),
       source: str(fd, 'source'),
@@ -107,6 +108,9 @@ export async function updateOpportunity(id: string, _prev: ActionState, fd: Form
   if (!can.editSales(user, opp)) return { error: 'Bạn không có quyền sửa cơ hội này' }
   const parsed = await readOpportunity(fd)
   if ('error' in parsed) return { error: parsed.error }
+  if (parsed.data.stateFunded && (await prisma.brokerRegistration.findFirst({ where: { opportunityId: id, kind: 'BEN_NGOAI' } }))) {
+    return { error: 'Cơ hội đã có phiếu đăng ký bên môi giới ngoài Công ty. Gói thầu vốn nhà nước, dịch vụ công ích không áp dụng môi giới bên ngoài (QC-KD-01 Điều 3): xử lý phiếu đăng ký trước.' }
+  }
   const data: Prisma.OpportunityUncheckedUpdateInput = { ...parsed.data }
   if (can.assignOwner(user)) data.ownerId = str(fd, 'ownerId') ?? user.id
   await prisma.opportunity.update({ where: { id }, data })

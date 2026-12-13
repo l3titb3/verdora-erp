@@ -25,12 +25,12 @@ export default async function PrintQuotePage({ params }: { params: Promise<{ id:
       {!approved && (
         <div className="mb-4 border-2 border-red-600 py-1 text-center font-bold text-red-600">BẢN NHÁP - BÁO GIÁ CHƯA ĐƯỢC DUYỆT, KHÔNG GỬI KHÁCH</div>
       )}
-      <DocHeader company={company.name} slogan={company.slogan} number={q.number} date={q.quoteDate} />
+      <DocHeader company={company} number={q.number} date={q.quoteDate} />
       <h1 className="mt-2 text-center text-xl font-bold">BÁO GIÁ</h1>
       {q.title && <p className="text-center italic">V/v: {q.title}</p>}
       <p className="mt-4">Kính gửi: <b>{q.customer.name}</b></p>
       <p className="indent-8">
-        Công ty TNHH Lâm Mộc Thảo trân trọng cảm ơn Quý khách đã quan tâm.{' '}
+        Công ty TNHH VERDORA trân trọng cảm ơn Quý khách đã quan tâm.{' '}
         {survey ? `Căn cứ yêu cầu và kết quả khảo sát ngày ${formatDate(survey.surveyDate)}` : 'Căn cứ yêu cầu của Quý khách'}, chúng tôi xin gửi báo giá như sau:
       </p>
       <DocTable>
@@ -65,7 +65,7 @@ export default async function PrintQuotePage({ params }: { params: Promise<{ id:
       <p>Người liên hệ: {q.contactName ?? '..........................'} Điện thoại: {q.contactPhone ?? company.phone}</p>
       <Signatures right={{ title: 'GIÁM ĐỐC / NGƯỜI ĐƯỢC ỦY QUYỀN', note: '(Ký, ghi rõ họ tên, đóng dấu)' }} />
       <p className="mt-8 text-xs text-zinc-500">{company.name} · MST {company.taxCode} · {company.address} · ĐT {company.phone} · {company.email}</p>
-      <DocFooter company={company} />
+      <DocFooter code="BM-KD-02" title="Báo giá" />
     </>
   )
 }

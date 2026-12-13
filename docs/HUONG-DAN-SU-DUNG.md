@@ -8,34 +8,41 @@
 
 ## Một vòng bán hàng
 
-Giai đoạn 1 chưa có nhân viên kinh doanh: các bước ghi "Người phụ trách" do thành viên Ban Giám đốc phụ trách khách hàng thực hiện (thường là PGĐ Kinh doanh).
+Giai đoạn đầu chưa có PGĐ và nhân viên kinh doanh: các bước ghi "Người phụ trách" do Giám đốc thực hiện.
 
 | Bước | Ai làm | Thao tác trên phần mềm |
 |---|---|---|
-| 1. Tiếp nhận | Người phụ trách | Cơ hội bán hàng > **+ Tiếp nhận nhu cầu**. Chọn khách cũ hoặc nhập nhanh khách mới. Chọn phân loại: cần khảo sát / mua lẻ có sẵn. |
+| 1. Tiếp nhận | Người phụ trách | Cơ hội bán hàng > **+ Tiếp nhận nhu cầu**. Chọn khách cũ hoặc nhập nhanh khách mới. Chọn phân loại: cần khảo sát / mua lẻ có sẵn. Gói thầu vốn nhà nước, dịch vụ công ích: đánh dấu **Gói thầu sử dụng vốn nhà nước, đặt hàng dịch vụ công ích**. Khách tổ chức: nhập tên viết tắt (dùng trong số hợp đồng); khách là thành viên, Giám đốc hoặc người có liên quan của họ: đánh dấu **người có liên quan**. |
 | 1a. Đăng ký người mang về | Người mang về | Nếu công trình do người lao động, thành viên Ban Giám đốc hoặc bên môi giới ngoài mang về: mở cơ hội > mục **Người mang về (BM-KD-13)**, lập phiếu **trước khi gửi báo giá**. Giám đốc bấm **Giám đốc xác nhận phiếu**. In phiếu để ký. |
 | 2. Phản hồi khách | Người phụ trách | Trong 15 phút giờ hành chính. Đánh dấu "Đã phản hồi khách" hoặc ghi một lần gọi điện, nhắn Zalo gắn với cơ hội. |
-| 3. Khảo sát | PGĐ Kỹ thuật cùng người phụ trách | Mở cơ hội > mục **Phiếu khảo sát hiện trạng (BM-KD-01)**, điền và lưu. Hệ thống hẹn lập báo giá trong 02 ngày làm việc. |
+| 3. Khảo sát | Người phụ trách (PGĐ Kỹ thuật khi bổ nhiệm) | Mở cơ hội > mục **Phiếu khảo sát hiện trạng (BM-KD-01)**, điền và lưu. Hệ thống hẹn lập báo giá trong 02 ngày làm việc. |
 | 4. Báo giá | Người phụ trách | Trong cơ hội bấm **+ Lập báo giá**. Chọn hàng từ danh mục hoặc tự nhập dòng dịch vụ. Xem ngay chi phí môi giới (nếu có), biên LN gộp sau môi giới, biên LNĐG và cấp duyệt. Hợp đồng tái ký cho thuê, chăm sóc, vệ sinh môi trường: đánh dấu **Tái ký**. Lưu nháp, kiểm tra, bấm **Trình duyệt**. |
-| 5. Duyệt báo giá | PGĐ KD hoặc Giám đốc | Số chờ duyệt hiện cạnh menu Báo giá. Mở báo giá, **Duyệt** hoặc **Trả lại** kèm lý do. |
+| 5. Duyệt báo giá | Giám đốc (PGĐ KD khi bổ nhiệm) | Số chờ duyệt hiện cạnh menu Báo giá. Mở báo giá, **Duyệt** hoặc **Trả lại** kèm lý do. |
 | 6. Gửi khách | Người phụ trách | **In báo giá** (lưu PDF), gửi khách, bấm **Ghi nhận đã gửi khách**. Hệ thống hẹn gọi lại sau 02 ngày. |
 | 7. Kết quả | Người phụ trách | **Khách đồng ý** hoặc **Khách không đồng ý** (ghi lý do). Đơn bán lẻ chốt ngay; các mảng khác chuyển sang lập hợp đồng. |
 | 8. Hợp đồng | Người phụ trách | Từ báo giá bấm **Lập hợp đồng từ báo giá**, kiểm tra thời hạn, tạm ứng, bảo hành, lưu, **Trình duyệt**. |
 | 9. Rà soát | Kế toán | Hợp đồng chờ rà soát hiện ở Tổng quan. Mở, kiểm tra hình thức, **Xác nhận đã rà soát** hoặc trả về. |
-| 10. Ký | PGĐ KD / Giám đốc / Chủ tịch HĐTV | Theo giá trị và loại hợp đồng (xem QUY-TAC-NGHIEP-VU.md mục 3). Bấm **Phê duyệt, ký hợp đồng**, nhập ngày ký. Hợp đồng có mã công trình: Giám đốc lập **Phiếu giao vai trò** (Kinh doanh, Kỹ thuật, Điều hành). |
+| 10. Ký | Giám đốc / Chủ tịch HĐTV | Dưới 250 triệu: Giám đốc bấm **Phê duyệt, ký hợp đồng**, nhập ngày ký. Từ 250 triệu: Giám đốc bấm **Đề xuất Chủ tịch HĐTV phê duyệt**, Chủ tịch HĐTV phê duyệt. Từ 50% tổng tài sản hoặc khách là người có liên quan: Giám đốc bấm **Đề xuất HĐTV thông qua**, sau cuộc họp HĐTV Chủ tịch HĐTV nhập số, ngày nghị quyết rồi phê duyệt. Hợp đồng có mã công trình: Giám đốc lập **Phiếu giao vai trò** (Kinh doanh, Kỹ thuật, Điều hành). |
 | 11. Thu tạm ứng | Kế toán | Hệ thống đã tạo khoản tạm ứng. Khi khách chuyển tiền: mở khoản đó > **Ghi phiếu thu**. |
 | 11a. Chi môi giới | Kế toán, Giám đốc, Chủ tịch HĐTV | Sau khi nhận cọc: in **Biên bản xác nhận (BBMG)** trong hợp đồng; kế toán **Lập đề nghị chi** (hệ thống gợi ý số được hưởng); người có thẩm quyền **Duyệt chi**; kế toán **Ghi chuyển khoản** kèm số chứng từ ngân hàng. Các đợt sau lập theo tiền thu thêm. |
-| 12. Thực hiện, nghiệm thu | PGĐ Kỹ thuật, người phụ trách | Sau nghiệm thu: **Ghi nhận nghiệm thu / giao xong**. Hệ thống hẹn hỏi thăm khách sau 7 và 30 ngày. |
+| 12. Thực hiện, nghiệm thu | Người phụ trách | Sau nghiệm thu: **Ghi nhận nghiệm thu / giao xong**. Hệ thống hẹn hỏi thăm khách sau 7 và 30 ngày. |
 | 13. Thanh toán các đợt | Kế toán | Trong hợp đồng: **+ Ghi đợt thanh toán / hóa đơn**; in **Đề nghị thanh toán** (BM-KD-08) gửi khách. |
 | 14. Thanh lý | Người phụ trách, kế toán | Khi đã thu đủ: **Thanh lý hợp đồng**. |
 
 ## Việc mỗi ngày theo vai trò
 
-**PGĐ phụ trách Kinh doanh (ông Vương Chí Long)**
-- Đầu ngày mở **Việc cần làm**: việc quá hạn, việc hôm nay.
+**Giám đốc (ông Trần Quyết Chiến)**
+- Đầu ngày mở **Việc cần làm** và **Tổng quan**: việc quá hạn, việc chờ duyệt, tiền thu, tỷ lệ nợ quá hạn so với ngưỡng 15%.
 - Nhập mọi khách hàng mới trong ngày; ghi lại mỗi lần gọi, gặp, nhắn tin ở mục Chăm sóc khách hàng.
-- Theo dõi cảnh báo đỏ trên thẻ cơ hội: chưa phản hồi, quá hạn khảo sát, quá hạn báo giá.
-- Duyệt báo giá trong ngày (QT-KD-01: trong 01 ngày); ký hợp đồng mua bán, cho thuê cây, chăm sóc dưới 200 triệu.
+- Duyệt báo giá trong ngày (QT-KD-01: trong 01 ngày); ký hợp đồng dưới 250 triệu; đề xuất hợp đồng từ 250 triệu và hợp đồng cần HĐTV thông qua.
+- Xác nhận phiếu BM-KD-13; duyệt chi môi giới cho bên ngoài, người lao động và Chủ tịch HĐTV; lập Phiếu giao vai trò khi cấp mã công trình.
+- Đầu tháng: mở **Kiểm soát tự duyệt**, chọn tháng trước, **In danh sách** gửi Chủ tịch HĐTV.
+
+**Chủ tịch HĐTV (ông Vương Chí Long)**
+- Phê duyệt hợp đồng từ 250 triệu sau khi Giám đốc đề xuất; với hợp đồng cần HĐTV thông qua, nhập số và ngày Nghị quyết HĐTV.
+- Duyệt chi môi giới cho thành viên Ban Giám đốc; chấp thuận hợp đồng môi giới bên ngoài có khoản chi dự kiến từ 50 triệu; xác nhận phiếu BM-KD-13 do Giám đốc mang về.
+- Hằng tháng xem trang **Kiểm soát tự duyệt** (báo giá, hợp đồng Giám đốc tự lập, tự duyệt).
+- Không tự duyệt khoản chi môi giới của mình (do Giám đốc duyệt).
 
 **Kế toán dịch vụ**
 - Rà soát hợp đồng chờ trình ký.
@@ -43,16 +50,7 @@ Giai đoạn 1 chưa có nhân viên kinh doanh: các bước ghi "Người ph�
 - Lập đề nghị chi, ghi chuyển khoản chi môi giới; cuối quý in **Bảng tổng hợp chi phí môi giới** (trang Môi giới, phát triển KH) báo cáo HĐTV.
 - Cuối quý và ngày 31/12: in **Đối chiếu công nợ** (BM-KD-09) từ trang khách hàng, gửi khách xác nhận.
 
-**Giám đốc (ông Trần Quyết Chiến)**
-- Xem Tổng quan: việc chờ duyệt, tiền thu, tỷ lệ nợ quá hạn so với ngưỡng 15%.
-- Duyệt báo giá dưới mức sàn hoặc từ 100 triệu; ký hợp đồng thuộc thẩm quyền (gồm thi công, vệ sinh môi trường); đề xuất hợp đồng từ 500 triệu.
-- Xác nhận phiếu BM-KD-13; duyệt chi môi giới cho bên ngoài, người lao động và Chủ tịch HĐTV; lập Phiếu giao vai trò khi cấp mã công trình.
-
-**Chủ tịch HĐTV (ông Phạm Quyền, kiêm PGĐ Kỹ thuật - Thi công)**
-- Lập phiếu khảo sát; cập nhật giá vốn trong danh mục hàng hóa.
-- Phê duyệt, ký hợp đồng từ 500 triệu sau khi Giám đốc đề xuất.
-- Duyệt chi môi giới cho thành viên Ban Giám đốc; chấp thuận hợp đồng môi giới bên ngoài có khoản chi dự kiến từ 50 triệu; xác nhận phiếu BM-KD-13 do Giám đốc mang về.
-- Không tự duyệt khoản chi môi giới của mình (do Giám đốc duyệt).
+**Khi bổ nhiệm PGĐ:** Giám đốc tạo tài khoản tại Thiết lập > Người dùng với vai trò PGĐ phụ trách Kinh doanh hoặc Kỹ thuật - Thi công. Từ lúc tài khoản PGĐ Kinh doanh hoạt động, hệ thống tự cho PGĐ duyệt báo giá đạt sàn dưới 50 triệu và ký hợp đồng mua bán, cho thuê, chăm sóc dưới 100 triệu.
 
 ## Ghi số tiền
 

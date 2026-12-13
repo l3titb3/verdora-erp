@@ -34,7 +34,7 @@ export const can = {
   /** Tạo khách hàng, cơ hội, báo giá, hợp đồng (Phòng KD và Giám đốc) */
   sell: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'NV_KINH_DOANH'),
   editCustomer: (u: U, c: { ownerId: string | null }) =>
-    is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'KE_TOAN') || (u.role === 'NV_KINH_DOANH' && (c.ownerId === u.id || c.ownerId === null)),
+    is(u, 'GIAM_DOC', 'CHU_TICH_HDTV', 'PGD_KINH_DOANH', 'KE_TOAN') || (u.role === 'NV_KINH_DOANH' && (c.ownerId === u.id || c.ownerId === null)),
   /** Giao khách hàng, cơ hội cho nhân viên */
   assignOwner: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH'),
   editSales: (u: U, rec: { ownerId?: string | null; createdById?: string }) =>
@@ -51,11 +51,13 @@ export const can = {
   /** Giám đốc chấp thuận triển khai khi chưa nhận tạm ứng */
   waiveAdvance: (u: U) => is(u, 'GIAM_DOC'),
   /** Lập phiếu đăng ký người mang về BM-KD-13 (QC-KD-01 Điều 5.1) */
-  registerBroker: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'PGD_KY_THUAT', 'NV_KINH_DOANH'),
+  registerBroker: (u: U) => is(u, 'GIAM_DOC', 'CHU_TICH_HDTV', 'PGD_KINH_DOANH', 'PGD_KY_THUAT', 'NV_KINH_DOANH'),
   /** Xem chi phí môi giới, bảng tổng hợp theo quý (QC-KD-01 Điều 8.3) */
   viewBrokerage: (u: U) => seesAll(u),
   /** Lập đề nghị chi, ghi chuyển khoản: Giám đốc lập, kế toán kiểm soát (QC-KD-01 Điều 8.1) */
   managePayouts: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
   /** Phiếu giao vai trò khi cấp mã công trình (Quy chế 05.1 Điều 4.2) */
   assignRoles: (u: U) => is(u, 'GIAM_DOC'),
+  /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
+  viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
 }

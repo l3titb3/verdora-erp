@@ -119,8 +119,8 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
   return <th className={cn('border-b border-line px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-muted', className)}>{children}</th>
 }
 
-export function Td({ children, className }: { children?: ReactNode; className?: string }) {
-  return <td className={cn('border-b border-line/70 px-5 py-3 align-top', className)}>{children}</td>
+export function Td({ children, className, colSpan }: { children?: ReactNode; className?: string; colSpan?: number }) {
+  return <td colSpan={colSpan} className={cn('border-b border-line/70 px-5 py-3 align-top', className)}>{children}</td>
 }
 
 export function ButtonLink({ href, children, variant = 'primary' }: { href: string; children: ReactNode; variant?: 'primary' | 'secondary' }) {

@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [company, counts] = await Promise.all([getCompany(), navCounts(user)])
   return (
     <div className="lg:flex">
-      <Sidebar user={{ name: user.name, title: user.title }} counts={counts} isDirector={user.role === 'GIAM_DOC'} showBrokerage={can.viewBrokerage(user)} />
+      <Sidebar user={{ name: user.name, title: user.title }} counts={counts} isDirector={user.role === 'GIAM_DOC'} showBrokerage={can.viewBrokerage(user)} showControl={can.viewSelfApproval(user)} />
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
         {company.demoData && (
           <div className="no-print mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">

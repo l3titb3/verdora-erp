@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
+  ShieldCheck,
   Building2,
   Calculator,
   ChevronDown,
@@ -36,7 +37,7 @@ type NavGroup = { title: string; items: NavItem[] }
 
 export type NavCounts = { tasks: number; quotes: number; contracts: number; overdue: number; brokerage: number }
 
-export function Sidebar({ user, counts, isDirector, showBrokerage }: { user: { name: string; title: string }; counts: NavCounts; isDirector: boolean; showBrokerage: boolean }) {
+export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }: { user: { name: string; title: string }; counts: NavCounts; isDirector: boolean; showBrokerage: boolean; showControl: boolean }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -63,6 +64,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage }: { user: { n
         { href: '/hop-dong', label: 'Hợp đồng', icon: FileSignature, count: counts.contracts },
         { href: '/cong-no', label: 'Công nợ phải thu', icon: Wallet, count: counts.overdue },
         { href: '/moi-gioi', label: 'Môi giới, phát triển KH', icon: Handshake, count: counts.brokerage, hidden: !showBrokerage },
+        { href: '/kiem-soat-tu-duyet', label: 'Kiểm soát tự duyệt', icon: ShieldCheck, hidden: !showControl },
       ],
     },
     {
@@ -92,7 +94,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage }: { user: { n
           <Leaf className="size-5" />
         </span>
         <div className="leading-tight">
-          <div className="text-sm font-bold text-ink">Lâm Mộc Thảo</div>
+          <div className="text-sm font-bold text-ink">VERDORA</div>
           <div className="text-xs text-muted">Quản trị doanh nghiệp</div>
         </div>
       </div>
@@ -182,7 +184,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage }: { user: { n
           <span className="grid size-8 place-items-center rounded-lg bg-leaf text-white">
             <Leaf className="size-4" />
           </span>
-          <span className="text-sm font-bold">Lâm Mộc Thảo</span>
+          <span className="text-sm font-bold">VERDORA</span>
         </div>
         <button type="button" aria-label="Mở menu" onClick={() => setOpen(true)} className="rounded-lg p-2 hover:bg-zinc-100">
           <Menu className="size-5" />

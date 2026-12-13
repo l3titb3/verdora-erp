@@ -1,3 +1,4 @@
+import { PLAN_LINES } from '../labels'
 import type { ContractStatus } from '@prisma/client'
 import { prisma } from '../db'
 import type { SessionUser } from '../auth'
@@ -27,7 +28,7 @@ export async function getDashboard(user: SessionUser) {
       prisma.payment.findMany({ where: { date: { gte: sixMonthsStart }, receivable: rScope }, select: { date: true, amount: true } }),
       prisma.contract.findMany({
         where: { AND: [cScope, { status: { in: SIGNED_STATUSES }, signDate: { gte: yearStart } }] },
-        select: { signDate: true, value: true, total: true, segment: { select: { name: true } }, owner: { select: { name: true } } },
+        select: { signDate: true, value: true, total: true, segment: { select: { name: true, planLine: true } }, owner: { select: { name: true } } },
       }),
       prisma.opportunity.findMany({
         where: { AND: [opportunityScope(user), { stage: { notIn: ['THANG', 'THUA'] } }] },
@@ -115,6 +116,8 @@ export async function getDashboard(user: SessionUser) {
     dueSoon,
     months,
     bySegment: group((c) => c.segment.name),
+    // Nhóm doanh thu L1-L6 theo Kế hoạch kinh doanh 2027
+    byPlanLine: group((c) => (c.segment.planLine ? `${c.segment.planLine} - ${PLAN_LINES[c.segment.planLine] ?? ''}` : 'Chưa gán nhóm kế hoạch')),
     byOwner: group((c) => c.owner?.name ?? 'Chưa giao người phụ trách'),
     dataQuality: {
       total: customers.length,

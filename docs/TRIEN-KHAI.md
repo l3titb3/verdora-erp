@@ -1,21 +1,25 @@
 # Triển khai lên máy chủ
 
-Phần mềm cần một máy chủ chạy liên tục, có cơ sở dữ liệu PostgreSQL và địa chỉ truy cập qua HTTPS. Với 04 - 05 người dùng, một máy chủ ảo (VPS) Linux 2 vCPU, 2 - 4 GB RAM, 40 GB ổ đĩa là đủ (ước tính, tăng khi thêm phân hệ). Nên chọn nhà cung cấp có trung tâm dữ liệu tại Việt Nam vì phần mềm chứa dữ liệu cá nhân của khách hàng và người lao động.
+Phần mềm cần một máy chủ chạy liên tục, có cơ sở dữ liệu PostgreSQL và địa chỉ truy cập qua HTTPS. Với 03 - 05 người dùng, một máy chủ ảo (VPS) Linux 2 vCPU, 2 - 4 GB RAM, 40 GB ổ đĩa là đủ (ước tính, tăng khi thêm phân hệ). Nên chọn nhà cung cấp có trung tâm dữ liệu tại Việt Nam vì phần mềm chứa dữ liệu cá nhân của khách hàng và người lao động.
 
 ## Cách 1: Docker Compose trên VPS (khuyến nghị)
 
-Yêu cầu trên máy chủ: Docker Engine và Docker Compose plugin, tên miền trỏ về máy chủ (ví dụ `quantri.lammocthao.vn`).
+Yêu cầu trên máy chủ: Docker Engine và Docker Compose plugin, tên miền trỏ về máy chủ (ví dụ `quantri.<ten-mien-cong-ty>`; VERDORA chưa có tên miền, chờ Giám đốc quyết định).
 
 ```bash
 # 1. Lấy mã nguồn
-git clone <địa chỉ repo> /opt/lam-moc-thao-erp && cd /opt/lam-moc-thao-erp
+git clone <địa chỉ repo> /opt/verdora-erp && cd /opt/verdora-erp
 cp .env.example .env
 # Sửa .env: POSTGRES_PASSWORD (mật khẩu mạnh), COOKIE_SECURE=true
 
-# 2. Khởi động cơ sở dữ liệu, tạo bảng, tạo 04 tài khoản giai đoạn 1
+# 2. Khởi động cơ sở dữ liệu, tạo bảng, tạo 03 tài khoản (Giám đốc, Chủ tịch HĐTV, kế toán dịch vụ)
 docker compose up -d db
 docker compose run --rm tools                    # prisma migrate deploy
-docker compose run --rm tools npm run db:seed    # in mật khẩu tạm của 04 tài khoản, lưu lại
+docker compose run --rm \
+  -e SEED_EMAIL_GIAM_DOC='<email Giám đốc>' \
+  -e SEED_EMAIL_CHU_TICH='<email Chủ tịch HĐTV>' \
+  -e SEED_EMAIL_KE_TOAN='<email kế toán dịch vụ>' \
+  tools npm run db:seed                          # in mật khẩu tạm của 03 tài khoản, lưu lại
 
 # 3. Chạy ứng dụng (lắng nghe 127.0.0.1:3000)
 docker compose up -d --build app
@@ -26,7 +30,7 @@ docker compose up -d --build app
 Cài Caddy trên máy chủ, tạo `/etc/caddy/Caddyfile`:
 
 ```
-quantri.lammocthao.vn {
+quantri.<ten-mien-cong-ty> {
     reverse_proxy 127.0.0.1:3000
 }
 ```
@@ -39,13 +43,13 @@ Chỉ dùng trong mạng nội bộ qua HTTP (không khuyến nghị): đặt `C
 
 ```bash
 crontab -e
-30 23 * * * cd /opt/lam-moc-thao-erp && ./scripts/backup.sh >> backups/backup.log 2>&1
+30 23 * * * cd /opt/verdora-erp && ./scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
 Script giữ 30 bản gần nhất trong thư mục `backups/`. Nên chép thêm bản sao lưu ra nơi khác (Google Drive của công ty, ổ đĩa ngoài) mỗi tuần. Khôi phục:
 
 ```bash
-gunzip -c backups/lmt-YYYYMMDD-HHMM.sql.gz | docker compose exec -T db psql -U lmt -d lmt
+gunzip -c backups/verdora-YYYYMMDD-HHMM.sql.gz | docker compose exec -T db psql -U verdora -d verdora
 ```
 
 Khôi phục ghi đè dữ liệu hiện có: chỉ làm khi có chỉ đạo của Giám đốc và đã sao lưu bản hiện tại.
@@ -53,7 +57,7 @@ Khôi phục ghi đè dữ liệu hiện có: chỉ làm khi có chỉ đạo c�
 ### Cập nhật phiên bản
 
 ```bash
-cd /opt/lam-moc-thao-erp
+cd /opt/verdora-erp
 ./scripts/backup.sh
 git pull
 docker compose run --rm --build tools            # áp dụng migration mới (nếu có)
@@ -67,7 +71,7 @@ Chạy ứng dụng trên một nền tảng hỗ trợ Next.js và PostgreSQL c
 ## Kiểm tra sau triển khai
 
 1. Đăng nhập bằng tài khoản Giám đốc, đổi mật khẩu.
-2. Thiết lập > Thông tin công ty: điền số tài khoản ngân hàng, kiểm tra các ngưỡng phê duyệt.
+2. Thiết lập > Thông tin công ty: điền số tài khoản ngân hàng; kiểm tra ngưỡng phê duyệt và tổng tài sản (chưa có BCTC: tạm lấy vốn điều lệ 1 tỷ, cập nhật khi có BCTC năm); kế toán xác nhận thuế suất GTGT mặc định năm 2027.
 3. Thiết lập > Người dùng: sửa họ tên, email thật của từng người (kế toán dịch vụ, người dùng thêm nếu có); cấp mật khẩu tạm và gửi riêng cho từng người.
 4. Danh mục > Hàng hóa - dịch vụ: nhập bảng giá chuẩn đã duyệt.
 5. Làm thử một vòng: tạo cơ hội, báo giá, duyệt, hợp đồng, ký, ghi phiếu thu. Kiểm tra bản in.

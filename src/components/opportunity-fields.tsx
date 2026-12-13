@@ -1,5 +1,5 @@
 import type { Opportunity, Segment } from '@prisma/client'
-import { Field, FormGrid, Input, Select, Textarea } from './form'
+import { Checkbox, Field, FormGrid, Input, Select, Textarea } from './form'
 import { SOURCES } from '@/lib/labels'
 import { toInputDate } from '@/lib/rules/dates'
 
@@ -35,6 +35,10 @@ export function OpportunityFields({ opp, segments, owners, canAssign }: { opp?: 
       <Field label="Người phụ trách">
         <Select name="ownerId" defaultValue={opp?.ownerId ?? ''} disabled={!canAssign} placeholder="Tôi phụ trách" options={owners.map((o) => ({ value: o.id, label: o.name }))} />
       </Field>
+      <div className="sm:col-span-2 space-y-1 text-sm">
+        <Checkbox name="stateFunded" label="Gói thầu sử dụng vốn nhà nước, đặt hàng dịch vụ công ích" defaultChecked={opp?.stateFunded ?? false} />
+        <p className="text-muted">Không áp mức sàn chung, Giám đốc duyệt riêng từng gói (QT-KD-01 mục 3.2); không ký hợp đồng môi giới với bên ngoài (QC-KD-01 Điều 3).</p>
+      </div>
       <Field label="Ghi chú" className="sm:col-span-2">
         <Textarea name="note" defaultValue={opp?.note ?? ''} />
       </Field>

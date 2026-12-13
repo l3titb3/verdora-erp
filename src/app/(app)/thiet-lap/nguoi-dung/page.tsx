@@ -13,11 +13,12 @@ import { createUser } from '../actions'
 export const metadata = { title: 'Người dùng' }
 
 const RIGHTS: Array<[string, string]> = [
-  ['Giám đốc', 'Toàn quyền; duyệt mọi báo giá; ký hợp đồng dưới 500 triệu (gồm thi công, vệ sinh môi trường); đề xuất hợp đồng từ 500 triệu; xác nhận phiếu BM-KD-13; duyệt chi môi giới cho bên ngoài, người lao động, Chủ tịch HĐTV; ký Phiếu giao vai trò; quản lý người dùng, tham số'],
-  ['PGĐ phụ trách Kinh doanh', 'Xem toàn bộ khách hàng; giao khách; duyệt báo giá đạt mức sàn dưới 100 triệu; ký hợp đồng mua bán, cho thuê cây, chăm sóc dưới 200 triệu (GUQ 02/2026); duyệt hạn mức nợ đến 30 triệu'],
-  ['PGĐ phụ trách Kỹ thuật - Thi công', 'Xem toàn bộ; lập phiếu khảo sát; sửa danh mục, giá vốn; ghi nhận nghiệm thu. Đánh dấu Chủ tịch HĐTV để phê duyệt, ký hợp đồng từ 500 triệu, duyệt chi môi giới cho thành viên Ban Giám đốc'],
+  ['Giám đốc', 'Người đại diện theo pháp luật. Chưa bổ nhiệm PGĐ: trực tiếp phụ trách Kinh doanh, Kỹ thuật - Thi công; duyệt mọi báo giá; ký hợp đồng dưới 250 triệu; đề xuất hợp đồng từ 250 triệu và hợp đồng cần HĐTV thông qua; xác nhận phiếu BM-KD-13; duyệt chi môi giới cho bên ngoài, người lao động, Chủ tịch HĐTV; ký Phiếu giao vai trò; quản lý người dùng, tham số'],
+  ['Chủ tịch HĐTV', 'Không thuộc Ban Giám đốc. Xem toàn bộ; phê duyệt hợp đồng từ 250 triệu; ghi số Nghị quyết HĐTV cho hợp đồng từ 50% tổng tài sản hoặc với người có liên quan; duyệt chi môi giới cho thành viên Ban Giám đốc; xem danh sách tự lập, tự duyệt hằng tháng'],
+  ['PGĐ phụ trách Kinh doanh (khi bổ nhiệm)', 'Xem toàn bộ khách hàng; giao khách; duyệt báo giá đạt mức sàn dưới 50 triệu; ký hợp đồng mua bán, cho thuê cây, chăm sóc dưới 100 triệu theo giấy ủy quyền của Giám đốc; duyệt hạn mức nợ đến 30 triệu'],
+  ['PGĐ phụ trách Kỹ thuật - Thi công (khi bổ nhiệm)', 'Xem toàn bộ; lập phiếu khảo sát; sửa danh mục, giá vốn; ghi nhận nghiệm thu'],
   ['Kế toán', 'Kế toán dịch vụ thuê ngoài: xem toàn bộ; rà soát hợp đồng trước khi trình ký; ghi hóa đơn, đợt thanh toán, phiếu thu; lập đề nghị chi, ghi chuyển khoản chi môi giới'],
-  ['Nhân viên kinh doanh', 'Giai đoạn 2 (giai đoạn 1 chưa tuyển): chỉ thấy khách hàng mình phụ trách và khách chưa giao; lập cơ hội, báo giá, hợp đồng; ghi chăm sóc khách'],
+  ['Nhân viên kinh doanh', 'Giai đoạn 2 (chưa tuyển): chỉ thấy khách hàng mình phụ trách và khách chưa giao; lập cơ hội, báo giá, hợp đồng; ghi chăm sóc khách'],
 ]
 
 export default async function UsersPage() {
@@ -26,7 +27,7 @@ export default async function UsersPage() {
   const users = await prisma.user.findMany({ orderBy: [{ active: 'desc' }, { createdAt: 'asc' }], include: { sessions: { orderBy: { createdAt: 'desc' }, take: 1 } } })
   return (
     <>
-      <PageHeader title="Người dùng" description="Giai đoạn 1 (bộ hồ sơ Final): 03 thành viên Ban Giám đốc kiêm nhiệm và kế toán dịch vụ thuê ngoài. Tài khoản nhân viên kinh doanh dùng khi sang giai đoạn 2." />
+      <PageHeader title="Người dùng" description="Giai đoạn đầu (NQ 01/2026/NQ-HĐTV): Giám đốc, Chủ tịch HĐTV và kế toán dịch vụ thuê ngoài; chưa bổ nhiệm PGĐ. Tạo tài khoản PGĐ Kinh doanh khi có quyết định bổ nhiệm: hệ thống tự áp dụng thẩm quyền của PGĐ." />
       <Card className="mb-6">
         <Table>
           <thead><tr><Th>Họ tên, chức danh</Th><Th>Email đăng nhập</Th><Th>Vai trò</Th><Th>Đăng nhập gần nhất</Th><Th /></tr></thead>

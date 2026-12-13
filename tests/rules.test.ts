@@ -12,6 +12,7 @@ import {
   contractApprovalStep,
   contractSignerLevel,
   creditLimitError,
+  hdtvContractThreshold,
   needsProjectCode,
   quoteApprovalLevel,
 } from '@/lib/rules/approval'
@@ -27,6 +28,7 @@ import {
   payoutApproverLevel,
   salesPointsExcluded,
 } from '@/lib/rules/brokerage'
+import { selfApprovalMonth } from '@/lib/rules/self-approval'
 import { agingBucket, isDeliveryOnHold, summarizeAging } from '@/lib/rules/aging'
 import { firstResponseLate } from '@/lib/rules/followups'
 import {
@@ -35,12 +37,19 @@ import {
   formatQuoteNumber,
 } from '@/lib/rules/numbering'
 
-const settings = {
-  quoteGdThreshold: 100_000_000,
-  pgdSignLimit: 200_000_000,
-  gdSignLimit: 500_000_000,
+// Thông số VERDORA (QT-KD-01 03.6; Điều lệ Điều 12.2.d; vốn điều lệ 1 tỷ đồng tạm thay tổng tài sản)
+const base = {
+  quoteGdThreshold: 50_000_000,
+  pgdSignLimit: 100_000_000,
+  gdSignLimit: 250_000_000,
   pgdCreditLimit: 30_000_000,
+  totalAssets: 1_000_000_000,
+  hdtvContractPct: 50,
 }
+/** Chưa bổ nhiệm PGĐ Kinh doanh (hiện trạng) */
+const settings = { ...base, hasPgdKinhDoanh: false }
+/** Khi đã bổ nhiệm PGĐ Kinh doanh */
+const withPgd = { ...base, hasPgdKinhDoanh: true }
 const d = (s: string) => parseDateOnly(s)!
 
 describe('Tiền', () => {
@@ -84,65 +93,93 @@ describe('Giá và biên lợi nhuận', () => {
 })
 
 describe('Phê duyệt báo giá (QT-KD-01 bước 4, 5)', () => {
-  const base = { contributionMargin: null, contributionFloor: null }
-  it('PGĐ Kinh doanh duyệt khi đạt mức sàn và dưới 100 triệu', () => {
-    const r = quoteApprovalLevel({ ...base, total: 50_000_000, marginAfterBroker: 32, floorMargin: 30 }, settings)
-    expect(r.level).toBe('PGD_KINH_DOANH')
+  const none = { contributionMargin: null, contributionFloor: null }
+  it('chưa bổ nhiệm PGĐ Kinh doanh: Giám đốc duyệt mọi báo giá', () => {
+    const r = quoteApprovalLevel({ ...none, total: 10_000_000, marginAfterBroker: 45, floorMargin: 30 }, settings)
+    expect(r.level).toBe('GIAM_DOC')
     expect(r.reasons).toHaveLength(0)
   })
 
-  it('Giám đốc duyệt khi biên sau chi phí môi giới dưới mức sàn', () => {
-    const r = quoteApprovalLevel({ ...base, total: 50_000_000, marginAfterBroker: 25, floorMargin: 30 }, settings)
+  it('khi có PGĐ Kinh doanh: PGĐ duyệt báo giá đạt sàn, dưới 50 triệu (gồm VAT)', () => {
+    expect(quoteApprovalLevel({ ...none, total: 49_999_999, marginAfterBroker: 32, floorMargin: 30 }, withPgd).level).toBe('PGD_KINH_DOANH')
+    const r = quoteApprovalLevel({ ...none, total: 50_000_000, marginAfterBroker: 40, floorMargin: 30 }, withPgd)
     expect(r.level).toBe('GIAM_DOC')
+    expect(r.reasons[0]).toContain('50 triệu')
   })
 
-  it('Giám đốc duyệt khi biên LNĐG dưới sàn dù biên gộp đạt sàn', () => {
-    const r = quoteApprovalLevel({ total: 80_000_000, marginAfterBroker: 25, floorMargin: 15, contributionMargin: 13, contributionFloor: 15 }, settings)
+  it('bán lẻ: biên LN gộp dưới 30% thì Giám đốc duyệt', () => {
+    const r = quoteApprovalLevel({ ...none, total: 20_000_000, marginAfterBroker: 25, floorMargin: 30 }, withPgd)
     expect(r.level).toBe('GIAM_DOC')
-    expect(r.reasons[0]).toContain('Biên LNĐG 13%')
+    expect(r.reasons[0]).toContain('dưới mức sàn 30%')
   })
 
-  it('Giám đốc duyệt khi từ 100 triệu', () => {
-    expect(quoteApprovalLevel({ ...base, total: 100_000_000, marginAfterBroker: 40, floorMargin: 30 }, settings).level).toBe('GIAM_DOC')
+  it('mảng phân bổ lợi nhuận: xét theo biên LNĐG sàn (Quy chế 05.1 Điều 5)', () => {
+    const r = quoteApprovalLevel({ total: 40_000_000, marginAfterBroker: 25, floorMargin: null, contributionMargin: 11, contributionFloor: 15 }, withPgd)
+    expect(r.level).toBe('GIAM_DOC')
+    expect(r.reasons[0]).toContain('Biên LNĐG 11%')
+    expect(quoteApprovalLevel({ total: 40_000_000, marginAfterBroker: 32, floorMargin: null, contributionMargin: 18, contributionFloor: 15 }, withPgd).level).toBe('PGD_KINH_DOANH')
   })
 
-  it('mảng chưa có biên gộp sàn nhưng có biên LNĐG sàn: xét theo biên LNĐG', () => {
-    expect(quoteApprovalLevel({ ...base, total: 5_000_000, marginAfterBroker: 60, floorMargin: null }, settings).level).toBe('GIAM_DOC')
-    expect(quoteApprovalLevel({ total: 50_000_000, marginAfterBroker: 30, floorMargin: null, contributionMargin: 18, contributionFloor: 12 }, settings).level).toBe('PGD_KINH_DOANH')
+  it('mảng chưa có sàn (vật tư nông nghiệp, biển hiệu, thiết kế): Giám đốc duyệt', () => {
+    const r = quoteApprovalLevel({ ...none, total: 5_000_000, marginAfterBroker: 60, floorMargin: null }, withPgd)
+    expect(r.level).toBe('GIAM_DOC')
+    expect(r.reasons[0]).toContain('chưa có biên lợi nhuận sàn')
+  })
+
+  it('gói thầu vốn nhà nước: không áp sàn chung, Giám đốc duyệt riêng', () => {
+    const r = quoteApprovalLevel({ total: 30_000_000, marginAfterBroker: 5, floorMargin: null, contributionMargin: -9, contributionFloor: 15, stateFunded: true }, withPgd)
+    expect(r.level).toBe('GIAM_DOC')
+    expect(r.reasons).toHaveLength(1)
+    expect(r.reasons[0]).toContain('vốn nhà nước')
   })
 
   it('quyền duyệt theo vai trò', () => {
     const pgd = { id: 'a', role: 'PGD_KINH_DOANH' as const, isChairman: false }
     const gd = { id: 'b', role: 'GIAM_DOC' as const, isChairman: false }
-    const nv = { id: 'c', role: 'NV_KINH_DOANH' as const, isChairman: false }
+    const ct = { id: 'c', role: 'CHU_TICH_HDTV' as const, isChairman: true }
     expect(canApproveQuote(pgd, 'PGD_KINH_DOANH')).toBe(true)
     expect(canApproveQuote(pgd, 'GIAM_DOC')).toBe(false)
     expect(canApproveQuote(gd, 'GIAM_DOC')).toBe(true)
-    expect(canApproveQuote(nv, 'PGD_KINH_DOANH')).toBe(false)
+    expect(canApproveQuote(ct, 'GIAM_DOC')).toBe(false)
   })
 })
 
-describe('Ký hợp đồng (QT-KD-01 bước 7, GUQ 01, 02/2026)', () => {
-  it('xác định cấp ký theo loại và giá trị', () => {
-    expect(contractSignerLevel('MUA_BAN', 199_999_999, settings)).toBe('PGD_KINH_DOANH')
-    expect(contractSignerLevel('MUA_BAN', 200_000_000, settings)).toBe('GIAM_DOC')
-    expect(contractSignerLevel('THI_CONG', 150_000_000, settings)).toBe('GIAM_DOC')
-    expect(contractSignerLevel('CHO_THUE', 499_000_000, settings)).toBe('GIAM_DOC')
-    expect(contractSignerLevel('CHAM_SOC', 500_000_000, settings)).toBe('CHU_TICH')
+describe('Ký hợp đồng (QT-KD-01 bước 7; Điều lệ Điều 12.2.d; Quy chế tài chính Điều 8)', () => {
+  it('chưa có PGĐ: Giám đốc ký dưới 250 triệu; từ 250 triệu Chủ tịch HĐTV phê duyệt', () => {
+    expect(contractSignerLevel('MUA_BAN', 50_000_000, settings)).toBe('GIAM_DOC')
+    expect(contractSignerLevel('THI_CONG', 249_999_999, settings)).toBe('GIAM_DOC')
+    expect(contractSignerLevel('THI_CONG', 250_000_000, settings)).toBe('CHU_TICH')
+    expect(contractSignerLevel('THIET_KE', 30_000_000, settings)).toBe('GIAM_DOC')
   })
 
-  it('hợp đồng vệ sinh môi trường do Giám đốc ký (GUQ 02/2026 bản Final không ủy quyền PGĐ KD)', () => {
-    expect(contractSignerLevel('VSMT', 150_000_000, settings)).toBe('GIAM_DOC')
-    expect(contractSignerLevel('CHAM_SOC', 150_000_000, settings)).toBe('PGD_KINH_DOANH')
+  it('từ 50% tổng tài sản (500 triệu khi tạm lấy vốn điều lệ): HĐTV thông qua', () => {
+    expect(hdtvContractThreshold(settings)).toBe(500_000_000)
+    expect(contractSignerLevel('CHAM_SOC', 499_999_999, settings)).toBe('CHU_TICH')
+    expect(contractSignerLevel('CHAM_SOC', 500_000_000, settings)).toBe('HDTV')
+    expect(contractSignerLevel('THI_CONG', 900_000_000, { ...settings, totalAssets: 2_000_000_000 })).toBe('CHU_TICH')
   })
 
-  it('hợp đồng từ 500 triệu: Giám đốc đề xuất rồi Chủ tịch HĐTV phê duyệt, ký', () => {
+  it('khách hàng, nhà cung cấp là người có liên quan: HĐTV chấp thuận dù giá trị nhỏ', () => {
+    expect(contractSignerLevel('MUA_BAN', 5_000_000, settings, { relatedParty: true })).toBe('HDTV')
+  })
+
+  it('khi có PGĐ Kinh doanh: ký mua bán, cho thuê, chăm sóc dưới 100 triệu theo ủy quyền', () => {
+    expect(contractSignerLevel('MUA_BAN', 99_999_999, withPgd)).toBe('PGD_KINH_DOANH')
+    expect(contractSignerLevel('CHAM_SOC', 100_000_000, withPgd)).toBe('GIAM_DOC')
+    expect(contractSignerLevel('THI_CONG', 50_000_000, withPgd)).toBe('GIAM_DOC')
+    expect(contractSignerLevel('VSMT', 50_000_000, withPgd)).toBe('GIAM_DOC')
+    expect(contractSignerLevel('THIET_KE', 50_000_000, withPgd)).toBe('GIAM_DOC')
+  })
+
+  it('cấp Chủ tịch, HĐTV: Giám đốc đề xuất rồi Chủ tịch HĐTV phê duyệt', () => {
     const gd = { id: 'gd', role: 'GIAM_DOC' as const, isChairman: false }
-    const ct = { id: 'ct', role: 'PGD_KY_THUAT' as const, isChairman: true }
-    expect(contractApprovalStep(gd, { signerLevel: 'CHU_TICH', proposedAt: null })).toBe('PROPOSE')
-    expect(contractApprovalStep(ct, { signerLevel: 'CHU_TICH', proposedAt: null })).toBeNull()
-    expect(contractApprovalStep(ct, { signerLevel: 'CHU_TICH', proposedAt: new Date() })).toBe('APPROVE')
-    expect(contractApprovalStep(gd, { signerLevel: 'CHU_TICH', proposedAt: new Date() })).toBeNull()
+    const ct = { id: 'ct', role: 'CHU_TICH_HDTV' as const, isChairman: true }
+    for (const signerLevel of ['CHU_TICH', 'HDTV'] as const) {
+      expect(contractApprovalStep(gd, { signerLevel, proposedAt: null })).toBe('PROPOSE')
+      expect(contractApprovalStep(ct, { signerLevel, proposedAt: null })).toBeNull()
+      expect(contractApprovalStep(ct, { signerLevel, proposedAt: new Date() })).toBe('APPROVE')
+      expect(contractApprovalStep(gd, { signerLevel, proposedAt: new Date() })).toBeNull()
+    }
     expect(contractApprovalStep(ct, { signerLevel: 'GIAM_DOC', proposedAt: null })).toBeNull()
   })
 
@@ -161,7 +198,7 @@ describe('Chi phí môi giới, phát triển khách hàng (QC-KD-01)', () => {
     BAN_BUON: { floorMargin: 10, contributionFloor: 10, largeOrderMinValue: 50_000_000, brokerRate: 3, brokerRenewalRate: null },
     BAN_LE: { floorMargin: 30, contributionFloor: null, largeOrderMinValue: null, brokerRate: null, brokerRenewalRate: null },
   }
-  const s = { overheadRate: 12, brokerMinRate: 2 }
+  const s = { overheadRate: 14, brokerMinRate: 2 }
 
   it('mức chi theo mảng, tái ký, đơn lớn (Điều 4)', () => {
     expect(brokerStandardRate(seg.THI_CONG, 100_000_000, false)).toBe(5)
@@ -172,30 +209,30 @@ describe('Chi phí môi giới, phát triển khách hàng (QC-KD-01)', () => {
     expect(brokerStandardRate(seg.BAN_LE, 30_000_000, false)).toBe(0)
   })
 
-  it('khoản chi tính vào dự toán; biên LNĐG = biên sau môi giới - chi phí chung 12%', () => {
-    // Thi công 100 triệu, giá vốn 60 triệu: biên gộp 40%, môi giới 5% -> 35%, LNĐG 23%
+  it('khoản chi tính vào dự toán; biên LNĐG = biên sau môi giới - chi phí chung 14% (năm 2027)', () => {
+    // Thi công 100 triệu, giá vốn 60 triệu: biên gộp 40%, môi giới 5% -> 35%, LNĐG 21%
     const r = brokerQuote({ subtotal: 100_000_000, costTotal: 60_000_000, isRenewal: false, hasBroker: true }, seg.THI_CONG, s)
     expect(r.rate).toBe(5)
     expect(r.fee).toBe(5_000_000)
     expect(r.marginAfterBroker).toBe(35)
-    expect(r.contributionMargin).toBe(23)
+    expect(r.contributionMargin).toBe(21)
     expect(r.reduced).toBe(false)
   })
 
   it('không có người mang về: không phát sinh khoản chi', () => {
     const r = brokerQuote({ subtotal: 100_000_000, costTotal: 60_000_000, isRenewal: false, hasBroker: false }, seg.THI_CONG, s)
     expect(r.fee).toBe(0)
-    expect(r.contributionMargin).toBe(28)
+    expect(r.contributionMargin).toBe(26)
   })
 
   it('mức đầy đủ làm dưới sàn thì giảm tương ứng, không thấp hơn 2% (Điều 5.3)', () => {
-    // Biên gộp 30%: trần LNĐG = 30 - 12 - 15 = 3% -> mức chi 3%
-    const r = brokerQuote({ subtotal: 100_000_000, costTotal: 70_000_000, isRenewal: false, hasBroker: true }, seg.THI_CONG, s)
+    // Biên gộp 32%: trần = 32 - 14 - 15 = 3% -> mức chi 3%
+    const r = brokerQuote({ subtotal: 100_000_000, costTotal: 68_000_000, isRenewal: false, hasBroker: true }, seg.THI_CONG, s)
     expect(r.rate).toBe(3)
     expect(r.reduced).toBe(true)
     expect(r.contributionMargin).toBe(15)
-    // Biên gộp 28%: trần 1% < 2% -> giữ 2%, vẫn dưới sàn (trình Giám đốc)
-    const low = brokerQuote({ subtotal: 100_000_000, costTotal: 72_000_000, isRenewal: false, hasBroker: true }, seg.THI_CONG, s)
+    // Biên gộp 30%: trần 1% < 2% -> giữ 2%, vẫn dưới sàn (trình Giám đốc)
+    const low = brokerQuote({ subtotal: 100_000_000, costTotal: 70_000_000, isRenewal: false, hasBroker: true }, seg.THI_CONG, s)
     expect(low.rate).toBe(2)
     expect(low.contributionMargin).toBe(14)
     // Vệ sinh môi trường tái ký 1% thấp hơn 2%: giữ 1%
@@ -226,10 +263,10 @@ describe('Chi phí môi giới, phát triển khách hàng (QC-KD-01)', () => {
 
   it('thẩm quyền duyệt chi, không tự duyệt (Điều 8.1)', () => {
     const gd = { id: 'gd', role: 'GIAM_DOC' as const, isChairman: false }
-    const ct = { id: 'ct', role: 'PGD_KY_THUAT' as const, isChairman: true }
+    const ct = { id: 'ct', role: 'CHU_TICH_HDTV' as const, isChairman: true }
     const ngoai = { kind: 'BEN_NGOAI' as const, userId: null, userRole: null, userIsChairman: false }
     const pgdkd = { kind: 'NOI_BO' as const, userId: 'pgd', userRole: 'PGD_KINH_DOANH' as const, userIsChairman: false }
-    const chuTich = { kind: 'NOI_BO' as const, userId: 'ct', userRole: 'PGD_KY_THUAT' as const, userIsChairman: true }
+    const chuTich = { kind: 'NOI_BO' as const, userId: 'ct', userRole: 'CHU_TICH_HDTV' as const, userIsChairman: true }
     const giamDoc = { kind: 'NOI_BO' as const, userId: 'gd', userRole: 'GIAM_DOC' as const, userIsChairman: false }
     expect(payoutApproverLevel(ngoai)).toBe('GIAM_DOC')
     expect(payoutApproverLevel(pgdkd)).toBe('CHU_TICH')
@@ -325,8 +362,23 @@ describe('Ngày làm việc và giờ hành chính', () => {
 
 describe('Đánh số chứng từ', () => {
   it('theo mẫu biểu của công ty', () => {
-    expect(formatQuoteNumber(7, 2026)).toBe('007/2026/BG-LMT')
-    expect(formatContractNumber('MUA_BAN', 12, 2026, 'KH-0003')).toBe('012/2026/HĐMB/LMT-KH0003')
+    expect(formatQuoteNumber(7, 2026)).toBe('007/2026/BG-VDR')
+    expect(formatContractNumber('MUA_BAN', 12, 2026, 'KH-0003')).toBe('012/2026/HĐMB/VDR-KH0003')
+    // 06.1: HĐxx/VDR-[viết tắt đối tác]; bỏ dấu tiếng Việt
+    expect(formatContractNumber('THIET_KE', 3, 2027, 'Đông Á')).toBe('003/2027/HĐTK/VDR-DONGA')
+    expect(formatContractNumber('THI_CONG', 1, 2027, 'VGC')).toBe('001/2027/HĐTC/VDR-VGC')
     expect(formatProjectCode(1, 2026)).toBe('CT-2026-001')
+  })
+})
+
+describe('Kiểm soát tự lập, tự duyệt', () => {
+  it('kỳ theo tháng; sai định dạng thì lấy tháng hiện tại', () => {
+    const now = d('2026-12-01')
+    const r = selfApprovalMonth('2027-02', now)
+    expect(r.value).toBe('2027-02')
+    expect(r.from.toISOString().slice(0, 10)).toBe('2027-02-01')
+    expect(r.to.toISOString().slice(0, 10)).toBe('2027-03-01')
+    expect(selfApprovalMonth('2027-13', now).value).toBe('2026-12')
+    expect(selfApprovalMonth(undefined, now).to.toISOString().slice(0, 10)).toBe('2027-01-01')
   })
 })

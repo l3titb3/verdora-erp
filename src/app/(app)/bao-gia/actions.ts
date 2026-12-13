@@ -9,7 +9,7 @@ import { requireUser, type SessionUser } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
 import { nextSeq } from '@/lib/counters'
-import { getCompany } from '@/lib/settings'
+import { getApprovalSettings, getCompany } from '@/lib/settings'
 import { computeTotals, lineAmount, lineCost } from '@/lib/rules/pricing'
 import { canApproveQuote, quoteApprovalLevel } from '@/lib/rules/approval'
 import { COUNTER_KEYS, formatQuoteNumber } from '@/lib/rules/numbering'
@@ -151,11 +151,15 @@ export async function submitQuote(id: string): Promise<ActionState> {
   const { user, quote } = await loadForAction(id)
   if (!can.editSales(user, { createdById: quote.createdById })) return { error: 'Bạn không có quyền trình báo giá này' }
   if (!['NHAP', 'TU_CHOI'].includes(quote.status)) return { error: 'Báo giá không ở trạng thái nháp' }
-  const company = await getCompany()
+  const settings = await getApprovalSettings()
   const { result: broker, segment } = await computeQuoteBroker(quote)
+  const opportunity = quote.opportunityId ? await prisma.opportunity.findUnique({ where: { id: quote.opportunityId }, select: { stateFunded: true } }) : null
   const approval = quoteApprovalLevel(
-    { total: quote.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor },
-    company,
+    {
+      total: quote.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor,
+      stateFunded: opportunity?.stateFunded ?? false,
+    },
+    settings,
   )
   await prisma.quote.update({
     where: { id },

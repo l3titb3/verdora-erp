@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Leaf className="size-6" />
           </span>
           <div>
-            <div className="text-lg font-bold">Công ty TNHH Lâm Mộc Thảo</div>
+            <div className="text-lg font-bold">Công ty TNHH VERDORA</div>
             <div className="text-sm text-muted">Phần mềm quản trị nội bộ</div>
           </div>
         </div>

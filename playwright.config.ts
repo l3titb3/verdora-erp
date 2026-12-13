@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 
 const PORT = 3100
 // Mỗi lần chạy dùng một cơ sở dữ liệu mới, không đụng tới dữ liệu đang có
-process.env.E2E_DB_NAME ??= `lmt_e2e_${Date.now()}`
+process.env.E2E_DB_NAME ??= `verdora_e2e_${Date.now()}`
 const server = process.env.E2E_PG_SERVER ?? 'postgresql://postgres@localhost:5432'
 const query = process.env.E2E_PG_QUERY ?? '?host=/tmp'
 process.env.E2E_DATABASE_URL = `${server}/${process.env.E2E_DB_NAME}${query}`

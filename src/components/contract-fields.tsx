@@ -28,7 +28,7 @@ type Props = {
   owners: Array<{ id: string; name: string }>
   canAssign: boolean
   lockParty: boolean
-  limits: { pgdSignLimit: number; gdSignLimit: number }
+  limits: { pgdSignLimit: number; gdSignLimit: number; totalAssets: number; hdtvContractPct: number }
 }
 
 export function ContractFields({ values: v, customers, segments, owners, canAssign, lockParty, limits }: Props) {
@@ -82,11 +82,11 @@ export function ContractFields({ values: v, customers, segments, owners, canAssi
         </Field>
       </FormGrid>
       <div className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-indigo-950">
-        <b>Thẩm quyền ký (QT-KD-01 bước 7, Giấy ủy quyền 01, 02/2026), tính trên giá trị đã gồm thuế:</b>
+        <b>Thẩm quyền ký (QT-KD-01 bước 7; Điều lệ Điều 12.2.d), tính trên giá trị đã gồm thuế:</b>
         <ul className="mt-1 list-disc pl-5">
-          <li>Mua bán cây, chậu, vật tư; cho thuê cây; chăm sóc, duy trì dưới {formatVnd(limits.pgdSignLimit)} đ: PGĐ Kinh doanh ký (GUQ 02/2026).</li>
-          <li>Hợp đồng dưới {formatVnd(limits.gdSignLimit)} đ còn lại (thi công, vệ sinh môi trường, từ {formatVnd(limits.pgdSignLimit)} đ): Giám đốc ký (GUQ 01/2026).</li>
-          <li>Từ {formatVnd(limits.gdSignLimit)} đ: Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt, ký.</li>
+          <li>Dưới {formatVnd(limits.gdSignLimit)} đ: Giám đốc (người đại diện theo pháp luật) phê duyệt, ký. Khi bổ nhiệm PGĐ Kinh doanh: PGĐ ký hợp đồng mua bán, cho thuê cây, chăm sóc dưới {formatVnd(limits.pgdSignLimit)} đ theo giấy ủy quyền của Giám đốc.</li>
+          <li>Từ {formatVnd(limits.gdSignLimit)} đ: Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt; Giám đốc ký.</li>
+          <li>Từ {formatVnd(Math.round((limits.totalAssets * limits.hdtvContractPct) / 100))} đ ({limits.hdtvContractPct}% tổng tài sản theo BCTC gần nhất) hoặc khách hàng là người có liên quan: HĐTV thông qua bằng nghị quyết trước khi ký.</li>
         </ul>
         <p className="mt-1">Trước khi trình ký, kế toán rà soát hình thức hợp đồng. Không sửa điều khoản mẫu khi chưa được Giám đốc đồng ý; công trình sử dụng vốn nhà nước hoặc thuộc dự án đầu tư xây dựng áp dụng mẫu hợp đồng xây dựng theo quy định.</p>
       </div>

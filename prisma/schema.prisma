@@ -1,4 +1,4 @@
-// Cơ sở dữ liệu phần mềm quản trị Công ty TNHH Lâm Mộc Thảo - Giai đoạn 1
+// Cơ sở dữ liệu phần mềm quản trị Công ty TNHH VERDORA - Giai đoạn 1 (chuyển từ bản Lâm Mộc Thảo)
 // Quy ước: tiền VND lưu dạng số nguyên (Float nhưng luôn làm tròn bằng roundVnd),
 // tỷ lệ % lưu dạng số thập phân theo đơn vị phần trăm (ví dụ 25 = 25%).
 
@@ -11,10 +11,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-/// Vai trò theo cơ cấu Ban Giám đốc tại Quy chế tổ chức và hoạt động (bộ hồ sơ Final).
-/// Giai đoạn 1 chưa tuyển NV kinh doanh; vai trò NV_KINH_DOANH dành cho giai đoạn 2.
+/// Vai trò theo cơ cấu tổ chức VERDORA (Điều lệ Điều 11; Nghị quyết 01/2026/NQ-HĐTV Điều 3a, 4).
+/// Giai đoạn 1: Giám đốc, Chủ tịch HĐTV (phê duyệt việc vượt hạn mức), kế toán dịch vụ.
+/// PGĐ Kinh doanh, PGĐ Kỹ thuật - Thi công: dùng khi được bổ nhiệm. NV_KINH_DOANH: giai đoạn 2.
 enum Role {
   GIAM_DOC
+  CHU_TICH_HDTV
   PGD_KINH_DOANH
   PGD_KY_THUAT
   KE_TOAN
@@ -27,7 +29,7 @@ model User {
   name               String
   title              String
   role               Role
-  /// Chủ tịch HĐTV: phê duyệt, ký hợp đồng từ 500 triệu đồng (QT-KD-01 bước 7)
+  /// Chủ tịch HĐTV: phê duyệt hợp đồng từ 250 triệu đồng (QT-KD-01 bước 7), ghi Nghị quyết HĐTV (Điều lệ Điều 13)
   isChairman         Boolean   @default(false)
   phone              String?
   passwordHash       String
@@ -84,17 +86,25 @@ model CompanySetting {
   email             String
   bankAccount       String?
   bankName          String?
+  /// Tên tiếng nước ngoài theo GCN ĐKDN
+  englishName       String?
   legalRep          String
   legalRepTitle     String
   director          String
+  /// Chủ tịch Hội đồng thành viên
+  chairman          String?
   /// Thuế suất GTGT mặc định khi lập báo giá (%). Kế toán xác nhận theo từng mặt hàng, thời kỳ.
   defaultVatRate    Float    @default(8)
-  /// Ngưỡng báo giá phải trình Giám đốc (QT-KD-01 bước 5), tính trên tổng gồm VAT
-  quoteGdThreshold  Float    @default(100000000)
-  /// Hạn mức ký hợp đồng của PGĐ Kinh doanh (GUQ 02/2026/GUQ-LMT)
-  pgdSignLimit      Float    @default(200000000)
-  /// Hạn mức ký hợp đồng của Giám đốc (GUQ 01/2026/GUQ-LMT); từ mức này CT HĐTV phê duyệt
-  gdSignLimit       Float    @default(500000000)
+  /// PGĐ Kinh doanh (khi được bổ nhiệm) duyệt báo giá đạt sàn dưới mức này (QT-KD-01 bước 5), tính trên tổng gồm VAT
+  quoteGdThreshold  Float    @default(50000000)
+  /// PGĐ Kinh doanh (khi được bổ nhiệm) ký HĐ mua bán, cho thuê cây, chăm sóc dưới mức này theo giấy ủy quyền của Giám đốc (QT-KD-01 bước 7)
+  pgdSignLimit      Float    @default(100000000)
+  /// Giám đốc ký hợp đồng dưới mức này; từ mức này Giám đốc ký sau khi Chủ tịch HĐTV phê duyệt (QT-KD-01 bước 7)
+  gdSignLimit       Float    @default(250000000)
+  /// Tổng giá trị tài sản theo báo cáo tài chính gần nhất (Điều lệ Điều 12.2.d). Chưa có BCTC: tạm lấy vốn điều lệ
+  totalAssets       Float    @default(1000000000)
+  /// Hợp đồng từ tỷ lệ này của tổng tài sản phải được HĐTV thông qua (Điều lệ Điều 12.2.d)
+  hdtvContractPct   Float    @default(50)
   /// Hạn mức cho nợ PGĐ Kinh doanh được duyệt cho một khách hàng tổ chức
   pgdCreditLimit    Float    @default(30000000)
   /// Ngưỡng tỷ lệ nợ quá hạn trên 30 ngày (Quy chế phân bổ lợi nhuận Điều 9 khoản 1, điều kiện trích Quỹ hiệu quả quý)
@@ -102,9 +112,9 @@ model CompanySetting {
   quoteValidDays    Int      @default(15)
   /// Dòng giới thiệu in dưới tên công ty trên chứng từ
   slogan            String?
-  /// Chi phí chung phân bổ (CPC), % doanh thu, Giám đốc công bố đầu năm (Quy chế 05.1 Điều 3; năm 2026: 12%)
-  overheadRate      Float    @default(12)
-  /// Tồn quỹ tiền mặt cuối ngày tối đa (Quy chế tài chính Điều 12, QĐ 10/2026/QĐ-LMT)
+  /// Chi phí chung phân bổ (CPC), % doanh thu, Giám đốc công bố đầu năm (Quy chế 05.1 Điều 3; năm 2027: 14%)
+  overheadRate      Float    @default(14)
+  /// Tồn quỹ tiền mặt cuối ngày tối đa (Quy chế tài chính Điều 12; QĐ 10/2026/QĐ-VDR)
   cashFundLimit     Float    @default(5000000)
   /// QC-KD-01 Điều 5.3: mức chi môi giới được giảm nhưng không thấp hơn tỷ lệ này (%)
   brokerMinRate     Float    @default(2)
@@ -131,6 +141,8 @@ model Segment {
   targetMarginMax     Float?
   /// Biên LN gộp sàn; null = chưa quy định, báo giá phải trình Giám đốc
   floorMargin         Float?
+  /// Mảng theo Kế hoạch kinh doanh 2027 (L1 - L6) để báo cáo
+  planLine            String?
   /// Thuộc 06 mảng phân bổ lợi nhuận (cấp mã công trình)
   allocatesProfit     Boolean @default(false)
   /// Giá trị hợp đồng tối thiểu (chưa VAT) để cấp mã công trình
@@ -193,7 +205,16 @@ model Customer {
   industry        String?
   /// Kênh tiếp nhận: Zalo, fanpage, giới thiệu...
   source          String?
+  /// Nguồn khách theo Kế hoạch kinh doanh 2027 (N1 - N4)
+  sourceGroup     String?
   area            String?
+  /// Khu vực theo Kế hoạch kinh doanh 2027 (R1 - R4)
+  region          String?
+  /// Tên viết tắt dùng trong số hợp đồng .../VDR-[viết tắt đối tác] (Quy chế văn thư 06.1)
+  shortName       String?
+  /// Thành viên, Giám đốc hoặc người có liên quan của họ: giao dịch phải được HĐTV chấp thuận (Quy chế tài chính Điều 8)
+  relatedParty    Boolean        @default(false)
+  relatedPartyNote String?
   address         String?
   taxCode         String?
   legalRep        String?
@@ -243,6 +264,9 @@ model Opportunity {
   stage             OpportunityStage @default(TIEP_NHAN)
   /// Bước 2 QT-KD-01: true = đơn lớn, cho thuê, chăm sóc, thi công cần khảo sát
   needsSurvey       Boolean          @default(true)
+  /// Gói thầu sử dụng vốn nhà nước, đặt hàng dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng (QT-KD-01 mục 3.2);
+  /// không ký hợp đồng môi giới với bên ngoài (QC-KD-01 Điều 3)
+  stateFunded       Boolean          @default(false)
   expectedValue     Float            @default(0)
   expectedCloseDate DateTime?
   source            String?
@@ -479,6 +503,8 @@ enum ContractType {
   THI_CONG
   CHAM_SOC
   VSMT
+  /// Thiết kế cảnh quan (mẫu 03.10, HĐTK)
+  THIET_KE
 }
 
 enum ContractStatus {
@@ -490,11 +516,13 @@ enum ContractStatus {
   HUY
 }
 
-/// Cấp ký/phê duyệt hợp đồng theo Điều 9 Quy chế tổ chức và hoạt động
+/// Cấp phê duyệt hợp đồng (QT-KD-01 bước 7; Điều lệ Điều 12.2.d; Quy chế tài chính Điều 8)
 enum SignerLevel {
   PGD_KINH_DOANH
   GIAM_DOC
   CHU_TICH
+  /// HĐTV thông qua bằng nghị quyết: hợp đồng từ 50% tổng tài sản, giao dịch với người có liên quan
+  HDTV
 }
 
 model Contract {
@@ -531,13 +559,16 @@ model Contract {
   reviewedById     String?
   reviewedBy       User?          @relation("ContractReviewer", fields: [reviewedById], references: [id])
   reviewedAt       DateTime?
-  /// Hợp đồng từ 500 triệu: Giám đốc đề xuất trước khi CT HĐTV phê duyệt, ký
+  /// Hợp đồng từ 250 triệu hoặc cần HĐTV thông qua: Giám đốc đề xuất trước khi CT HĐTV phê duyệt
   proposedById     String?
   proposedBy       User?          @relation("ContractProposer", fields: [proposedById], references: [id])
   proposedAt       DateTime?
   approvedById     String?
   approvedBy       User?          @relation("ContractApprover", fields: [approvedById], references: [id])
   approvedAt       DateTime?
+  /// Số, ngày Nghị quyết HĐTV thông qua (cấp HDTV)
+  resolutionNo     String?
+  resolutionDate   DateTime?
   /// Giám đốc chấp thuận triển khai trước khi nhận tạm ứng (QT-KD-01 bước 8)
   advanceWaived    Boolean        @default(false)
   /// Chi phí môi giới, phát triển khách hàng (QC-KD-01): tính trên giá trị chưa VAT

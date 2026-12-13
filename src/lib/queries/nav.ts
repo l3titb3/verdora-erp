@@ -19,9 +19,9 @@ export function contractsAwaiting(user: SessionUser): Prisma.ContractWhereInput 
   if (user.role === 'PGD_KINH_DOANH') or.push({ status: 'CHO_DUYET', reviewedAt: { not: null }, signerLevel: 'PGD_KINH_DOANH' })
   if (user.role === 'GIAM_DOC') {
     or.push({ status: 'CHO_DUYET', reviewedAt: { not: null }, signerLevel: { in: ['PGD_KINH_DOANH', 'GIAM_DOC'] } })
-    or.push({ status: 'CHO_DUYET', reviewedAt: { not: null }, signerLevel: 'CHU_TICH', proposedAt: null })
+    or.push({ status: 'CHO_DUYET', reviewedAt: { not: null }, signerLevel: { in: ['CHU_TICH', 'HDTV'] }, proposedAt: null })
   }
-  if (user.isChairman) or.push({ status: 'CHO_DUYET', signerLevel: 'CHU_TICH', proposedAt: { not: null } })
+  if (user.isChairman) or.push({ status: 'CHO_DUYET', signerLevel: { in: ['CHU_TICH', 'HDTV'] }, proposedAt: { not: null } })
   return or.length ? { OR: or } : null
 }
 

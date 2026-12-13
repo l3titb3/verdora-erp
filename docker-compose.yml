@@ -4,14 +4,14 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: lmt
-      POSTGRES_USER: lmt
+      POSTGRES_DB: verdora
+      POSTGRES_USER: verdora
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong file .env}
       TZ: Asia/Ho_Chi_Minh
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U lmt -d lmt']
+      test: ['CMD-SHELL', 'pg_isready -U verdora -d verdora']
       interval: 5s
       timeout: 3s
       retries: 20
@@ -23,7 +23,7 @@ services:
       target: tools
     profiles: ['tools']
     environment:
-      DATABASE_URL: postgresql://lmt:${POSTGRES_PASSWORD}@db:5432/lmt
+      DATABASE_URL: postgresql://verdora:${POSTGRES_PASSWORD}@db:5432/verdora
       SEED_PASSWORD: ${SEED_PASSWORD:-}
     depends_on:
       db:
@@ -35,7 +35,7 @@ services:
       target: runner
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://lmt:${POSTGRES_PASSWORD}@db:5432/lmt
+      DATABASE_URL: postgresql://verdora:${POSTGRES_PASSWORD}@db:5432/verdora
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TZ: Asia/Ho_Chi_Minh
     ports:

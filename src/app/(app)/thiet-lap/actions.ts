@@ -34,7 +34,7 @@ export async function createUser(_prev: ActionState, fd: FormData): Promise<Acti
   if (await prisma.user.findUnique({ where: { email } })) return { error: 'Email đã được dùng' }
   const password = tempPassword()
   const u = await prisma.user.create({
-    data: { email, name, title, role, phone: str(fd, 'phone'), isChairman: fd.get('isChairman') === 'on', passwordHash: await hashPassword(password), mustChangePassword: true },
+    data: { email, name, title, role, phone: str(fd, 'phone'), isChairman: role === 'CHU_TICH_HDTV' || fd.get('isChairman') === 'on', passwordHash: await hashPassword(password), mustChangePassword: true },
   })
   await audit(prisma, { userId: director.id, action: 'TAO', entity: 'User', entityId: u.id, detail: email })
   revalidatePath('/thiet-lap/nguoi-dung')
@@ -53,7 +53,7 @@ export async function updateUser(id: string, _prev: ActionState, fd: FormData): 
   if (!role || !ROLES.includes(role)) return { error: 'Chọn vai trò' }
   if (id === director.id && (role !== 'GIAM_DOC' || !active)) return { error: 'Không tự bỏ vai trò Giám đốc hoặc tự khóa tài khoản của mình' }
   if (await prisma.user.findFirst({ where: { email, id: { not: id } } })) return { error: 'Email đã được dùng' }
-  await prisma.user.update({ where: { id }, data: { name, title, email, role, active, phone: str(fd, 'phone'), isChairman: fd.get('isChairman') === 'on' } })
+  await prisma.user.update({ where: { id }, data: { name, title, email, role, active, phone: str(fd, 'phone'), isChairman: role === 'CHU_TICH_HDTV' || fd.get('isChairman') === 'on' } })
   if (!active) await prisma.session.deleteMany({ where: { userId: id } })
   await audit(prisma, { userId: director.id, action: 'SUA', entity: 'User', entityId: id })
   revalidatePath('/thiet-lap/nguoi-dung')
@@ -93,9 +93,11 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
     brokerFirstPct: num(fd, 'brokerFirstPct'),
     brokerDepositCap: num(fd, 'brokerDepositCap'),
     brokerChairLimit: num(fd, 'brokerChairLimit'),
+    totalAssets: num(fd, 'totalAssets'),
+    hdtvContractPct: num(fd, 'hdtvContractPct'),
   }
   if (Object.values(numbers).some((v) => v === null || v < 0)) return { error: 'Tham số phải là số không âm' }
-  for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap]) {
+  for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap, numbers.hdtvContractPct]) {
     if (v! >= 100) return { error: 'Tỷ lệ phải nhỏ hơn 100%' }
   }
   if (numbers.pgdSignLimit! >= numbers.gdSignLimit!) return { error: 'Hạn mức ký của PGĐ phải nhỏ hơn hạn mức của Giám đốc' }
@@ -105,6 +107,10 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
       ...(data as Record<(typeof required)[number], string>),
       bankAccount: str(fd, 'bankAccount'),
       bankName: str(fd, 'bankName'),
+      englishName: str(fd, 'englishName'),
+      chairman: str(fd, 'chairman'),
+      totalAssets: numbers.totalAssets!,
+      hdtvContractPct: numbers.hdtvContractPct!,
       defaultVatRate: numbers.defaultVatRate!,
       quoteGdThreshold: numbers.quoteGdThreshold!,
       pgdSignLimit: numbers.pgdSignLimit!,
