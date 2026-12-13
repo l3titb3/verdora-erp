@@ -9,6 +9,7 @@ import { num, str, type ActionState } from '@/lib/action'
 import { visibleContract } from '@/lib/queries/access'
 import { instantToDateOnly, parseDateOnly, todayVN } from '@/lib/rules/dates'
 import { PROJECT_STEPS, belowSurvivalStandard, survivalRate } from '@/lib/rules/project'
+import { COST_CATEGORIES, costNeedsApproval, costNeedsChairReport } from '@/lib/rules/settlement'
 
 /** Công trình theo QT-KT-01: hợp đồng có mã công trình, đã ký */
 async function loadProject(id: string) {
@@ -87,4 +88,113 @@ export async function addWarrantyCheck(contractId: string, _prev: ActionState, f
     await audit(tx, { userId: user.id, action: 'KIEM_TRA_BAO_HANH', entity: 'Contract', entityId: contractId, detail: `Tỷ lệ sống ${rate}%` })
   })
   return done(contractId, belowSurvivalStandard(rate) ? `Đã lưu. Tỷ lệ cây sống ${rate}% dưới mức 95%: thay cây trong thời hạn cam kết.` : `Đã lưu. Tỷ lệ cây sống ${rate}%.`)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dự toán - quyết toán (Quy chế 05.1 Điều 4.3; QT-KT-01 bước 8, mục 4; Quy chế tài chính 01.3 Điều 8)
+
+function money(fd: FormData, key: string): number | null {
+  const v = num(fd, key)
+  return v === null ? null : Math.round(v)
+}
+
+/** Lập hoặc điều chỉnh dự toán; điều chỉnh dự toán đã duyệt thì phải trình duyệt lại */
+export async function saveBudget(contractId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const loaded = await loadProject(contractId)
+  if ('error' in loaded) return { error: loaded.error }
+  const { user } = loaded
+  const existing = await prisma.projectBudget.findUnique({ where: { contractId } })
+  if (existing?.settledAt) return { error: 'Công trình đã chốt quyết toán' }
+  const values = { materials: money(fd, 'materials') ?? 0, labor: money(fd, 'labor') ?? 0, machinery: money(fd, 'machinery') ?? 0, other: money(fd, 'other') ?? 0 }
+  if (Object.values(values).some((v) => v < 0)) return { error: 'Chi phí dự toán không được âm' }
+  const data = { ...values, warrantyReserve: fd.get('warrantyReserve') === 'on', note: str(fd, 'note'), status: 'NHAP', approvedById: null, approvedAt: null }
+  await prisma.$transaction(async (tx) => {
+    await tx.projectBudget.upsert({ where: { contractId }, create: { contractId, createdById: user.id, ...data }, update: data })
+    await audit(tx, { userId: user.id, action: existing ? 'DIEU_CHINH_DU_TOAN' : 'LAP_DU_TOAN', entity: 'Contract', entityId: contractId })
+  })
+  return done(contractId, existing?.status === 'DA_DUYET' ? 'Đã điều chỉnh dự toán. Trình Giám đốc duyệt lại.' : 'Đã lưu dự toán. Trình Giám đốc duyệt.')
+}
+
+/** Giám đốc duyệt dự toán và lợi nhuận đóng góp kế hoạch (05.1 Điều 4.3) */
+export async function approveBudget(contractId: string): Promise<ActionState> {
+  const user = await requireUser()
+  await visibleContract(user, contractId)
+  if (!can.approveBudget(user)) return { error: 'Chỉ Giám đốc duyệt dự toán' }
+  const b = await prisma.projectBudget.findUnique({ where: { contractId } })
+  if (!b) return { error: 'Chưa lập dự toán' }
+  if (b.status === 'DA_DUYET') return { error: 'Dự toán đã được duyệt' }
+  await prisma.$transaction(async (tx) => {
+    await tx.projectBudget.update({ where: { contractId }, data: { status: 'DA_DUYET', approvedById: user.id, approvedAt: new Date() } })
+    await audit(tx, { userId: user.id, action: 'DUYET_DU_TOAN', entity: 'Contract', entityId: contractId })
+  })
+  return done(contractId, 'Đã duyệt dự toán')
+}
+
+/** Ghi chi phí thực tế. Mua ngoài dự toán quá 2.000.000 đồng/lần chờ Giám đốc duyệt (QT-KT-01 mục 4) */
+export async function addProjectCost(contractId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const loaded = await loadProject(contractId)
+  if ('error' in loaded) return { error: loaded.error }
+  const { user } = loaded
+  const budget = await prisma.projectBudget.findUnique({ where: { contractId } })
+  if (budget?.settledAt) return { error: 'Công trình đã chốt quyết toán' }
+  const date = parseDateOnly(str(fd, 'date'))
+  const category = str(fd, 'category')
+  const description = str(fd, 'description')
+  const amount = money(fd, 'amount')
+  if (!date) return { error: 'Chọn ngày chi' }
+  if (date > todayVN()) return { error: 'Ngày chi không được sau hôm nay' }
+  if (!category || !(COST_CATEGORIES as readonly string[]).includes(category)) return { error: 'Chọn khoản mục chi phí' }
+  if (!description) return { error: 'Nhập nội dung chi' }
+  if (amount === null || amount <= 0) return { error: 'Nhập số tiền chi (chưa VAT)' }
+  // Chưa có dự toán được duyệt thì mọi khoản chi đều là chi ngoài dự toán
+  const inBudget = budget?.status === 'DA_DUYET' && fd.get('inBudget') === 'on'
+  const pending = costNeedsApproval({ inBudget, amount }) && !can.approveBudget(user)
+  await prisma.$transaction(async (tx) => {
+    await tx.projectCost.create({
+      data: {
+        contractId, date, category, description, amount, inBudget, docRef: str(fd, 'docRef'),
+        status: pending ? 'CHO_DUYET' : 'DA_DUYET',
+        createdById: user.id,
+        approvedById: pending ? null : user.id,
+        approvedAt: pending ? null : new Date(),
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'GHI_CHI_PHI', entity: 'Contract', entityId: contractId, detail: `${description}: ${amount}` })
+  })
+  if (pending) return done(contractId, 'Đã ghi khoản chi ngoài dự toán trên 2.000.000 đồng. Chờ Giám đốc duyệt.')
+  return done(contractId, costNeedsChairReport({ inBudget, amount }) ? 'Đã ghi. Chi ngoài dự toán từ 10 triệu đồng: lập tờ trình, báo cáo Chủ tịch HĐTV.' : 'Đã ghi chi phí')
+}
+
+/** Giám đốc duyệt hoặc không duyệt khoản chi ngoài dự toán */
+export async function decideProjectCost(costId: string, approve: boolean): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveBudget(user)) return { error: 'Chỉ Giám đốc duyệt khoản chi ngoài dự toán' }
+  const cost = await prisma.projectCost.findUnique({ where: { id: costId } })
+  if (!cost) return { error: 'Không tìm thấy khoản chi' }
+  await visibleContract(user, cost.contractId)
+  if (cost.status !== 'CHO_DUYET') return { error: 'Khoản chi không ở trạng thái chờ duyệt' }
+  await prisma.$transaction(async (tx) => {
+    await tx.projectCost.update({ where: { id: costId }, data: { status: approve ? 'DA_DUYET' : 'TU_CHOI', approvedById: user.id, approvedAt: new Date() } })
+    await audit(tx, { userId: user.id, action: approve ? 'DUYET_CHI' : 'KHONG_DUYET_CHI', entity: 'Contract', entityId: cost.contractId, detail: cost.description })
+  })
+  return done(cost.contractId, approve ? 'Đã duyệt khoản chi' : 'Đã không duyệt khoản chi')
+}
+
+/** Chốt Bảng quyết toán công trình sau nghiệm thu (05.1 Điều 4.3; QT-KT-01 bước 8) */
+export async function settleProject(contractId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const contract = await visibleContract(user, contractId)
+  if (!can.approveBudget(user)) return { error: 'Chỉ Giám đốc chốt quyết toán' }
+  if (!contract.completedAt) return { error: 'Chưa ghi nhận nghiệm thu hoàn thành' }
+  const budget = await prisma.projectBudget.findUnique({ where: { contractId } })
+  if (!budget || budget.status !== 'DA_DUYET') return { error: 'Chưa có dự toán được duyệt' }
+  if (budget.settledAt) return { error: 'Đã chốt quyết toán' }
+  if (await prisma.projectCost.count({ where: { contractId, status: 'CHO_DUYET' } })) return { error: 'Còn khoản chi chờ duyệt. Xử lý trước khi chốt quyết toán.' }
+  const settledRevenue = money(fd, 'settledRevenue')
+  if (settledRevenue === null || settledRevenue <= 0) return { error: 'Nhập doanh thu thuần đã nghiệm thu (chưa VAT)' }
+  await prisma.$transaction(async (tx) => {
+    await tx.projectBudget.update({ where: { contractId }, data: { settledRevenue, settlementNote: str(fd, 'settlementNote'), settledById: user.id, settledAt: new Date() } })
+    await audit(tx, { userId: user.id, action: 'CHOT_QUYET_TOAN', entity: 'Contract', entityId: contractId, detail: String(settledRevenue) })
+  })
+  return done(contractId, 'Đã chốt quyết toán công trình')
 }

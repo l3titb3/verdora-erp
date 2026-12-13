@@ -136,7 +136,41 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   await expect(gd.getByText('Tỷ lệ sống dưới 95%')).toBeVisible()
   await expect(gd.getByRole('link', { name: /CT-\d{4}-001/ })).toBeVisible()
 
-  // 12. Bản in theo bộ biểu mẫu BM-KD v5, dữ liệu lấy từ phiếu khảo sát, báo giá, hợp đồng
+  // 12. Dự toán - quyết toán (05.1 Điều 4.3; QT-KT-01 mục 4): dự toán lấy từ giá vốn báo giá (nhóm B nhân công 52.000.000)
+  await gd.goto(contractUrl)
+  await expect(gd.getByText('Chưa lập dự toán')).toBeVisible()
+  await gd.getByText('Lập dự toán', { exact: true }).click()
+  await expect(gd.getByLabel('Nhân công trực tiếp (đồng)')).toHaveValue('52000000')
+  await gd.getByRole('button', { name: 'Lưu dự toán' }).click()
+  await expect(gd.getByText('Đã lưu dự toán. Trình Giám đốc duyệt.')).toBeVisible()
+  await gd.getByRole('button', { name: 'Duyệt dự toán' }).click()
+  await expect(gd.getByText('Dự toán đã duyệt', { exact: true })).toBeVisible()
+  // Nhân viên phụ trách mua ngoài dự toán 3.000.000 đồng: chờ Giám đốc duyệt
+  await nv.goto(contractUrl)
+  await nv.getByText('+ Ghi chi phí').click()
+  await nv.getByLabel('Nội dung chi').fill('Mua thêm đất trồng')
+  await nv.getByLabel('Số tiền chưa VAT (đồng)').fill('3.000.000')
+  await nv.getByLabel('Khoản chi nằm trong dự toán đã duyệt').uncheck()
+  await nv.getByRole('button', { name: 'Lưu khoản chi' }).click()
+  await expect(nv.getByText('Đã ghi khoản chi ngoài dự toán trên 2.000.000 đồng. Chờ Giám đốc duyệt.')).toBeVisible()
+  await nv.getByLabel('Nội dung chi').fill('Tiền công tổ thi công')
+  await nv.getByLabel('Khoản mục').selectOption('NHAN_CONG')
+  await nv.getByLabel('Số tiền chưa VAT (đồng)').fill('50000000')
+  await nv.getByRole('button', { name: 'Lưu khoản chi' }).click()
+  await expect(nv.getByText('Đã ghi chi phí')).toBeVisible()
+  await gd.goto(contractUrl)
+  await expect(gd.getByText('1 khoản mua ngoài dự toán trên 2.000.000 đồng chờ Giám đốc duyệt.')).toBeVisible()
+  await gd.getByRole('button', { name: 'Duyệt', exact: true }).click()
+  await expect(gd.getByText('1 khoản mua ngoài dự toán trên 2.000.000 đồng chờ Giám đốc duyệt.')).toHaveCount(0)
+  await expect(gd.getByRole('row', { name: /Mua thêm đất trồng/ })).toContainText('Đã duyệt')
+  // Chốt quyết toán: tiền đã thu 25.920.000 gồm VAT = 24.000.000 chưa VAT
+  await gd.locator('summary', { hasText: 'Chốt quyết toán' }).click()
+  gd.once('dialog', (d) => d.accept())
+  await gd.getByRole('button', { name: 'Chốt quyết toán' }).click()
+  await expect(gd.getByText(/Đã quyết toán \d{2}\/\d{2}\/\d{4}/)).toBeVisible()
+  await expect(gd.getByText(/24\.000\.000 · /)).toBeVisible()
+
+  // 13. Bản in theo bộ biểu mẫu BM-KD v5, dữ liệu lấy từ phiếu khảo sát, báo giá, hợp đồng
   const contractId = contractUrl.split('/').pop()
   const printed = async (path: string) => {
     await gd.goto(path)

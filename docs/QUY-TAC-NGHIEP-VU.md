@@ -148,6 +148,26 @@ Mã: `src/lib/rules/project.ts`. Áp dụng cho hợp đồng có mã công trì
 - Người cập nhật: Giám đốc, PGĐ Kỹ thuật - Thi công (khi có), người phụ trách hợp đồng và người có tên trên Phiếu giao vai trò. Chưa bổ nhiệm PGĐ Kỹ thuật - Thi công nên Giám đốc làm phần việc của PGĐ (bước 1, 6).
 - Phần trăm hoàn thành lấy theo báo cáo tiến độ gần nhất.
 
+## 8b. Dự toán - quyết toán công trình (05.1 Điều 3, 4.3; 01.3; QT-KT-01 mục 4)
+
+Mã: `src/lib/rules/settlement.ts`. Số tiền chưa VAT, theo cột của mô hình 05.3 sheet "Cong trinh".
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Lập, duyệt dự toán | Người phụ trách Kỹ thuật (người cập nhật tiến độ) lập; Giám đốc duyệt. Sửa dự toán đã duyệt thì về trạng thái chờ duyệt | 05.1 Điều 4.3: "người phụ trách Kỹ thuật lập dự toán; Giám đốc duyệt dự toán và lợi nhuận đóng góp kế hoạch" |
+| Số mặc định của dự toán | Lấy giá vốn các dòng báo giá theo nhóm A-D của BM-KD-14 (A cây, vật tư; B nhân công; C máy, vận chuyển; D khác) | Bảng dự toán BM-KD-14 |
+| Chi phí trực tiếp | Cây, vật tư + nhân công + máy, vận chuyển + khác + dự phòng bảo hành 3% + chi môi giới | 05.1 bảng định nghĩa CPTT |
+| Dự phòng bảo hành 3% doanh thu | Mặc định bật khi hợp đồng có số ngày bảo hành; người lập có thể bỏ chọn | 01.3: "3% doanh thu thi công và bán cây có cam kết bảo hành" |
+| LNĐG | Doanh thu thuần - CPTT - chi phí chung tạm tính (tỷ lệ tại Thiết lập, hiện 14%) | 05.1 Điều 5 |
+| Mua ngoài dự toán trên 2.000.000 đồng/lần | Khoản chi chờ Giám đốc duyệt; không tính vào thực tế đến khi duyệt | QT-KT-01 mục 4 |
+| Chi ngoài dự toán từ 10.000.000 đồng/lần | Ghi nhận và nhắc Giám đốc báo cáo CT HĐTV bằng tờ trình | 01.3, bảng thẩm quyền chi |
+| Tổng chi vượt dự toán từ 5% | Cảnh báo đỏ: Chỉ huy báo cáo Giám đốc bằng văn bản; điểm vai trò chịu trách nhiệm giảm 50% | QT-KT-01 mục 4; 05.1 Điều 7.3 |
+| Bảng quyết toán | Hạn 10 ngày sau ngày ghi nhận nghiệm thu hoàn thành; Giám đốc chốt khi không còn khoản chi chờ duyệt; sau khi chốt không ghi thêm chi phí | 05.1 Điều 4.3; QT-KT-01 bước 8 |
+| LNĐG đã thu tính điểm | LNĐG x tỷ lệ tiền đã thu (chưa VAT) trên doanh thu; hợp đồng không đạt biên sàn: 0 | 05.1 Điều 7.3 ("không đạt biên sàn: không tính điểm"); 05.3 |
+
+- Tiền đã thu đổi về chưa VAT theo tỷ lệ giá trị trước thuế / tổng giá trị hợp đồng.
+- Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Phần mềm theo 01.3; chờ Giám đốc xác nhận (mục 9).
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.
@@ -158,3 +178,4 @@ Mã: `src/lib/rules/project.ts`. Áp dụng cho hợp đồng có mã công trì
 6. **Ngưỡng mã công trình bán buôn.** 05.1 Điều 4.1 cấp mã cho bán buôn từ 20 triệu; Điều 5.2 và QC-KD-01 Điều 4 dùng "đơn lớn từ 50 triệu". Phần mềm: cấp mã từ 20 triệu (chưa VAT); biên LNĐG sàn và chi phí môi giới chỉ áp dụng từ 50 triệu.
 7. **Biên mục tiêu, sàn, mức chi môi giới** cho vật tư nông nghiệp, biển hiệu - in ấn, thiết kế chưa có trong QT-KD-01, 05.1, QC-KD-01. Khi ban hành, Giám đốc nhập tại Danh mục > Mảng kinh doanh.
 8. **Cách chia phần còn lại sau đợt 1** chi môi giới: theo tỷ lệ tiền thu thêm trên phần giá trị hợp đồng còn lại sau tiền cọc (giữ như phần mềm Lâm Mộc Thảo).
+9. **Phạm vi dự phòng bảo hành 3%.** 01.3 chỉ tính cho doanh thu thi công, bán cây có cam kết bảo hành; mô hình 05.3 tính cho mọi công trình. Phần mềm đang theo 01.3.

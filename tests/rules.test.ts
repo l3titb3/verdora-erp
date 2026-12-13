@@ -445,3 +445,65 @@ describe('Tiến độ công trình (QT-KT-01, hồ sơ 03.6)', () => {
     expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-06'))).toBe(true)
   })
 })
+
+import {
+  collectedExVat,
+  costNeedsApproval,
+  costNeedsChairReport,
+  mustReportOverrun,
+  overrunPercent,
+  projectProfit,
+} from '@/lib/rules/settlement'
+
+describe('Dự toán - quyết toán công trình (05.1 Điều 3, 5; mô hình 05.3; QT-KT-01 mục 4)', () => {
+  it('khớp dòng ví dụ CT-2026-001 của sheet "Cong trinh" 05.3 khi dùng chi phí chung 14%', () => {
+    // E 300.000.000; F 130.000.000; G 50.000.000; H 12.000.000; I = 3% E; J 0; đã thu 300.000.000.
+    // Cột M của 05.3 tự giảm mức chi môi giới 5% để giữ biên sàn 15%: MIN(15.000.000, MAX(6.000.000, 12.000.000)) = 12.000.000
+    const r = projectProfit({
+      revenue: 300_000_000,
+      costs: { VAT_TU: 130_000_000, NHAN_CONG: 50_000_000, MAY_VC: 12_000_000, KHAC: 0 },
+      warrantyReserve: true,
+      brokerFee: 12_000_000,
+      overheadRate: 14,
+      contributionFloor: 15,
+      collected: 300_000_000,
+    })
+    expect(r.reserve).toBe(9_000_000)
+    expect(r.directCost).toBe(213_000_000)
+    expect(r.gross).toBe(87_000_000)
+    expect(r.overhead).toBe(42_000_000)
+    expect(r.contribution).toBe(45_000_000)
+    expect(r.margin).toBeCloseTo(15)
+    expect(r.meetsFloor).toBe(true)
+    expect(r.contributionCollected).toBe(45_000_000)
+    // Không đạt sàn: không tính LNĐG đã thu
+    const low = projectProfit({ revenue: 300_000_000, costs: { VAT_TU: 130_000_000, NHAN_CONG: 50_000_000, MAY_VC: 12_000_000, KHAC: 0 }, warrantyReserve: true, brokerFee: 15_000_000, overheadRate: 14, contributionFloor: 15, collected: 300_000_000 })
+    expect(low.contribution).toBe(42_000_000)
+    expect(low.meetsFloor).toBe(false)
+    expect(low.contributionCollected).toBe(0)
+  })
+
+  it('LNĐG chỉ tính phần doanh thu đã thu tiền', () => {
+    const r = projectProfit({ revenue: 45_000_000, costs: { VAT_TU: 5_000_000, NHAN_CONG: 18_000_000, MAY_VC: 1_500_000, KHAC: 0 }, warrantyReserve: false, brokerFee: 0, overheadRate: 14, contributionFloor: 12, collected: 30_000_000 })
+    expect(r.contribution).toBe(14_200_000)
+    expect(r.meetsFloor).toBe(true)
+    expect(r.collectedRatio).toBeCloseTo(2 / 3)
+    expect(r.contributionCollected).toBe(9_466_667)
+    expect(collectedExVat(32_400_000, { value: 30_000_000, total: 32_400_000 })).toBe(30_000_000)
+  })
+
+  it('mua ngoài dự toán quá 2.000.000 đồng/lần chờ Giám đốc duyệt; từ 10 triệu báo cáo CT HĐTV', () => {
+    expect(costNeedsApproval({ inBudget: false, amount: 2_000_000 })).toBe(false)
+    expect(costNeedsApproval({ inBudget: false, amount: 2_000_001 })).toBe(true)
+    expect(costNeedsApproval({ inBudget: true, amount: 50_000_000 })).toBe(false)
+    expect(costNeedsChairReport({ inBudget: false, amount: 10_000_000 })).toBe(true)
+    expect(costNeedsChairReport({ inBudget: false, amount: 9_999_999 })).toBe(false)
+  })
+
+  it('tổng chi vượt dự toán từ 5% phải báo cáo Giám đốc', () => {
+    expect(overrunPercent(100_000_000, 104_000_000)).toBe(4)
+    expect(mustReportOverrun(100_000_000, 104_999_999)).toBe(false)
+    expect(mustReportOverrun(100_000_000, 105_000_000)).toBe(true)
+    expect(overrunPercent(0, 1)).toBeNull()
+  })
+})
