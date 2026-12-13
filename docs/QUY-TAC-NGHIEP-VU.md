@@ -204,6 +204,23 @@ Mã: `src/lib/rules/retail.ts`. Thời hạn bảo hành và ngưỡng đơn t�
 - Điều 5.2 không ghi mốc tính 07 ngày hoàn tiền; phần mềm tính từ ngày khách báo (cách tính chặt hơn).
 - Dự phòng bảo hành 3% doanh thu bán lẻ (Điều 9.1), phiếu nhập cây thu hồi, dưỡng 14 ngày (Điều 9.2) do kế toán và kho theo dõi ngoài phần mềm.
 
+## 8e. Theo dõi đấu thầu (QT-KD-02, hồ sơ 03.6)
+
+Mã: `src/lib/rules/tender.ts`. Màn hình: Theo dõi đấu thầu (`/dau-thau`), in Phiếu đánh giá gói thầu (`/in/danh-gia-goi-thau/[id]`).
+
+| Bước | Phần mềm | Thẩm quyền |
+|---|---|---|
+| 1. Theo dõi thông báo mời thầu | Sổ theo dõi gói thầu: tên gói, bên mời thầu, chủ đầu tư, hình thức, mảng, số thông báo, giá gói thầu, ngày phát hành HSMT, thời điểm đóng thầu (giờ Việt Nam), đánh dấu vốn nhà nước, dịch vụ công ích | Phòng KD, Giám đốc |
+| 2. Đánh giá sơ bộ | Phiếu đánh giá 08 tiêu chí nguyên văn mục 4 (Đạt / Không, ghi chú). Cảnh báo quá hạn khi qua 02 ngày lịch từ ngày phát hành HSMT mà chưa có quyết định | PGĐ Kinh doanh, PGĐ Kỹ thuật - Thi công; chưa bổ nhiệm thì Giám đốc |
+| 3. Quyết định tham dự (Go/No go) | Giám đốc chọn tham dự hoặc không. Có tiêu chí không đạt mà vẫn tham dự thì phải ghi lý do. Sau khi quyết định, phiếu đánh giá khóa | Giám đốc |
+| 4, 5. Nghiên cứu HSMT, lập hồ sơ dự thầu | Cảnh báo từ ngày trước ngày đóng thầu (hoàn thành trước hạn đóng thầu tối thiểu 01 ngày) | Phòng KD, Phòng KT-TC |
+| 6, 7. Bảo lãnh dự thầu, giá dự thầu, nộp hồ sơ | Ghi giá dự thầu đã phê duyệt, thời điểm nộp (không sau giờ đóng thầu), số biên nhận nộp thầu, bảo lãnh dự thầu | Giám đốc |
+| 8 - 10. Kết quả, hợp đồng, lưu hồ sơ | Trúng thầu, không trúng thầu hoặc gói thầu bị hủy; nhà thầu và giá trúng thầu; bảo lãnh thực hiện hợp đồng; gắn hợp đồng đã lập; rút kinh nghiệm. Gói không trúng vẫn lưu | Phòng KD, Giám đốc |
+
+- Ký hợp đồng trúng thầu đi theo phân quyền hợp đồng ở mục 3 (vượt hạn mức của Giám đốc: Chủ tịch HĐTV phê duyệt trước khi ký).
+- Gói thầu vốn nhà nước, dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng trên Phiếu đánh giá (03.6 QT-KD-01 mục 3 khoản 2); không ký hợp đồng môi giới, không chi cho bên môi giới ngoài Công ty (03.12).
+- Thời hạn 02 ngày (bước 2) và 01 ngày (bước 5) tính theo ngày lịch vì quy trình không ghi "ngày làm việc".
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

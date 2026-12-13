@@ -506,3 +506,70 @@ test('bán lẻ QC-KD-02: Phiếu bảo hành, không đổi trả, hoàn tiền
   await expect(gd.getByRole('row', { name: /^Hoàn tiền \(Giám đốc duyệt\) 1 - 3\.000\.000$|^Hoàn tiền \(Giám đốc duyệt\) 1 0 3\.000\.000$/ })).toBeVisible()
   await expect(gd.getByRole('row', { name: /^Bộ rễ yếu từ vườn ươm 1$/ })).toBeVisible()
 })
+
+test('đấu thầu QT-KD-02: sổ theo dõi, phiếu đánh giá, Giám đốc quyết định, nộp thầu, kết quả', async ({ browser }) => {
+  const vnInput = (offsetDays: number) => {
+    const d = new Date(Date.now() + 7 * 3_600_000 + offsetDays * 86_400_000)
+    return d.toISOString().slice(0, 16)
+  }
+  const today = vnInput(0).slice(0, 10)
+
+  // Bước 1: Phòng Kinh doanh ghi gói thầu vào sổ theo dõi
+  const nv = await as(browser, USERS.nv)
+  await nv.goto('/dau-thau/moi')
+  await nv.getByLabel('Tên gói thầu').fill('Duy trì cây xanh đường phố năm 2027')
+  await nv.getByLabel(/^Bên mời thầu/).fill('Ban Quản lý dự án Kiểm Thử')
+  await nv.getByLabel('Mảng kinh doanh').selectOption('THI_CONG')
+  await nv.getByLabel('Hình thức lựa chọn nhà thầu').selectOption('CHAO_HANG_CANH_TRANH')
+  await nv.getByLabel('Giá gói thầu (đồng)').fill('480.000.000')
+  await nv.getByLabel('Ngày phát hành hồ sơ mời thầu').fill(today)
+  await nv.getByLabel('Thời điểm đóng thầu').fill(vnInput(10))
+  await nv.getByLabel('Gói thầu sử dụng vốn nhà nước').check()
+  await nv.getByRole('button', { name: 'Lưu gói thầu' }).click()
+  await expect(nv.getByRole('heading', { level: 1 })).toHaveText('Duy trì cây xanh đường phố năm 2027')
+  const url = nv.url()
+  await expect(nv.getByText(/không ký hợp đồng môi giới và không chi cho bên môi giới ngoài Công ty/)).toBeVisible()
+  // Nhân viên kinh doanh không đánh giá, không quyết định
+  await expect(nv.getByRole('button', { name: 'Lưu phiếu đánh giá' })).toHaveCount(0)
+
+  // Bước 2: chưa bổ nhiệm PGĐ, Giám đốc đánh giá; tiêu chí 2 không đạt
+  const gd = await as(browser, USERS.gd)
+  await gd.goto(url)
+  for (let i = 1; i <= 8; i++) await gd.getByLabel(i === 2 ? `Tiêu chí ${i} không đạt` : `Tiêu chí ${i} đạt`).check()
+  await gd.getByLabel('Ghi chú tiêu chí 2').fill('Chưa có hợp đồng tương tự')
+  await gd.getByRole('button', { name: 'Lưu phiếu đánh giá' }).click()
+  await expect(gd.getByText('Tiêu chí không đạt: 2', { exact: false }).first()).toBeVisible()
+
+  // Bước 3: quyết định tham dự khi có tiêu chí không đạt phải ghi lý do
+  await gd.getByRole('button', { name: 'Quyết định tham dự' }).click()
+  await expect(gd.getByText('Tiêu chí 2 không đạt: ghi lý do vẫn tham dự')).toBeVisible()
+  await gd.getByLabel('Ý kiến của Giám đốc khi quyết định tham dự').fill('Liên danh với nhà thầu có hợp đồng tương tự')
+  await gd.getByRole('button', { name: 'Quyết định tham dự' }).click()
+  await expect(gd.getByRole('heading', { name: /Hồ sơ dự thầu, bảo lãnh, nộp thầu/ })).toBeVisible()
+
+  // Bước 6, 7: Giám đốc phê duyệt giá dự thầu, nộp hồ sơ
+  await gd.getByLabel('Giá dự thầu đã phê duyệt').fill('455.000.000')
+  await gd.getByLabel('Thời điểm nộp').fill(vnInput(0))
+  await gd.getByLabel('Số biên nhận nộp thầu').fill('BN-KT-001')
+  await gd.getByRole('button', { name: 'Ghi nộp hồ sơ dự thầu' }).click()
+  await expect(gd.getByText('Đã nộp hồ sơ dự thầu', { exact: true })).toBeVisible()
+  await expect(gd.getByText('455.000.000 đồng')).toBeVisible()
+
+  // Bước 8 - 10: kết quả
+  await gd.getByLabel(/^Kết quả/).selectOption('TRUNG_THAU')
+  await gd.getByLabel('Ngày có kết quả').fill(today)
+  await gd.getByLabel('Rút kinh nghiệm').fill('Liên danh giúp đáp ứng tiêu chí hợp đồng tương tự')
+  await gd.getByRole('button', { name: 'Lưu kết quả' }).click()
+  await expect(gd.getByRole('definition').filter({ hasText: 'Liên danh giúp đáp ứng tiêu chí hợp đồng tương tự' })).toBeVisible()
+
+  // Phiếu đánh giá gói thầu (mục 4)
+  const slip = await gd.goto(url.replace('/dau-thau/', '/in/danh-gia-goi-thau/')).then(() => gd.locator('body').innerText())
+  expect(slip).toContain('PHIẾU ĐÁNH GIÁ GÓI THẦU (GO/NO GO)')
+  expect(slip).toMatch(/Có hợp đồng tương tự theo yêu cầu \(hoặc gói không yêu cầu\)\s+Không\s+Chưa có hợp đồng tương tự/)
+  expect(slip).toContain('☒ Tham dự')
+  expect(slip).toContain('☐ Không tham dự')
+
+  // Sổ theo dõi: gói đã có kết quả nằm ở "Tất cả"
+  await gd.goto('/dau-thau?loc=tat-ca')
+  await expect(gd.getByRole('row', { name: /Duy trì cây xanh đường phố năm 2027.*Trúng thầu/ })).toBeVisible()
+})

@@ -31,6 +31,11 @@ export function retailScope(u: U): Prisma.RetailOrderWhereInput {
   return seesAll(u) ? {} : { OR: [{ sellerId: u.id }, { createdById: u.id }] }
 }
 
+/** Gói thầu: nhân viên thấy gói mình phụ trách, mình lập hoặc chưa giao người */
+export function tenderScope(u: U): Prisma.TenderWhereInput {
+  return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { createdById: u.id }, { ownerId: null }] }
+}
+
 export function receivableScope(u: U): Prisma.ReceivableWhereInput {
   return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { customer: { ownerId: u.id } }] }
 }
@@ -77,6 +82,12 @@ export const can = {
   setRetailInvoice: (u: U, o: { sellerId: string; createdById: string }) => is(u, 'GIAM_DOC', 'KE_TOAN') || o.sellerId === u.id || o.createdById === u.id,
   /** Hoàn tiền, xử lý ngoài Chính sách QC-KD-02 (Điều 8.2) */
   approveRetailClaim: (u: U) => is(u, 'GIAM_DOC'),
+  /** QT-KD-02 bước 1, 4, 5, 10: Phòng KD theo dõi gói thầu, lập hồ sơ */
+  trackTenders: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'PGD_KY_THUAT', 'NV_KINH_DOANH'),
+  /** QT-KD-02 bước 2: PGĐ Kinh doanh, PGĐ Kỹ thuật - Thi công đánh giá sơ bộ; chưa bổ nhiệm PGĐ thì Giám đốc */
+  assessTenders: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'PGD_KY_THUAT'),
+  /** QT-KD-02 bước 3, 6, 7: Giám đốc quyết định tham dự, mở bảo lãnh, duyệt giá, nộp hồ sơ */
+  decideTenders: (u: U) => is(u, 'GIAM_DOC'),
   /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
   viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
 }

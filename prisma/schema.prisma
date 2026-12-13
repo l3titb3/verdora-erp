@@ -74,6 +74,10 @@ model User {
   retailCreated      RetailOrder[]    @relation("RetailCreator")
   retailClaims       RetailClaim[]    @relation("RetailClaimCreator")
   retailClaimsDecided RetailClaim[]   @relation("RetailClaimDecider")
+  tendersOwned       Tender[]         @relation("TenderOwner")
+  tendersCreated     Tender[]         @relation("TenderCreator")
+  tendersAssessed    Tender[]         @relation("TenderAssessor")
+  tendersDecided     Tender[]         @relation("TenderDecider")
 }
 
 model Session {
@@ -178,6 +182,7 @@ model Segment {
   opportunities Opportunity[]
   quotes        Quote[]
   contracts     Contract[]
+  tenders       Tender[]
 }
 
 /// Danh mục hàng hóa - dịch vụ (theo file 04.3)
@@ -258,6 +263,7 @@ model Customer {
   receivables   Receivable[]
   payments      Payment[]
   activities    Activity[]
+  tenders       Tender[]
 
   @@index([ownerId])
 }
@@ -620,6 +626,7 @@ model Contract {
   warrantyChecks  WarrantyCheck[]
   budget          ProjectBudget?
   costs           ProjectCost[]
+  tenders         Tender[]
 
   @@unique([type, year, seq])
   @@index([customerId])
@@ -968,4 +975,91 @@ model RetailClaim {
   createdAt     DateTime          @default(now())
 
   @@index([orderId])
+}
+
+
+/// Hình thức lựa chọn nhà thầu (QT-KD-02 mục 1)
+enum TenderMethod {
+  DAU_THAU_RONG_RAI
+  CHAO_HANG_CANH_TRANH
+  CHI_DINH_THAU
+  DAT_HANG_CONG_ICH
+  THAU_TU_NHAN
+  KHAC
+}
+
+enum TenderStatus {
+  THEO_DOI
+  THAM_DU
+  KHONG_THAM_DU
+  DA_NOP
+  TRUNG_THAU
+  KHONG_TRUNG
+  HUY
+}
+
+/// Sổ theo dõi gói thầu và Phiếu đánh giá gói thầu (QT-KD-02 bước 1 - 10, mục 4)
+model Tender {
+  id                 String       @id @default(cuid())
+  name               String
+  /// Bên mời thầu
+  inviter            String
+  /// Chủ đầu tư (nếu khác bên mời thầu)
+  investor           String?
+  customerId         String?
+  customer           Customer?    @relation(fields: [customerId], references: [id])
+  segmentId          String
+  segment            Segment      @relation(fields: [segmentId], references: [id])
+  method             TenderMethod
+  /// Gói thầu vốn nhà nước, dịch vụ công ích: không áp sàn chung, không chi môi giới ngoài (03.6, 03.12)
+  stateFunded        Boolean      @default(false)
+  /// Thực hiện qua Hệ thống mạng đấu thầu quốc gia
+  eProcurement       Boolean      @default(true)
+  /// Số thông báo mời thầu, mã gói thầu
+  noticeNo           String?
+  link               String?
+  /// Giá gói thầu (đồng)
+  packageValue       Float?
+  /// Ngày phát hành hồ sơ mời thầu
+  issuedDate         DateTime?
+  /// Thời điểm đóng thầu
+  closingAt          DateTime?
+  /// Phiếu đánh giá: 8 tiêu chí, mỗi tiêu chí { ok: true | false | null, note }
+  criteria           Json?
+  assessmentNote     String?
+  assessedById       String?
+  assessedBy         User?        @relation("TenderAssessor", fields: [assessedById], references: [id])
+  assessedAt         DateTime?
+  decidedById        String?
+  decidedBy          User?        @relation("TenderDecider", fields: [decidedById], references: [id])
+  decidedAt          DateTime?
+  decisionNote       String?
+  /// Giá dự thầu do Giám đốc phê duyệt (đồng)
+  bidPrice           Float?
+  bidSecurityAmount  Float?
+  bidSecurityBank    String?
+  bidSecurityRef     String?
+  bidSecurityExpiry  DateTime?
+  submittedAt        DateTime?
+  /// Biên nhận nộp thầu
+  submissionRef      String?
+  resultDate         DateTime?
+  winnerName         String?
+  winnerPrice        Float?
+  perfSecurityAmount Float?
+  perfSecurityExpiry DateTime?
+  contractId         String?
+  contract           Contract?    @relation(fields: [contractId], references: [id])
+  /// Rút kinh nghiệm (bước 10)
+  lessons            String?
+  status             TenderStatus @default(THEO_DOI)
+  ownerId            String?
+  owner              User?        @relation("TenderOwner", fields: [ownerId], references: [id])
+  createdById        String
+  createdBy          User         @relation("TenderCreator", fields: [createdById], references: [id])
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([status])
+  @@index([closingAt])
 }
