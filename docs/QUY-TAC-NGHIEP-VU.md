@@ -185,6 +185,25 @@ Mã: `src/lib/rules/report-period.ts`, `src/lib/queries/report.ts`.
 - Thu chi, dòng tiền (Phòng HCKT, hằng tuần) và nhập - xuất - tồn kho (Bộ phận KV) chưa có trong phần mềm, lấy từ sổ kế toán và sổ kho.
 - Kế hoạch doanh thu 2027 (file Kế hoạch kinh doanh 2027) chưa nhập vào phần mềm nên báo cáo chưa có cột so sánh kế hoạch.
 
+## 8d. Bán lẻ, không đổi trả, bảo hành cây (QC-KD-02, hồ sơ 03.13)
+
+Mã: `src/lib/rules/retail.ts`. Thời hạn bảo hành và ngưỡng đơn tổ chức lấy từ Thiết lập > Thông tin công ty.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Phạm vi | Khách cá nhân, hộ gia đình; tổ chức mua cây Tết, khai trương, quà tặng dưới 50.000.000 đồng/đơn (chưa VAT). Từ mức này không lập đơn bán lẻ | Điều 1.1, 1.2 |
+| Không đổi trả | Không có chức năng đổi, trả; người bán xác nhận đã thông báo trước khi lưu đơn | Điều 5.1 |
+| Hóa đơn | Nhắc ghi số hóa đơn điện tử cho mọi đơn | Điều 2.3 |
+| Phiếu bảo hành | Số `.../năm/PBH/VDR`, nội dung theo Phụ lục 01, mặt sau Phụ lục 02 | Điều 1, Phụ lục 01, 02 |
+| Thời hạn bảo hành | Cây bóng mát, cây cảnh lớn 90 ngày; cây bụi, cây trang trí, để bàn, nội thất, thảm cỏ 30 ngày; hoa, cây Tết theo mùa không bảo hành; chậu, vật tư theo nhà sản xuất. Tính từ ngày giao | Điều 6.1 |
+| Lỗi giao hàng | Báo trong 48 giờ: giao bù hoặc hoàn tiền. Phần mềm chỉ ghi ngày giao nên tính 48 giờ từ cuối ngày giao | Điều 5.2 |
+| Hạn xử lý | Kết luận 03, thay cây 05, hoàn tiền 07 ngày làm việc, tính từ ngày khách báo, nghỉ Chủ nhật | Điều 7.2, 6.2, 5.2 |
+| Thẩm quyền | Nhân viên quyết định giao bù, thay cây đúng Chính sách; hoàn tiền và xử lý ngoài Chính sách (quá hạn báo, ngoài thời hạn, nhóm không bảo hành) chờ Giám đốc duyệt | Điều 8 |
+| Báo cáo tháng | Số đơn bán lẻ, số đơn giao bù, số cây thay thế và giá trị, hoàn tiền, nguyên nhân chính | Điều 9.3 |
+
+- Điều 5.2 không ghi mốc tính 07 ngày hoàn tiền; phần mềm tính từ ngày khách báo (cách tính chặt hơn).
+- Dự phòng bảo hành 3% doanh thu bán lẻ (Điều 9.1), phiếu nhập cây thu hồi, dưỡng 14 ngày (Điều 9.2) do kế toán và kho theo dõi ngoài phần mềm.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

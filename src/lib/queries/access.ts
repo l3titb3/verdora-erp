@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { prisma } from '../db'
 import type { SessionUser } from '../auth'
-import { contractScope, customerScope, opportunityScope, quoteScope } from '../permissions'
+import { contractScope, customerScope, opportunityScope, quoteScope, retailScope } from '../permissions'
 
 /** Lấy bản ghi trong phạm vi người dùng được xem; ngoài phạm vi trả về 404 */
 export async function visibleCustomer(user: SessionUser, id: string) {
@@ -50,4 +50,10 @@ export async function customerDebt(customerId: string) {
 export async function distinctAreas() {
   const rows = await prisma.customer.findMany({ where: { area: { not: null } }, distinct: ['area'], select: { area: true } })
   return rows.map((r) => r.area).filter((a): a is string => !!a)
+}
+
+export async function visibleRetailOrder(user: SessionUser, id: string) {
+  const o = await prisma.retailOrder.findFirst({ where: { AND: [{ id }, retailScope(user)] } })
+  if (!o) notFound()
+  return o
 }

@@ -90,6 +90,15 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - "Tải Excel" tải tệp .xlsx, mỗi phần một trang tính, số tiền giữ dạng số để cộng, lọc tiếp trong Excel.
 - Nhân viên kinh doanh chỉ thấy số liệu mình phụ trách; Giám đốc, Chủ tịch HĐTV, Kế toán thấy toàn công ty.
 
+## Bán lẻ, bảo hành cây (QC-KD-02)
+
+- Menu "Bán lẻ, bảo hành cây" > "+ Bán lẻ": lập khi giao hàng cho khách cá nhân, hộ gia đình (tại vườn hoặc online). Chọn cây từ danh mục hoặc nhập tay; chọn nhóm bảo hành theo Điều 6.1 (phần mềm gợi ý theo nhóm hàng, người bán xác nhận theo cây thực tế).
+- Đánh dấu "Đã thông báo cho khách chính sách không đổi trả" trước khi lưu. Đơn của tổ chức từ 50 triệu (chưa VAT) không lập được, phải ký hợp đồng 03.1.
+- Sau khi lưu, phần mềm cấp số Phiếu bảo hành `.../năm/PBH/VDR`; bấm "In Phiếu bảo hành" để in Phụ lục 01 (mặt sau Phụ lục 02) giao kèm hàng. Ghi số hóa đơn điện tử ngay hoặc sau (danh sách lọc "Chưa ghi hóa đơn").
+- Khách phản ánh: mở đơn, "+ Tiếp nhận phản ánh, yêu cầu bảo hành", chọn "Lỗi giao hàng" hoặc "Bảo hành cây", ghi thời điểm khách báo. Phần mềm tự đánh dấu "Ngoài Chính sách" khi báo quá 48 giờ (lỗi giao) hoặc ngoài thời hạn, nhóm không bảo hành.
+- "Ghi kết luận xử lý": giao bù, thay cây, hoàn tiền hoặc không thuộc bảo hành, kèm nguyên nhân, số cây, giá trị. Hoàn tiền và xử lý ngoài Chính sách chờ Giám đốc duyệt.
+- Báo cáo tháng có trang "Bán lẻ, bảo hành cây" (Điều 9.3).
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).

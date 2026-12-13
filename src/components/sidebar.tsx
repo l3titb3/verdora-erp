@@ -62,6 +62,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       items: [
         { href: '/bao-gia', label: 'Báo giá', icon: FileText, count: counts.quotes },
         { href: '/hop-dong', label: 'Hợp đồng', icon: FileSignature, count: counts.contracts },
+        { href: '/ban-le', label: 'Bán lẻ, bảo hành cây', icon: Leaf },
         { href: '/cong-trinh', label: 'Tiến độ công trình', icon: HardHat },
         { href: '/cong-no', label: 'Công nợ phải thu', icon: Wallet, count: counts.overdue },
         { href: '/moi-gioi', label: 'Môi giới, phát triển KH', icon: Handshake, count: counts.brokerage, hidden: !showBrokerage },

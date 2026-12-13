@@ -70,6 +70,10 @@ model User {
   budgetsSettled     ProjectBudget[]  @relation("BudgetSettler")
   costsCreated       ProjectCost[]    @relation("CostCreator")
   costsApproved      ProjectCost[]    @relation("CostApprover")
+  retailSold         RetailOrder[]    @relation("RetailSeller")
+  retailCreated      RetailOrder[]    @relation("RetailCreator")
+  retailClaims       RetailClaim[]    @relation("RetailClaimCreator")
+  retailClaimsDecided RetailClaim[]   @relation("RetailClaimDecider")
 }
 
 model Session {
@@ -124,6 +128,12 @@ model CompanySetting {
   overheadRate      Float    @default(14)
   /// Tồn quỹ tiền mặt cuối ngày tối đa (Quy chế tài chính Điều 12; QĐ 10/2026/QĐ-VDR)
   cashFundLimit     Float    @default(5000000)
+  /// QC-KD-02 Điều 1.2: đơn của tổ chức từ mức này (chưa VAT) ký hợp đồng 03.1, không bán lẻ
+  retailOrderMax    Float    @default(50000000)
+  /// QC-KD-02 Điều 6.1: bảo hành cây bóng mát, cây cảnh lớn (ngày)
+  retailWarrantyLargeDays Int @default(90)
+  /// QC-KD-02 Điều 6.1: bảo hành cây bụi, cây trang trí, cây để bàn, cây nội thất, thảm cỏ (ngày)
+  retailWarrantySmallDays Int @default(30)
   /// QC-KD-01 Điều 5.3: mức chi môi giới được giảm nhưng không thấp hơn tỷ lệ này (%)
   brokerMinRate     Float    @default(2)
   /// QC-KD-01 Điều 5.1: thời hạn bảo lưu đăng ký khách hàng (ngày)
@@ -833,4 +843,129 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   @@index([entity, entityId])
+}
+
+enum RetailChannel {
+  TAI_VUON
+  WEBSITE
+  ZALO
+  FACEBOOK
+  TIKTOK
+  SAN_TMDT
+}
+
+/// Đơn bán lẻ cho khách cá nhân, hộ gia đình (QC-KD-02); số đơn là số Phiếu bảo hành ...../20...../PBH/VDR (Phụ lục 01)
+model RetailOrder {
+  id              String        @id @default(cuid())
+  number          String        @unique
+  year            Int
+  seq             Int
+  /// Ngày giao hàng (bảo hành tính từ ngày này)
+  deliveryDate    DateTime
+  channel         RetailChannel
+  customerName    String
+  phone           String
+  address         String?
+  /// Khách là tổ chức mua cây Tết, khai trương, quà tặng (Điều 1.2)
+  organization    Boolean       @default(false)
+  /// Đồng ý nhận thông tin khuyến mại (Phụ lục 01; Luật BVDLCN)
+  marketingConsent Boolean      @default(false)
+  paymentMethod   PaymentMethod
+  invoiceNo       String?
+  vatRate         Float
+  subtotal        Float
+  vatAmount       Float
+  total           Float
+  careLight       String?
+  careWater       String?
+  careFertilizer  String?
+  careNote        String?
+  sellerId        String
+  seller          User          @relation("RetailSeller", fields: [sellerId], references: [id])
+  createdById     String
+  createdBy       User          @relation("RetailCreator", fields: [createdById], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  lines  RetailLine[]
+  claims RetailClaim[]
+
+  @@unique([year, seq])
+  @@index([deliveryDate])
+}
+
+/// Nhóm bảo hành theo bảng Điều 6.1 QC-KD-02
+enum RetailWarrantyGroup {
+  CAY_LON
+  CAY_NHO
+  HOA_THEO_MUA
+  CHAU_VAT_TU
+}
+
+model RetailLine {
+  id            String              @id @default(cuid())
+  orderId       String
+  order         RetailOrder         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String?
+  name          String
+  spec          String?
+  unit          String
+  quantity      Float
+  unitPrice     Float
+  amount        Float
+  warrantyGroup RetailWarrantyGroup
+  warrantyDays  Int
+  sortOrder     Int                 @default(0)
+}
+
+enum RetailClaimKind {
+  /// Lỗi của Công ty khi giao (Điều 5.2)
+  LOI_GIAO
+  /// Bảo hành cây (Điều 6)
+  BAO_HANH
+}
+
+enum RetailClaimStatus {
+  CHO_KIEM_TRA
+  CHO_DUYET
+  DA_XU_LY
+  TU_CHOI
+}
+
+enum RetailClaimResult {
+  GIAO_BU
+  THAY_CAY
+  HOAN_TIEN
+  KHONG_BAO_HANH
+}
+
+/// Phiếu yêu cầu bảo hành BM-KD-11 / phản ánh lỗi giao hàng (QC-KD-02 Điều 5.2, 6, 7, 8)
+model RetailClaim {
+  id            String            @id @default(cuid())
+  orderId       String
+  order         RetailOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  lineId        String?
+  kind          RetailClaimKind
+  /// Thời điểm khách báo
+  reportedAt    DateTime
+  description   String
+  evidence      String?
+  status        RetailClaimStatus @default(CHO_KIEM_TRA)
+  result        RetailClaimResult?
+  /// Nguyên nhân (kết luận kiểm tra, BM-KD-07)
+  cause         String?
+  /// Số cây thay thế, giao bù
+  replacedQty   Float             @default(0)
+  /// Giá trị cây thay thế, giao bù hoặc số tiền hoàn (đồng)
+  value         Float             @default(0)
+  /// Ngoài chính sách (ngoài thời hạn, hỗ trợ một phần): Giám đốc duyệt (Điều 8.2)
+  outsidePolicy Boolean           @default(false)
+  resolvedAt    DateTime?
+  decidedById   String?
+  decidedBy     User?             @relation("RetailClaimDecider", fields: [decidedById], references: [id])
+  createdById   String
+  createdBy     User              @relation("RetailClaimCreator", fields: [createdById], references: [id])
+  createdAt     DateTime          @default(now())
+
+  @@index([orderId])
 }

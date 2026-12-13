@@ -2,8 +2,8 @@ import type { ActivityType } from '@prisma/client'
 import { prisma } from '../db'
 import type { SessionUser } from '../auth'
 import { getCompany } from '../settings'
-import { contractScope, opportunityScope, quoteScope, receivableScope, seesAll } from '../permissions'
-import { ACTIVITY_LABEL, CONTRACT_STATUS_LABEL, PAYMENT_METHOD_LABEL, PLAN_LINES, QUOTE_STATUS_LABEL, STAGE_LABEL } from '../labels'
+import { contractScope, opportunityScope, quoteScope, receivableScope, retailScope, seesAll } from '../permissions'
+import { ACTIVITY_LABEL, CONTRACT_STATUS_LABEL, PAYMENT_METHOD_LABEL, PLAN_LINES, QUOTE_STATUS_LABEL, RETAIL_CHANNEL_LABEL, STAGE_LABEL } from '../labels'
 import { addDays, dateOnlyToInstant, formatDate, formatDateTime, instantToDateOnly, todayVN } from '../rules/dates'
 import { agingBucket } from '../rules/aging'
 import { currentStep, isStepOverdue, MIN_SURVIVAL_RATE, PROJECT_STEPS } from '../rules/project'
@@ -454,6 +454,72 @@ export async function buildReport(user: SessionUser, period: ReportPeriod): Prom
           rows: segRows,
           total: ['', 'Cộng', col(2), col(3), col(4), col(5), col(6), col(7)],
           note: 'LNĐG theo Bảng quyết toán đã chốt trong tháng (05.1 Điều 3, 5; mô hình 05.3). Phần mềm chưa có sổ chi phí chung, kết quả kinh doanh toàn công ty lấy từ sổ kế toán.',
+        },
+      ],
+    })
+  }
+
+  // ---- Báo cáo tháng: bán lẻ, bảo hành cây (QC-KD-02 Điều 9.3)
+  if (period.kind === 'thang') {
+    const rScope = retailScope(user)
+    const [retail, claims] = await Promise.all([
+      prisma.retailOrder.findMany({ where: { AND: [rScope, { deliveryDate: { gte: period.start, lte: period.end } }] }, select: { channel: true, subtotal: true, total: true } }),
+      prisma.retailClaim.findMany({
+        where: { status: 'DA_XU_LY', resolvedAt: { gte: from, lt: toExcl }, order: rScope },
+        select: { orderId: true, kind: true, result: true, replacedQty: true, value: true, cause: true },
+      }),
+    ])
+    const byChannel = new Map<string, { count: number; subtotal: number; total: number }>()
+    for (const o of retail) {
+      const v = byChannel.get(o.channel) ?? { count: 0, subtotal: 0, total: 0 }
+      v.count++
+      v.subtotal += o.subtotal
+      v.total += o.total
+      byChannel.set(o.channel, v)
+    }
+    const redelivered = claims.filter((c) => c.kind === 'LOI_GIAO' && c.result === 'GIAO_BU')
+    const replaced = claims.filter((c) => c.result === 'THAY_CAY')
+    const refunded = claims.filter((c) => c.result === 'HOAN_TIEN')
+    const causes = new Map<string, number>()
+    for (const c of claims) if (c.cause) causes.set(c.cause, (causes.get(c.cause) ?? 0) + 1)
+    sheets.push({
+      name: 'Ban le',
+      title: 'Bán lẻ, bảo hành cây (QC-KD-02)',
+      blocks: [
+        {
+          title: 'Đơn bán lẻ theo kênh (theo ngày giao hàng)',
+          columns: [
+            { header: 'Kênh', style: 'text', width: 28 },
+            { header: 'Số đơn', style: 'int', width: 10 },
+            { header: 'Tiền hàng chưa VAT', style: 'money', width: 18 },
+            { header: 'Tổng thanh toán gồm VAT', style: 'money', width: 18 },
+          ],
+          rows: [...byChannel.entries()].map(([k, v]) => [RETAIL_CHANNEL_LABEL[k] ?? k, v.count, v.subtotal, v.total]),
+          total: ['Cộng', retail.length, sum(retail, (o) => o.subtotal), sum(retail, (o) => o.total)],
+          empty: 'Không có đơn bán lẻ trong kỳ.',
+        },
+        {
+          title: 'Giao bù, thay cây bảo hành, hoàn tiền đã xử lý trong kỳ',
+          columns: [
+            { header: 'Nội dung', style: 'text', width: 40 },
+            { header: 'Số đơn', style: 'int', width: 10 },
+            { header: 'Số cây', style: 'int', width: 10 },
+            { header: 'Giá trị (đồng)', style: 'money', width: 18 },
+          ],
+          rows: [
+            ['Giao bù do lỗi của Công ty (Điều 5.2)', new Set(redelivered.map((c) => c.orderId)).size, sum(redelivered, (c) => c.replacedQty), sum(redelivered, (c) => c.value)],
+            ['Thay cây bảo hành (Điều 6.2)', new Set(replaced.map((c) => c.orderId)).size, sum(replaced, (c) => c.replacedQty), sum(replaced, (c) => c.value)],
+            ['Hoàn tiền (Giám đốc duyệt)', new Set(refunded.map((c) => c.orderId)).size, 0, sum(refunded, (c) => c.value)],
+          ],
+        },
+        {
+          title: 'Nguyên nhân chính',
+          columns: [
+            { header: 'Nguyên nhân', style: 'text', width: 52 },
+            { header: 'Số lần', style: 'int', width: 10 },
+          ],
+          rows: [...causes.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]),
+          empty: 'Không có trường hợp xử lý trong kỳ.',
         },
       ],
     })
