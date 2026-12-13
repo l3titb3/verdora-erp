@@ -27,7 +27,7 @@ import {
   Users,
   Wallet,
   X,
-  type LucideIcon, HardHat } from 'lucide-react'
+  type LucideIcon, HardHat, FileSpreadsheet } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { logout } from '@/lib/session-actions'
 
@@ -47,6 +47,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       items: [
         { href: '/', label: 'Tổng quan', icon: LayoutGrid },
         { href: '/viec-can-lam', label: 'Việc cần làm', icon: ClipboardList, count: counts.tasks },
+        { href: '/bao-cao', label: 'Báo cáo tuần, tháng', icon: FileSpreadsheet },
       ],
     },
     {
