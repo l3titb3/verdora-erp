@@ -58,6 +58,12 @@ export const can = {
   managePayouts: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
   /** Phiếu giao vai trò khi cấp mã công trình (Quy chế 05.1 Điều 4.2) */
   assignRoles: (u: U) => is(u, 'GIAM_DOC'),
+  /**
+   * Cập nhật tiến độ, kiểm tra bảo hành công trình (QT-KT-01): Giám đốc, PGĐ Kỹ thuật - Thi công,
+   * người phụ trách hợp đồng và người được giao vai trò trên Phiếu giao vai trò
+   */
+  updateProject: (u: U, c: { ownerId: string | null; salesRoleId: string | null; techRoleId: string | null; opsRoleId: string | null }) =>
+    is(u, 'GIAM_DOC', 'PGD_KY_THUAT') || [c.ownerId, c.salesRoleId, c.techRoleId, c.opsRoleId].includes(u.id),
   /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
   viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
 }

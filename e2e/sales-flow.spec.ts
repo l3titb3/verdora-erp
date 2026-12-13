@@ -111,7 +111,32 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   await gd.goto('/')
   await expect(gd.getByText('Tiền đã thu tháng này').locator('..')).toContainText('25,92 triệu')
 
-  // 11. Bản in theo bộ biểu mẫu BM-KD v5, dữ liệu lấy từ phiếu khảo sát, báo giá, hợp đồng
+  // 11. Tiến độ công trình QT-KT-01: bước 1, báo cáo tiến độ, nghiệm thu, kiểm tra bảo hành
+  await gd.goto(contractUrl)
+  await expect(gd.getByText('Đang ở bước 1/10')).toBeVisible()
+  await gd.getByText('Cập nhật bước 1', { exact: true }).click()
+  await gd.getByLabel('Ngày hoàn thành').first().fill(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10))
+  await gd.getByLabel('Số, tên hồ sơ').first().fill('QĐ giao Chỉ huy công trình số 01')
+  await gd.getByRole('button', { name: 'Lưu', exact: true }).first().click()
+  await expect(gd.getByText('Đã ghi nhận hoàn thành bước 1')).toBeVisible()
+  await expect(gd.getByText('Đang ở bước 2/10')).toBeVisible()
+  await gd.getByText('+ Báo cáo tiến độ').click()
+  await gd.getByLabel('Phần trăm hoàn thành lũy kế (%)').fill('100')
+  await gd.getByLabel('Nội dung công việc').fill('Hoàn thiện trồng cây, vệ sinh mặt bằng')
+  await gd.getByRole('button', { name: 'Lưu báo cáo' }).click()
+  await expect(gd.getByText('Đã lưu báo cáo tiến độ')).toBeVisible()
+  await gd.getByRole('button', { name: 'Ghi nhận nghiệm thu / giao xong' }).click()
+  await expect(gd.getByText(/Kiểm tra 15 ngày\/lần/)).toBeVisible()
+  await gd.getByText('+ Ghi kết quả kiểm tra bảo hành').click()
+  await gd.getByLabel('Số lượng cây kiểm tra').fill('100')
+  await gd.getByLabel('Số cây bất thường').fill('6')
+  await gd.getByRole('button', { name: 'Lưu kết quả kiểm tra' }).click()
+  await expect(gd.getByText('Tỷ lệ cây sống 94% dưới mức 95%').first()).toBeVisible()
+  await gd.goto('/cong-trinh')
+  await expect(gd.getByText('Tỷ lệ sống dưới 95%')).toBeVisible()
+  await expect(gd.getByRole('link', { name: /CT-\d{4}-001/ })).toBeVisible()
+
+  // 12. Bản in theo bộ biểu mẫu BM-KD v5, dữ liệu lấy từ phiếu khảo sát, báo giá, hợp đồng
   const contractId = contractUrl.split('/').pop()
   const printed = async (path: string) => {
     await gd.goto(path)
