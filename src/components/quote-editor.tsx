@@ -37,13 +37,14 @@ type Props = {
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>
   initial: EditorInitial
   customers: Array<{ id: string; label: string }>
-  opportunities: Array<{ id: string; label: string; customerId: string; segmentId: string; broker: string | null }>
+  opportunities: Array<{ id: string; label: string; customerId: string; segmentId: string; stateFunded: boolean; broker: string | null }>
   segments: EditorSegment[]
   brokerSettings: BrokerSettings
   products: EditorProduct[]
   vatRates: number[]
   validDays: number
   gdThreshold: number
+  hasPgdKinhDoanh: boolean
   submitLabel: string
 }
 
@@ -62,15 +63,16 @@ export function QuoteEditor(props: Props) {
 
   const segment = props.segments.find((s) => s.id === segmentId)
   const opps = props.opportunities.filter((o) => o.customerId === customerId)
-  const brokerName = props.opportunities.find((o) => o.id === opportunityId)?.broker ?? null
+  const selectedOpp = props.opportunities.find((o) => o.id === opportunityId)
+  const brokerName = selectedOpp?.broker ?? null
   const priced = lines.map((l) => ({ quantity: n(l.quantity), unitPrice: n(l.unitPrice), unitCost: n(l.unitCost) }))
   const totals = computeTotals(priced, vatRate)
   const broker = segment ? brokerQuote({ subtotal: totals.subtotal, costTotal: totals.costTotal, isRenewal, hasBroker: !!brokerName }, segment, props.brokerSettings) : null
   const approval =
     segment && broker
       ? quoteApprovalLevel(
-          { total: totals.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor },
-          { quoteGdThreshold: props.gdThreshold },
+          { total: totals.total, marginAfterBroker: broker.marginAfterBroker, floorMargin: segment.floorMargin, contributionMargin: broker.contributionMargin, contributionFloor: broker.contributionFloor, stateFunded: selectedOpp?.stateFunded ?? false },
+          { quoteGdThreshold: props.gdThreshold, hasPgdKinhDoanh: props.hasPgdKinhDoanh },
         )
       : null
   const belowFloor = segment?.floorMargin != null && broker !== null && totals.subtotal > 0 && broker.marginAfterBroker < segment.floorMargin
@@ -223,7 +225,7 @@ export function QuoteEditor(props: Props) {
         {approval && totals.subtotal > 0 && (
           <div className={cn('mx-5 mb-5 rounded-xl px-4 py-3 text-sm', approval.level === 'GIAM_DOC' ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900')}>
             {approval.level === 'GIAM_DOC' ? (
-              <>Báo giá sẽ trình <b>Giám đốc</b> duyệt: {approval.reasons.join('; ')}.</>
+              <>Báo giá trình <b>Giám đốc</b> duyệt{approval.reasons.length ? `: ${approval.reasons.join('; ')}` : ' (chưa bổ nhiệm PGĐ Kinh doanh, QT-KD-01 bước 5)'}.</>
             ) : (
               <>Báo giá trong bảng giá chuẩn, biên đạt mức sàn: <b>PGĐ Kinh doanh</b> duyệt.</>
             )}

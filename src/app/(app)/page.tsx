@@ -156,6 +156,8 @@ export default async function DashboardPage() {
         <Card title="Hợp đồng đã ký trong năm" badge={<DataBadge demo={demo} />}>
           <h3 className="mb-3 text-sm font-bold">Theo mảng kinh doanh</h3>
           <BarList items={d.bySegment.map((s) => ({ label: s.label, value: s.value, display: formatVndShort(s.value) }))} emptyText="Chưa có hợp đồng trong năm" />
+          <h3 className="mb-3 mt-6 text-sm font-bold">Theo nhóm kế hoạch 2027 (L1-L6)</h3>
+          <BarList items={d.byPlanLine.map((s) => ({ label: s.label, value: s.value, display: formatVndShort(s.value), gap: s.label.startsWith('Chưa') }))} emptyText="Chưa có hợp đồng trong năm" />
           <h3 className="mb-3 mt-6 text-sm font-bold">Theo người phụ trách</h3>
           <BarList items={d.byOwner.map((s) => ({ label: s.label, value: s.value, display: formatVndShort(s.value), gap: s.label.startsWith('Chưa') }))} emptyText="Chưa có hợp đồng trong năm" />
           <p className="mt-3 text-xs text-muted">Giá trị chưa VAT.</p>

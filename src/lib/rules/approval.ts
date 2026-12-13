@@ -5,23 +5,32 @@ export type ApprovalSettings = {
   pgdSignLimit: number
   gdSignLimit: number
   pgdCreditLimit: number
+  /** Tổng tài sản theo BCTC gần nhất và tỷ lệ phải có HĐTV thông qua (Điều lệ Điều 12.2.d) */
+  totalAssets: number
+  hdtvContractPct: number
+  /** Đã bổ nhiệm PGĐ Kinh doanh (có tài khoản đang hoạt động). Chưa bổ nhiệm: Giám đốc duyệt, ký (NQ 01/2026/NQ-HĐTV Điều 3a) */
+  hasPgdKinhDoanh: boolean
 }
 
 export type Approver = { id: string; role: Role; isChairman: boolean }
 
 /**
- * QT-KD-01 bước 4, 5 (bộ hồ sơ Final) và Điều 9 Quy chế tổ chức:
- * - PGĐ Kinh doanh duyệt báo giá theo bảng giá chuẩn khi đạt mức sàn.
- * - Giám đốc duyệt khi dưới mức sàn hoặc giá trị từ 100 triệu đồng.
- * Mức sàn kiểm tra sau khi trừ chi phí môi giới (QC-KD-01 Điều 5.3):
- *   biên LN gộp sàn (QT-KD-01 mục 3) và biên LNĐG sàn (Quy chế 05.1 Điều 5) nếu mảng có quy định.
- * Giá trị so ngưỡng là tổng gồm VAT (cách tính thận trọng).
+ * QT-KD-01 bước 4, 5 (03.6, Quyết định 06/2026/QĐ-VDR):
+ * - Giám đốc duyệt báo giá.
+ * - Khi bổ nhiệm PGĐ Kinh doanh: PGĐ duyệt báo giá đạt mức sàn, dưới 50 triệu đồng (gồm VAT).
+ * Mức sàn (QT-KD-01 mục 3.2; Quy chế 05.1 Điều 5): biên LNĐG sau chi phí môi giới và chi phí chung không thấp hơn
+ * biên LNĐG sàn của mảng; bán lẻ cây, chậu: biên LN gộp không thấp hơn 30%.
+ * Gói thầu vốn nhà nước, đặt hàng dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng từng gói.
  */
 export function quoteApprovalLevel(
-  input: { total: number; marginAfterBroker: number; floorMargin: number | null; contributionMargin: number | null; contributionFloor: number | null },
-  settings: Pick<ApprovalSettings, 'quoteGdThreshold'>,
+  input: { total: number; marginAfterBroker: number; floorMargin: number | null; contributionMargin: number | null; contributionFloor: number | null; stateFunded?: boolean },
+  settings: Pick<ApprovalSettings, 'quoteGdThreshold' | 'hasPgdKinhDoanh'>,
 ): { level: Extract<Role, 'PGD_KINH_DOANH' | 'GIAM_DOC'>; reasons: string[] } {
   const reasons: string[] = []
+  if (input.stateFunded) {
+    reasons.push('Gói thầu vốn nhà nước, dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng (QT-KD-01 mục 3.2)')
+    return { level: 'GIAM_DOC', reasons }
+  }
   if (input.floorMargin === null && input.contributionFloor === null) {
     reasons.push('Mảng kinh doanh chưa có biên lợi nhuận sàn')
   }
@@ -34,6 +43,7 @@ export function quoteApprovalLevel(
   if (input.total >= settings.quoteGdThreshold) {
     reasons.push(`Giá trị từ ${(settings.quoteGdThreshold / 1e6).toLocaleString('vi-VN')} triệu đồng`)
   }
+  if (!settings.hasPgdKinhDoanh) return { level: 'GIAM_DOC', reasons }
   return { level: reasons.length > 0 ? 'GIAM_DOC' : 'PGD_KINH_DOANH', reasons }
 }
 
@@ -43,27 +53,42 @@ export function canApproveQuote(user: Approver, level: Role | null): boolean {
 }
 
 /**
- * Loại hợp đồng PGĐ Kinh doanh được ký theo GUQ 02/2026 bản Final:
- * mua bán cây, chậu, vật tư; cho thuê cây; dịch vụ chăm sóc, duy trì. Không gồm thi công, vệ sinh môi trường.
+ * Loại hợp đồng PGĐ Kinh doanh (khi được bổ nhiệm) được ký theo giấy ủy quyền của Giám đốc (QT-KD-01 bước 7):
+ * mua bán, cho thuê cây, chăm sóc.
  */
 const PGD_SIGNABLE: ContractType[] = ['MUA_BAN', 'CHO_THUE', 'CHAM_SOC']
 
+/** Ngưỡng hợp đồng phải được HĐTV thông qua: tỷ lệ % của tổng tài sản theo BCTC gần nhất (Điều lệ Điều 12.2.d) */
+export function hdtvContractThreshold(settings: Pick<ApprovalSettings, 'totalAssets' | 'hdtvContractPct'>): number {
+  return Math.round((settings.totalAssets * settings.hdtvContractPct) / 100)
+}
+
 /**
- * QT-KD-01 bước 7 (bộ hồ sơ Final), Giấy ủy quyền 01, 02/2026 - giá trị đã gồm thuế:
- * - Mua bán, cho thuê cây, chăm sóc dưới 200 triệu: PGĐ Kinh doanh phê duyệt, ký (GUQ 02/2026).
- * - Hợp đồng còn lại dưới 500 triệu (thi công, vệ sinh môi trường, từ 200 triệu): Giám đốc phê duyệt, ký (GUQ 01/2026).
- * - Từ 500 triệu: Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt, ký.
+ * Cấp phê duyệt hợp đồng - giá trị đã gồm thuế:
+ * - Giao dịch với thành viên, Giám đốc, người có liên quan của họ: HĐTV chấp thuận (Quy chế tài chính Điều 8; Luật Doanh nghiệp).
+ * - Từ 50% tổng tài sản theo BCTC gần nhất: HĐTV thông qua (Điều lệ Điều 12.2.d).
+ * - Từ 250 triệu: Giám đốc đề xuất, Chủ tịch HĐTV phê duyệt, Giám đốc ký (QT-KD-01 bước 7).
+ * - PGĐ Kinh doanh (khi được bổ nhiệm): mua bán, cho thuê cây, chăm sóc dưới 100 triệu.
+ * - Còn lại: Giám đốc phê duyệt, ký.
  */
-export function contractSignerLevel(type: ContractType, total: number, settings: Pick<ApprovalSettings, 'pgdSignLimit' | 'gdSignLimit'>): SignerLevel {
+export function contractSignerLevel(
+  type: ContractType,
+  total: number,
+  settings: Pick<ApprovalSettings, 'pgdSignLimit' | 'gdSignLimit' | 'totalAssets' | 'hdtvContractPct' | 'hasPgdKinhDoanh'>,
+  opts: { relatedParty?: boolean } = {},
+): SignerLevel {
+  if (opts.relatedParty) return 'HDTV'
+  if (total >= hdtvContractThreshold(settings)) return 'HDTV'
   if (total >= settings.gdSignLimit) return 'CHU_TICH'
-  if (total < settings.pgdSignLimit && PGD_SIGNABLE.includes(type)) return 'PGD_KINH_DOANH'
+  if (settings.hasPgdKinhDoanh && total < settings.pgdSignLimit && PGD_SIGNABLE.includes(type)) return 'PGD_KINH_DOANH'
   return 'GIAM_DOC'
 }
 
 export const SIGNER_BASIS: Record<SignerLevel, string> = {
-  PGD_KINH_DOANH: 'PGĐ Kinh doanh phê duyệt, ký theo Giấy ủy quyền 02/2026/GUQ-LMT',
-  GIAM_DOC: 'Giám đốc phê duyệt, ký theo Giấy ủy quyền 01/2026/GUQ-LMT',
-  CHU_TICH: 'Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt, ký (người đại diện theo pháp luật)',
+  PGD_KINH_DOANH: 'PGĐ Kinh doanh phê duyệt, ký theo giấy ủy quyền của Giám đốc (QT-KD-01 bước 7)',
+  GIAM_DOC: 'Giám đốc (người đại diện theo pháp luật) phê duyệt, ký (QT-KD-01 bước 7)',
+  CHU_TICH: 'Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt; Giám đốc ký (QT-KD-01 bước 7)',
+  HDTV: 'Giám đốc đề xuất; HĐTV thông qua bằng nghị quyết (Điều lệ Điều 12.2.d; Quy chế tài chính Điều 8); Giám đốc ký',
 }
 
 export type ContractApprovalStep = 'PROPOSE' | 'APPROVE'
@@ -79,6 +104,7 @@ export function contractApprovalStep(
     case 'GIAM_DOC':
       return user.role === 'GIAM_DOC' ? 'APPROVE' : null
     case 'CHU_TICH':
+    case 'HDTV':
       if (!contract.proposedAt) return user.role === 'GIAM_DOC' ? 'PROPOSE' : null
       return user.isChairman ? 'APPROVE' : null
   }
@@ -86,7 +112,7 @@ export function contractApprovalStep(
 
 /**
  * Điều 6 Quy chế tài chính - chính sách công nợ:
- * Khách lẻ không cho nợ. Khách tổ chức: PGĐ Kinh doanh duyệt đến 30 triệu đồng, vượt mức: Giám đốc.
+ * Khách lẻ không cho nợ. Khách tổ chức: Giám đốc duyệt; PGĐ Kinh doanh (khi được bổ nhiệm) duyệt đến 30 triệu đồng/khách.
  */
 export function creditLimitError(
   user: Approver,

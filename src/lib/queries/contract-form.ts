@@ -13,10 +13,13 @@ export const SEGMENT_CONTRACT_TYPE: Record<string, ContractType> = {
   THI_CONG: 'THI_CONG',
   HA_TANG: 'THI_CONG',
   VSMT: 'VSMT',
+  VAT_TU_NN: 'MUA_BAN',
+  BIEN_HIEU: 'MUA_BAN',
+  THIET_KE: 'THIET_KE',
 }
 
 /** Thời hạn thanh toán chuẩn theo Điều 6 Quy chế tài chính */
-export const DEFAULT_TERM_DAYS: Record<ContractType, number> = { MUA_BAN: 15, CHO_THUE: 10, CHAM_SOC: 10, VSMT: 10, THI_CONG: 15 }
+export const DEFAULT_TERM_DAYS: Record<ContractType, number> = { MUA_BAN: 15, CHO_THUE: 10, CHAM_SOC: 10, VSMT: 10, THI_CONG: 15, THIET_KE: 15 }
 
 export async function contractFormOptions(user: SessionUser) {
   const [customers, segments, owners] = await Promise.all([

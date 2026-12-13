@@ -68,7 +68,7 @@ export default async function DebtReconciliationPage({ params, searchParams }: {
       <p>Trong 07 ngày kể từ ngày nhận biên bản, nếu Bên B không có ý kiến bằng văn bản thì số liệu trên được coi là đã được xác nhận.</p>
       <Signatures left={{ title: 'ĐẠI DIỆN BÊN B', note: '(Kế toán - Đại diện, ký, đóng dấu)' }} right={{ title: 'ĐẠI DIỆN BÊN A', note: '(Kế toán - Giám đốc, ký, đóng dấu)' }} />
       <p className="no-print mt-6 text-xs text-zinc-500">Đổi kỳ đối chiếu: thêm ?tu=YYYY-MM-DD&amp;den=YYYY-MM-DD vào địa chỉ trang.</p>
-      <DocFooter company={company} />
+      <DocFooter code="BM-KD-09" title="Biên bản đối chiếu công nợ" />
     </>
   )
 }

@@ -5,6 +5,7 @@ import { Card, DescList, Notice, PageHeader, RuleBadge } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { Checkbox, Field, FormGrid, Input } from '@/components/form'
 import { formatVnd } from '@/lib/rules/money'
+import { hdtvContractThreshold } from '@/lib/rules/approval'
 import { saveCompany } from '../actions'
 
 export const metadata = { title: 'Thông tin công ty' }
@@ -18,8 +19,9 @@ export default async function CompanyPage() {
       items={[
         ['Thuế suất GTGT mặc định', `${c.defaultVatRate}%`],
         ['Báo giá trình Giám đốc từ', `${formatVnd(c.quoteGdThreshold)} đ (gồm VAT)`],
-        ['PGĐ Kinh doanh ký hợp đồng dưới', `${formatVnd(c.pgdSignLimit)} đ (GUQ 02/2026)`],
-        ['Giám đốc ký hợp đồng dưới', `${formatVnd(c.gdSignLimit)} đ (GUQ 01/2026)`],
+        ['PGĐ Kinh doanh (khi bổ nhiệm) ký hợp đồng dưới', `${formatVnd(c.pgdSignLimit)} đ (QT-KD-01 bước 7)`],
+        ['Giám đốc ký hợp đồng dưới', `${formatVnd(c.gdSignLimit)} đ; từ mức này CT HĐTV phê duyệt (QT-KD-01 bước 7)`],
+        ['Hợp đồng cần HĐTV thông qua từ', `${formatVnd(hdtvContractThreshold(c))} đ = ${c.hdtvContractPct}% tổng tài sản ${formatVnd(c.totalAssets)} đ (Điều lệ Điều 12.2.d)`],
         ['PGĐ Kinh doanh duyệt hạn mức nợ đến', `${formatVnd(c.pgdCreditLimit)} đ/khách hàng`],
         ['Ngưỡng nợ quá hạn trên 30 ngày', `${c.overdueRatioLimit}% tổng nợ phải thu`],
         ['Hiệu lực báo giá', `${c.quoteValidDays} ngày`],
@@ -38,7 +40,7 @@ export default async function CompanyPage() {
         <PageHeader title="Thông tin công ty" />
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <Card title={c.name}>
-            <DescList items={[['Dòng giới thiệu', c.slogan], ['Mã số thuế', c.taxCode], ['Địa chỉ', c.address], ['Điện thoại', c.phone], ['Email', c.email], ['Người đại diện theo pháp luật', `${c.legalRep} - ${c.legalRepTitle}`], ['Giám đốc', c.director], ['Tài khoản', c.bankAccount ? `${c.bankAccount} - ${c.bankName}` : null]]} />
+            <DescList items={[['Dòng giới thiệu', c.slogan], ['Mã số thuế', c.taxCode], ['Địa chỉ', c.address], ['Điện thoại', c.phone], ['Email', c.email], ['Tên nước ngoài', c.englishName], ['Người đại diện theo pháp luật', `${c.legalRep} - ${c.legalRepTitle}`], ['Giám đốc', c.director], ['Chủ tịch HĐTV', c.chairman], ['Tài khoản', c.bankAccount ? `${c.bankAccount} - ${c.bankName}` : null]]} />
           </Card>
           <Card title="Tham số quy chế" badge={<RuleBadge />}>{params}</Card>
         </div>
@@ -53,12 +55,14 @@ export default async function CompanyPage() {
         <Card title="Thông tin doanh nghiệp">
           <FormGrid>
             <Field label="Tên doanh nghiệp" className="sm:col-span-2"><Input name="name" defaultValue={c.name} required /></Field>
+            <Field label="Tên nước ngoài (theo GCN ĐKDN)" className="sm:col-span-2"><Input name="englishName" defaultValue={c.englishName ?? ''} /></Field>
             <Field label="Dòng giới thiệu trên tiêu đề chứng từ" className="sm:col-span-2"><Input name="slogan" defaultValue={c.slogan ?? ''} /></Field>
             <Field label="Mã số thuế"><Input name="taxCode" defaultValue={c.taxCode} required /></Field>
             <Field label="Điện thoại"><Input name="phone" defaultValue={c.phone} required /></Field>
             <Field label="Địa chỉ trụ sở" className="sm:col-span-2"><Input name="address" defaultValue={c.address} required /></Field>
             <Field label="Email"><Input name="email" defaultValue={c.email} required /></Field>
             <Field label="Giám đốc"><Input name="director" defaultValue={c.director} required /></Field>
+            <Field label="Chủ tịch HĐTV"><Input name="chairman" defaultValue={c.chairman ?? ''} /></Field>
             <Field label="Người đại diện theo pháp luật"><Input name="legalRep" defaultValue={c.legalRep} required /></Field>
             <Field label="Chức danh người đại diện"><Input name="legalRepTitle" defaultValue={c.legalRepTitle} required /></Field>
             <Field label="Số tài khoản ngân hàng"><Input name="bankAccount" defaultValue={c.bankAccount ?? ''} /></Field>
@@ -69,8 +73,10 @@ export default async function CompanyPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Thuế GTGT mặc định (%)" hint="Kế toán xác nhận theo mặt hàng, thời kỳ"><Input name="defaultVatRate" defaultValue={c.defaultVatRate} inputMode="decimal" /></Field>
             <Field label="Báo giá trình GĐ từ (đồng)" hint="QT-KD-01 bước 5"><Input name="quoteGdThreshold" defaultValue={c.quoteGdThreshold} inputMode="numeric" /></Field>
-            <Field label="PGĐ KD ký HĐ dưới (đồng)" hint="GUQ 02/2026"><Input name="pgdSignLimit" defaultValue={c.pgdSignLimit} inputMode="numeric" /></Field>
+            <Field label="PGĐ KD ký HĐ dưới (đồng)" hint="Khi bổ nhiệm PGĐ KD, theo GUQ của GĐ"><Input name="pgdSignLimit" defaultValue={c.pgdSignLimit} inputMode="numeric" /></Field>
             <Field label="GĐ ký HĐ dưới (đồng)" hint="Từ mức này CT HĐTV phê duyệt"><Input name="gdSignLimit" defaultValue={c.gdSignLimit} inputMode="numeric" /></Field>
+            <Field label="Tổng tài sản BCTC gần nhất (đồng)" hint="Chưa có BCTC: tạm lấy vốn điều lệ"><Input name="totalAssets" defaultValue={c.totalAssets} inputMode="numeric" /></Field>
+            <Field label="HĐ cần HĐTV thông qua từ (% tổng tài sản)" hint="Điều lệ Điều 12.2.d"><Input name="hdtvContractPct" defaultValue={c.hdtvContractPct} inputMode="decimal" /></Field>
             <Field label="PGĐ KD duyệt nợ đến (đồng)" hint="Điều 6 Quy chế tài chính"><Input name="pgdCreditLimit" defaultValue={c.pgdCreditLimit} inputMode="numeric" /></Field>
             <Field label="Ngưỡng nợ quá hạn > 30 ngày (%)" hint="Quy chế 05.1 Điều 9 khoản 1"><Input name="overdueRatioLimit" defaultValue={c.overdueRatioLimit} inputMode="decimal" /></Field>
             <Field label="Hiệu lực báo giá (ngày)"><Input name="quoteValidDays" defaultValue={c.quoteValidDays} inputMode="numeric" /></Field>

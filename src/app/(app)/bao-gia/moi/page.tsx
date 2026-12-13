@@ -49,6 +49,7 @@ export default async function NewQuotePage({ searchParams }: { searchParams: Pro
         vatRates={opts.vatRates}
         validDays={opts.company.quoteValidDays}
         gdThreshold={opts.company.quoteGdThreshold}
+        hasPgdKinhDoanh={opts.company.hasPgdKinhDoanh}
       />
     </>
   )

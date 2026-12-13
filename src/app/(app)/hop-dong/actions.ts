@@ -8,7 +8,7 @@ import { requireUser, type SessionUser } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
 import { nextSeq } from '@/lib/counters'
-import { getCompany } from '@/lib/settings'
+import { getApprovalSettings } from '@/lib/settings'
 import { roundVnd } from '@/lib/rules/money'
 import { contractApprovalStep, contractSignerLevel, needsProjectCode } from '@/lib/rules/approval'
 import { contractBrokerRate } from '@/lib/rules/brokerage'
@@ -20,7 +20,7 @@ import { num, str, type ActionState } from '@/lib/action'
 import { visibleContract, visibleCustomer, visibleQuote } from '@/lib/queries/access'
 import { VAT_RATES } from '@/lib/labels'
 
-const TYPES: ContractType[] = ['MUA_BAN', 'CHO_THUE', 'THI_CONG', 'CHAM_SOC', 'VSMT']
+const TYPES: ContractType[] = ['MUA_BAN', 'CHO_THUE', 'THI_CONG', 'CHAM_SOC', 'VSMT', 'THIET_KE']
 /** Hợp đồng theo kỳ cần ngày bắt đầu, kết thúc để nhắc tái ký */
 const TERM_TYPES: ContractType[] = ['CHO_THUE', 'CHAM_SOC', 'VSMT']
 
@@ -88,8 +88,9 @@ export async function saveContract(contractId: string | null, _prev: ActionState
   const parsed = await readContract(user, fd)
   if ('error' in parsed) return { error: parsed.error }
   const { data } = parsed
-  const company = await getCompany()
-  const signerLevel = contractSignerLevel(data.type, data.total, company)
+  const settings = await getApprovalSettings()
+  const party = await prisma.customer.findUniqueOrThrow({ where: { id: data.customerId }, select: { relatedParty: true } })
+  const signerLevel = contractSignerLevel(data.type, data.total, settings, party)
   const ownerId = can.assignOwner(user) ? (str(fd, 'ownerId') ?? user.id) : user.id
 
   if (contractId) {
@@ -117,7 +118,7 @@ export async function saveContract(contractId: string | null, _prev: ActionState
     const seq = await nextSeq(tx, COUNTER_KEYS.contract(data.type, year))
     if (quoteId) await tx.contract.updateMany({ where: { quoteId, status: 'HUY' }, data: { quoteId: null } })
     const c = await tx.contract.create({
-      data: { ...data, ...broker, number: formatContractNumber(data.type, seq, year, customer.code), year, seq, quoteId, signerLevel, ownerId, createdById: user.id },
+      data: { ...data, ...broker, number: formatContractNumber(data.type, seq, year, customer.shortName || customer.code), year, seq, quoteId, signerLevel, ownerId, createdById: user.id },
     })
     await audit(tx, { userId: user.id, action: 'TAO', entity: 'Contract', entityId: c.id, detail: c.number })
     return c
@@ -153,8 +154,9 @@ export async function submitContract(id: string): Promise<ActionState> {
   if (contract.status !== 'SOAN_THAO') return { error: 'Hợp đồng không ở trạng thái soạn thảo' }
   const check = await preSignCheck(user, contract.customerId)
   if (check) return { error: check }
-  const company = await getCompany()
-  const signerLevel = contractSignerLevel(contract.type, contract.total, company)
+  const settings = await getApprovalSettings()
+  const party = await prisma.customer.findUniqueOrThrow({ where: { id: contract.customerId }, select: { relatedParty: true } })
+  const signerLevel = contractSignerLevel(contract.type, contract.total, settings, party)
   await prisma.contract.update({ where: { id }, data: { status: 'CHO_DUYET', signerLevel, reviewedAt: null, reviewedById: null, proposedAt: null, proposedById: null } })
   await audit(prisma, { userId: user.id, action: 'TRINH_DUYET', entity: 'Contract', entityId: id, detail: signerLevel })
   return done(id, 'Đã trình. Phòng HCKT rà soát trước khi trình ký.')
@@ -176,7 +178,7 @@ export async function proposeContract(id: string): Promise<ActionState> {
   if (contractApprovalStep(user, contract) !== 'PROPOSE') return { error: 'Bạn không có quyền đề xuất hợp đồng này' }
   await prisma.contract.update({ where: { id }, data: { proposedAt: new Date(), proposedById: user.id } })
   await audit(prisma, { userId: user.id, action: 'DE_XUAT', entity: 'Contract', entityId: id })
-  return done(id, 'Đã đề xuất, chờ Chủ tịch HĐTV phê duyệt')
+  return done(id, contract.signerLevel === 'HDTV' ? 'Đã đề xuất, chờ HĐTV thông qua (Chủ tịch HĐTV ghi số nghị quyết)' : 'Đã đề xuất, chờ Chủ tịch HĐTV phê duyệt')
 }
 
 export async function approveContract(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -186,6 +188,11 @@ export async function approveContract(id: string, _prev: ActionState, fd: FormDa
   const check = await preSignCheck(user, contract.customerId)
   if (check && !check.startsWith('Khách hàng có nợ quá hạn')) return { error: check }
   const signDate = parseDateOnly(str(fd, 'signDate')) ?? todayVN()
+  // Điều lệ Điều 12.2.d, Quy chế tài chính Điều 8: cần nghị quyết HĐTV trước khi ký
+  const resolutionNo = contract.signerLevel === 'HDTV' ? str(fd, 'resolutionNo') : null
+  const resolutionDate = contract.signerLevel === 'HDTV' ? parseDateOnly(str(fd, 'resolutionDate')) : null
+  if (contract.signerLevel === 'HDTV' && (!resolutionNo || !resolutionDate)) return { error: 'Nhập số và ngày Nghị quyết HĐTV thông qua hợp đồng' }
+  if (resolutionDate && resolutionDate > signDate) return { error: 'Ngày nghị quyết HĐTV phải trước hoặc trùng ngày ký hợp đồng' }
   const segment = await prisma.segment.findUniqueOrThrow({ where: { id: contract.segmentId } })
   const now = new Date()
   await prisma.$transaction(async (tx) => {
@@ -196,7 +203,7 @@ export async function approveContract(id: string, _prev: ActionState, fd: FormDa
     }
     await tx.contract.update({
       where: { id },
-      data: { status: 'DA_KY', approvedAt: now, approvedById: user.id, signDate, startDate: contract.startDate ?? signDate, projectCode },
+      data: { status: 'DA_KY', approvedAt: now, approvedById: user.id, signDate, startDate: contract.startDate ?? signDate, projectCode, resolutionNo, resolutionDate },
     })
     await tx.customer.update({ where: { id: contract.customerId }, data: { status: 'DANG_GIAO_DICH' } })
     if (contract.quoteId) {

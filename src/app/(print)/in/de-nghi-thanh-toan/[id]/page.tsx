@@ -6,6 +6,7 @@ import { getCompany } from '@/lib/settings'
 import { DocFooter, DocHeader, DocTable, Signatures } from '@/components/doc-header'
 import { formatVnd, roundVnd, vndInWords } from '@/lib/rules/money'
 import { formatDate, todayVN } from '@/lib/rules/dates'
+import { PAYMENT_REQUEST_SUFFIX } from '@/lib/rules/numbering'
 
 export const metadata = { title: 'Đề nghị thanh toán' }
 
@@ -25,7 +26,7 @@ export default async function PaymentRequestPage({ params }: { params: Promise<{
 
   return (
     <>
-      <DocHeader company={company.name} slogan={company.slogan} number={`....../${today.getUTCFullYear()}/ĐNTT-LMT`} date={today} />
+      <DocHeader company={company} number={`....../${today.getUTCFullYear()}/${PAYMENT_REQUEST_SUFFIX}`} date={today} />
       <h1 className="mt-2 text-center text-xl font-bold">ĐỀ NGHỊ THANH TOÁN</h1>
       <p className="mt-4">Kính gửi: <b>{r.customer.name}</b></p>
       <p>Căn cứ Hợp đồng số {c.number} ngày {formatDate(c.signDate)}; căn cứ Biên bản nghiệm thu/giao nhận số ................ ngày ..... /..... /20.....</p>
@@ -46,7 +47,7 @@ export default async function PaymentRequestPage({ params }: { params: Promise<{
         Hồ sơ kèm theo: biên bản nghiệm thu/giao nhận, hóa đơn điện tử số {r.docNo ?? '..........'}. Hạn thanh toán: {formatDate(r.dueDate)}.
       </p>
       <Signatures right={{ title: 'GIÁM ĐỐC', note: '(Ký, ghi rõ họ tên, đóng dấu)', name: company.director }} />
-      <DocFooter company={company} />
+      <DocFooter code="BM-KD-08" title="Đề nghị thanh toán" />
     </>
   )
 }

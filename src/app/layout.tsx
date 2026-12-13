@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: 'Lâm Mộc Thảo - Quản trị', template: '%s | Lâm Mộc Thảo' },
-  description: 'Phần mềm quản trị Công ty TNHH Lâm Mộc Thảo',
+  title: { default: 'VERDORA - Quản trị', template: '%s | VERDORA' },
+  description: 'Phần mềm quản trị Công ty TNHH VERDORA',
   robots: { index: false, follow: false },
 }
 

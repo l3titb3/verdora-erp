@@ -14,7 +14,7 @@ import { COUNTER_KEYS, formatCustomerCode } from '@/lib/rules/numbering'
 import { dateOnlyToInstant, parseDateOnly } from '@/lib/rules/dates'
 import { num, str, type ActionState } from '@/lib/action'
 import { visibleCustomer } from '@/lib/queries/access'
-import { ACTIVITY_LABEL } from '@/lib/labels'
+import { ACTIVITY_LABEL, REGIONS, SOURCE_GROUPS } from '@/lib/labels'
 
 const TYPES: CustomerType[] = ['CA_NHAN', 'TO_CHUC']
 const STATUSES: CustomerStatus[] = ['TIEM_NANG', 'DANG_GIAO_DICH', 'NGUNG']
@@ -28,7 +28,12 @@ function readCustomer(fd: FormData) {
     status,
     industry: str(fd, 'industry'),
     source: str(fd, 'source'),
+    sourceGroup: str(fd, 'sourceGroup'),
     area: str(fd, 'area'),
+    region: str(fd, 'region'),
+    shortName: str(fd, 'shortName')?.toUpperCase() ?? null,
+    relatedParty: fd.get('relatedParty') === 'on',
+    relatedPartyNote: str(fd, 'relatedPartyNote'),
     address: str(fd, 'address'),
     taxCode: str(fd, 'taxCode'),
     legalRep: str(fd, 'legalRep'),
@@ -44,6 +49,10 @@ function readCustomer(fd: FormData) {
   else if (!type || !TYPES.includes(type)) error = 'Chọn loại khách hàng'
   else if (!STATUSES.includes(status)) error = 'Trạng thái không hợp lệ'
   else if (data.taxCode && !/^\d{10}(-\d{3})?$/.test(data.taxCode)) error = 'Mã số thuế gồm 10 chữ số (chi nhánh: 10 số - 3 số)'
+  else if (data.sourceGroup && !(data.sourceGroup in SOURCE_GROUPS)) error = 'Nguồn khách không hợp lệ'
+  else if (data.region && !(data.region in REGIONS)) error = 'Khu vực (R1 - R4) không hợp lệ'
+  else if (data.shortName && !/^[A-Z0-9]{2,12}$/.test(data.shortName)) error = 'Tên viết tắt gồm 2 - 12 chữ cái không dấu hoặc chữ số, ví dụ ANR'
+  else if (data.relatedParty && !data.relatedPartyNote) error = 'Ghi rõ quan hệ với thành viên, Giám đốc (người có liên quan)'
   else if (data.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contactEmail)) error = 'Email liên hệ không hợp lệ'
   else if (data.contactPhone && data.contactPhone.replace(/\D/g, '').length < 9) error = 'Số điện thoại không hợp lệ'
   return { data: data as typeof data & { name: string; type: CustomerType }, error }
@@ -107,6 +116,11 @@ export async function updateCustomer(id: string, _prev: ActionState, fd: FormDat
     update.creditLimit = creditLimit
   } else if (data.type === 'CA_NHAN' && current.creditLimit > 0) {
     return { error: 'Khách lẻ không được cho nợ: đặt hạn mức nợ về 0 trước khi đổi loại khách hàng' }
+  }
+  // Bỏ đánh dấu người có liên quan: chỉ Chủ tịch HĐTV (Quy chế tài chính Điều 8, không tự kiểm soát giao dịch của mình)
+  if (current.relatedParty && !data.relatedParty && !user.isChairman) {
+    update.relatedParty = true
+    update.relatedPartyNote = current.relatedPartyNote
   }
   if (paymentTermDays !== null && can.assignOwner(user)) update.paymentTermDays = paymentTermDays
   if (can.assignOwner(user)) update.ownerId = str(fd, 'ownerId')

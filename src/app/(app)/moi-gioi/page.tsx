@@ -41,7 +41,7 @@ export default async function BrokeragePage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader
         title="Môi giới, phát triển khách hàng"
-        description={<>Quy chế QC-KD-01 (QĐ 11/2026/QĐ-LMT): đăng ký người mang về trước khi gửi báo giá, khoản chi tính vào dự toán, chi theo tiền thực thu, chỉ chuyển khoản. <RuleBadge /></>}
+        description={<>Quy chế QC-KD-01 (QĐ 11/2026/QĐ-VDR): đăng ký người mang về trước khi gửi báo giá, khoản chi tính vào dự toán, chi theo tiền thực thu, chỉ chuyển khoản. <RuleBadge /></>}
       />
 
       {(regAwait.length > 0 || payAwait.length > 0) && (

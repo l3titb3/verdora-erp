@@ -58,7 +58,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
   const flow = [
     { label: 'Soạn thảo', done: c.status !== 'SOAN_THAO' },
     { label: 'HCKT rà soát', done: !!c.reviewedAt || ['DA_KY', 'HOAN_THANH', 'THANH_LY'].includes(c.status) },
-    ...(c.signerLevel === 'CHU_TICH' ? [{ label: 'GĐ đề xuất', done: !!c.proposedAt || ['DA_KY', 'HOAN_THANH', 'THANH_LY'].includes(c.status) }] : []),
+    ...(c.signerLevel === 'CHU_TICH' || c.signerLevel === 'HDTV' ? [{ label: 'GĐ đề xuất', done: !!c.proposedAt || ['DA_KY', 'HOAN_THANH', 'THANH_LY'].includes(c.status) }] : []),
     { label: `${SIGNER_LABEL[c.signerLevel]} duyệt, ký`, done: ['DA_KY', 'HOAN_THANH', 'THANH_LY'].includes(c.status) },
     { label: 'Nghiệm thu', done: ['HOAN_THANH', 'THANH_LY'].includes(c.status) },
     { label: 'Thanh lý', done: c.status === 'THANH_LY' },
@@ -73,6 +73,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={contractStatusTone(c.status)}>{CONTRACT_STATUS_LABEL[c.status]}</Badge>
             {c.projectCode && <Badge tone="indigo">Mã công trình {c.projectCode}</Badge>}
+            {c.customer.relatedParty && <Badge tone="amber">Người có liên quan: cần Nghị quyết HĐTV</Badge>}
             <Link href={`/khach-hang/${c.customerId}`} className="font-semibold text-brand hover:underline">{c.customer.name}</Link>
             {c.quote && <>· theo báo giá <Link href={`/bao-gia/${c.quote.id}`} className="num hover:underline">{c.quote.number}</Link></>}
           </span>
@@ -182,15 +183,22 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
             <ul className="mt-3 space-y-1 text-sm text-muted">
               {c.reviewedBy && <li>Rà soát: {c.reviewedBy.name}, {formatDateTime(c.reviewedAt)}</li>}
               {c.proposedBy && <li>Đề xuất: {c.proposedBy.name}, {formatDateTime(c.proposedAt)}</li>}
+              {c.resolutionNo && <li>Nghị quyết HĐTV số {c.resolutionNo}, ngày {formatDate(c.resolutionDate)}</li>}
               {c.approvedBy && <li className="text-emerald-700">Phê duyệt, ký: {c.approvedBy.name}, {formatDateTime(c.approvedAt)}</li>}
             </ul>
             <div className="mt-4 space-y-3">
               {editable && c.status === 'SOAN_THAO' && <ActionForm action={submitContract.bind(null, id)} submitLabel="Trình duyệt" />}
               {canReview && <ActionForm action={reviewContract.bind(null, id)} submitLabel="Xác nhận đã rà soát hình thức" />}
-              {step === 'PROPOSE' && <ActionForm action={proposeContract.bind(null, id)} submitLabel="Đề xuất Chủ tịch HĐTV phê duyệt" />}
+              {step === 'PROPOSE' && <ActionForm action={proposeContract.bind(null, id)} submitLabel={c.signerLevel === 'HDTV' ? 'Đề xuất HĐTV thông qua' : 'Đề xuất Chủ tịch HĐTV phê duyệt'} />}
               {step === 'APPROVE' && (
                 <ActionForm action={approveContract.bind(null, id)} submitLabel="Phê duyệt, ký hợp đồng">
                   <Field label="Ngày ký"><Input name="signDate" type="date" defaultValue={toInputDate(today)} /></Field>
+                  {c.signerLevel === 'HDTV' && (
+                    <>
+                      <Field label="Số Nghị quyết HĐTV" required hint="Thành viên có liên quan không biểu quyết (Quy chế tài chính Điều 8)"><Input name="resolutionNo" placeholder="..../20..../NQ-HĐTV" /></Field>
+                      <Field label="Ngày Nghị quyết" required><Input name="resolutionDate" type="date" /></Field>
+                    </>
+                  )}
                 </ActionForm>
               )}
               {c.status === 'CHO_DUYET' && (canReview || step) && (
@@ -199,7 +207,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
                 </ActionForm>
               )}
               {c.status === 'CHO_DUYET' && !canReview && !step && (
-                <p className="text-sm text-muted">{c.reviewedAt ? `Đang chờ ${c.signerLevel === 'CHU_TICH' && !c.proposedAt ? 'Giám đốc đề xuất' : SIGNER_LABEL[c.signerLevel] + ' phê duyệt'}.` : 'Đang chờ Phòng HCKT rà soát.'}</p>
+                <p className="text-sm text-muted">{c.reviewedAt ? `Đang chờ ${(c.signerLevel === 'CHU_TICH' || c.signerLevel === 'HDTV') && !c.proposedAt ? 'Giám đốc đề xuất' : SIGNER_LABEL[c.signerLevel] + ' phê duyệt'}.` : 'Đang chờ Phòng HCKT rà soát.'}</p>
               )}
             </div>
           </Card>

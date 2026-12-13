@@ -1,5 +1,6 @@
 'use server'
 
+import { PLAN_LINES } from '@/lib/labels'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/db'
@@ -61,6 +62,7 @@ export async function saveSegment(id: string, _prev: ActionState, fd: FormData):
   if (largeOrderMinValue !== null && largeOrderMinValue < 0) return { error: 'Ngưỡng đơn lớn không hợp lệ' }
   if (min !== null && max !== null && min > max) return { error: 'Biên mục tiêu: cận dưới phải nhỏ hơn cận trên' }
   if (floor !== null && min !== null && floor > min) return { error: 'Mức sàn không được cao hơn biên mục tiêu' }
+  const planLine = str(fd, 'planLine')
   await prisma.segment.update({
     where: { id },
     data: {
@@ -73,6 +75,7 @@ export async function saveSegment(id: string, _prev: ActionState, fd: FormData):
       largeOrderMinValue: largeOrderMinValue === null ? null : roundVnd(largeOrderMinValue),
       brokerRate,
       brokerRenewalRate,
+      planLine: planLine && planLine in PLAN_LINES ? planLine : null,
       note: str(fd, 'note'),
     },
   })

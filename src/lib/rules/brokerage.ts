@@ -3,7 +3,7 @@ import { roundVnd } from './money'
 import { grossMarginPercent } from './pricing'
 
 /**
- * Quy chế chi phí môi giới và phát triển khách hàng QC-KD-01 (QĐ 11/2026/QĐ-LMT)
+ * Quy chế chi phí môi giới và phát triển khách hàng QC-KD-01 (QĐ 11/2026/QĐ-VDR)
  * và Quy chế phân bổ lợi nhuận 05.1 (biên lợi nhuận đóng góp).
  */
 

@@ -10,7 +10,7 @@ import { formatDate, todayVN } from '@/lib/rules/dates'
 
 export const metadata = { title: 'Biên bản xác nhận kết quả môi giới' }
 
-/** Biên bản xác nhận kết quả môi giới, phát triển khách hàng (mẫu kèm QĐ 11/2026/QĐ-LMT) */
+/** Biên bản xác nhận kết quả môi giới, phát triển khách hàng (mẫu kèm QĐ 11/2026/QĐ-VDR) */
 export default async function PrintBrokerMinutesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const user = await requireUser()
@@ -29,9 +29,9 @@ export default async function PrintBrokerMinutesPage({ params }: { params: Promi
 
   return (
     <>
-      <DocHeader company={company.name} slogan={company.slogan} date={today} />
+      <DocHeader company={company} date={today} />
       <h1 className="text-center text-xl font-bold">BIÊN BẢN XÁC NHẬN KẾT QUẢ MÔI GIỚI, PHÁT TRIỂN KHÁCH HÀNG</h1>
-      <p className="text-center">Số: ...../{today.getUTCFullYear()}/BBMG/LMT</p>
+      <p className="text-center">Số: ...../{today.getUTCFullYear()}/BBMG/VDR</p>
       <p className="mt-3">
         Căn cứ {r.agreementNo ? `Hợp đồng môi giới số ${r.agreementNo}` : 'Hợp đồng môi giới số ................'} / Phiếu đăng ký khách hàng BM-KD-13 ngày {formatDate(r.registeredAt)}.
       </p>
@@ -53,7 +53,7 @@ export default async function PrintBrokerMinutesPage({ params }: { params: Promi
         Bên môi giới (người mang về) xác nhận đã nhận đủ thông tin, cam kết tuân thủ Điều 3 Quy chế QC-KD-01 và hoàn trả phần đã nhận vượt mức được hưởng nếu hợp đồng bị hủy hoặc khách hàng không thanh toán.
       </p>
       <Signatures left={{ title: 'NGƯỜI MANG VỀ / BÊN MÔI GIỚI' }} right={{ title: 'GIÁM ĐỐC', name: company.director }} />
-      <DocFooter company={company} />
+      <DocFooter code="QC-KD-01" title="Biên bản xác nhận kết quả môi giới, phát triển khách hàng" />
     </>
   )
 }

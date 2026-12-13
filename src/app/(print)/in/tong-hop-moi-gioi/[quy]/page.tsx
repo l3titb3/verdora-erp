@@ -23,10 +23,10 @@ export default async function PrintBrokerReportPage({ params }: { params: Promis
 
   return (
     <>
-      <DocHeader company={company.name} slogan={company.slogan} date={today} />
+      <DocHeader company={company} date={today} />
       <h1 className="text-center text-xl font-bold">BẢNG TỔNG HỢP CHI PHÍ MÔI GIỚI, PHÁT TRIỂN KHÁCH HÀNG</h1>
       <p className="text-center italic">Quý {quarter} năm {year} (QC-KD-01 Điều 8.3)</p>
-      <p className="mt-3">Kính gửi: Hội đồng thành viên Công ty TNHH Lâm Mộc Thảo.</p>
+      <p className="mt-3">Kính gửi: Hội đồng thành viên Công ty TNHH VERDORA.</p>
       <DocTable>
         <thead>
           <tr className="text-center"><th className="w-10">STT</th><th>Người nhận</th><th>Mã công trình / hợp đồng</th><th className="w-24">Ngày chi</th><th className="w-32">Số tiền (đồng)</th><th className="w-28">Thuế TNCN (đồng)</th></tr>
@@ -53,7 +53,7 @@ export default async function PrintBrokerReportPage({ params }: { params: Promis
       </DocTable>
       <p>Hạch toán: chi phí bán hàng - chi phí môi giới, phát triển khách hàng, theo mã công trình (QC-KD-01 Điều 7.2). Báo cáo cùng báo cáo Quỹ hiệu quả quý.</p>
       <Signatures left={{ title: 'KẾ TOÁN', note: '(Ký, ghi rõ họ tên)' }} right={{ title: 'GIÁM ĐỐC', name: company.director }} />
-      <DocFooter company={company} />
+      <DocFooter code="QC-KD-01" title="Tổng hợp chi phí môi giới, phát triển khách hàng" />
     </>
   )
 }

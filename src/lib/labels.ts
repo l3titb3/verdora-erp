@@ -15,6 +15,7 @@ import type {
 
 export const ROLE_LABEL: Record<Role, string> = {
   GIAM_DOC: 'Giám đốc',
+  CHU_TICH_HDTV: 'Chủ tịch HĐTV',
   PGD_KINH_DOANH: 'PGĐ phụ trách Kinh doanh',
   PGD_KY_THUAT: 'PGĐ phụ trách Kỹ thuật - Thi công',
   KE_TOAN: 'Kế toán',
@@ -32,7 +33,7 @@ export const CUSTOMER_STATUS_LABEL: Record<CustomerStatus, string> = {
   NGUNG: 'Ngừng giao dịch',
 }
 
-/** Phân khúc theo nhiệm vụ Phòng KD (Quyết định 01/2026/QĐ-LMT) */
+/** Phân khúc khách hàng (Quy chế tổ chức và hoạt động: nhiệm vụ Phòng KD - Marketing) */
 export const INDUSTRIES = [
   'Khách sạn',
   'Resort',
@@ -103,6 +104,7 @@ export const CONTRACT_TYPE_LABEL: Record<ContractType, string> = {
   THI_CONG: 'Thi công cảnh quan - hạ tầng (mẫu 03.3)',
   CHAM_SOC: 'Dịch vụ chăm sóc - duy trì (mẫu 03.4)',
   VSMT: 'Vệ sinh môi trường - thu gom rác (mẫu 03.9)',
+  THIET_KE: 'Thiết kế cảnh quan (mẫu 03.10)',
 }
 
 export const CONTRACT_TYPE_SHORT: Record<ContractType, string> = {
@@ -111,6 +113,7 @@ export const CONTRACT_TYPE_SHORT: Record<ContractType, string> = {
   THI_CONG: 'Thi công',
   CHAM_SOC: 'Chăm sóc',
   VSMT: 'Vệ sinh môi trường',
+  THIET_KE: 'Thiết kế',
 }
 
 export const CONTRACT_STATUS_LABEL: Record<ContractStatus, string> = {
@@ -126,6 +129,7 @@ export const SIGNER_LABEL: Record<SignerLevel, string> = {
   PGD_KINH_DOANH: 'PGĐ Kinh doanh',
   GIAM_DOC: 'Giám đốc',
   CHU_TICH: 'Chủ tịch HĐTV',
+  HDTV: 'HĐTV (nghị quyết)',
 }
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
@@ -154,6 +158,32 @@ export const PAYOUT_STATUS_LABEL: Record<PayoutStatus, string> = {
   DA_DUYET: 'Đã duyệt, chờ chuyển khoản',
   DA_CHI: 'Đã chuyển khoản',
   HUY: 'Đã hủy',
+}
+
+/** Nguồn khách theo Kế hoạch kinh doanh 2027 (sheet Gia dinh) */
+export const SOURCE_GROUPS: Record<string, string> = {
+  N1: 'Dự án cảnh quan (chủ đầu tư, nhà thầu chính, KCN, khu đô thị, resort)',
+  N2: 'Hợp đồng duy trì cảnh quan định kỳ',
+  N3: 'Khách lẻ tại vườn và online',
+  N4: 'Cây thuê, cây tặng doanh nghiệp (Tết, khai trương, sự kiện)',
+}
+
+/** Khu vực theo Kế hoạch kinh doanh 2027 */
+export const REGIONS: Record<string, string> = {
+  R1: 'Nha Trang và phụ cận',
+  R2: 'Bắc Khánh Hòa (Ninh Hòa, Vạn Ninh, KKT Vân Phong)',
+  R3: 'Nam Khánh Hòa (Cam Lâm, Cam Ranh, khu vực Ninh Thuận cũ)',
+  R4: 'Ngoài tỉnh',
+}
+
+/** Mảng theo Kế hoạch kinh doanh 2027, dùng để báo cáo (duyệt giá theo mảng kinh doanh của quy chế) */
+export const PLAN_LINES: Record<string, string> = {
+  L1: 'Thi công cảnh quan, cây xanh công trình',
+  L2: 'Duy tu, chăm sóc cây xanh định kỳ',
+  L3: 'Cung cấp cây xanh, hoa, cây cảnh',
+  L4: 'Vật tư nông nghiệp: đất trồng, giá thể, phân bón',
+  L5: 'Biển hiệu, quảng cáo, in ấn',
+  L6: 'Cho thuê cây cảnh, thiết bị sự kiện',
 }
 
 /** Kênh của Công ty: khách hàng tự liên hệ qua các kênh này không áp dụng chi phí môi giới (QC-KD-01 Điều 4) */

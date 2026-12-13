@@ -63,7 +63,7 @@ export default async function PrintRegistrationPage({ params }: { params: Promis
 
   return (
     <>
-      <DocHeader company={company.name} slogan={company.slogan} date={r.registeredAt} />
+      <DocHeader company={company} date={r.registeredAt} />
       <p className="text-right font-bold">BM-KD-13</p>
       <h1 className="text-center text-xl font-bold">PHIẾU ĐĂNG KÝ KHÁCH HÀNG - NGƯỜI MANG CÔNG TRÌNH VỀ</h1>
       <p className="text-center italic">(Quy chế QC-KD-01 - đăng ký trước khi gửi báo giá; bảo lưu {company.brokerReserveDays} ngày)</p>
@@ -93,7 +93,7 @@ export default async function PrintRegistrationPage({ params }: { params: Promis
         </tbody>
       </DocTable>
       <Signatures left={{ title: 'NGƯỜI MANG VỀ' }} right={{ title: 'GIÁM ĐỐC XÁC NHẬN', name: company.director }} />
-      <DocFooter company={company} />
+      <DocFooter code="BM-KD-13" title="Phiếu đăng ký khách hàng - người mang công trình về" />
     </>
   )
 }

@@ -1,62 +1,75 @@
 # Quy tắc nghiệp vụ đã đưa vào phần mềm
 
-Nguồn: bộ hồ sơ quản trị nội bộ Lâm Mộc Thảo bản Final (thư mục "HỒ SƠ NỘI BỘ LÂM MỘC THẢO 2026 - Final"). Mọi ngưỡng tiền và tỷ lệ là tham số, Giám đốc sửa tại Thiết lập > Thông tin công ty và Danh mục > Mảng kinh doanh, không cần sửa mã nguồn.
+Nguồn: Điều lệ Công ty TNHH VERDORA (bản ký 27/11/2026) và bộ hồ sơ nội bộ VERDORA 2026 (thư mục "HO SO NOI BO VERDORA 2026"), chuyển từ bộ hồ sơ Lâm Mộc Thảo. Mọi ngưỡng tiền và tỷ lệ là tham số, Giám đốc sửa tại Thiết lập > Thông tin công ty và Danh mục > Mảng kinh doanh, không cần sửa mã nguồn.
 
-## Thay đổi so với bản 3.0
+## Thay đổi so với phần mềm Lâm Mộc Thảo
 
-| Nội dung | Bản 3.0 | Bản Final | Phần mềm |
+| Nội dung | Lâm Mộc Thảo | VERDORA | Căn cứ |
 |---|---|---|---|
-| Điện thoại công ty | 0963 789 535 | 0969 279 286 | Đã cập nhật; tiêu đề chứng từ có dòng giới thiệu "Cây xanh - Cây cảnh - Cây trang trí - Cảnh quan - Chăm sóc, bảo trì cây xanh" và chân trang thông tin công ty |
-| Nhân sự giai đoạn 1 | Ban Giám đốc, Phòng HCKT, Phòng KD | 03 thành viên Ban Giám đốc kiêm nhiệm; kế toán dịch vụ thuê ngoài; chưa tuyển dụng tối thiểu 12 tháng đầu | Khởi tạo 04 tài khoản; tài khoản nhân viên kinh doanh chỉ tạo khi chạy dữ liệu mẫu hoặc kiểm thử |
-| PGĐ Kinh doanh | Ông ... Long | Ông Vương Chí Long | Đã cập nhật |
-| PGĐ Kinh doanh ký (GUQ 02/2026) | Bán hàng, cho thuê, dịch vụ dưới 200 triệu | Mua bán cây, chậu, vật tư; cho thuê cây; chăm sóc, duy trì dưới 200 triệu (đã gồm thuế); không ký thi công | Hợp đồng vệ sinh môi trường chuyển sang Giám đốc ký |
-| Hợp đồng từ 500 triệu | Giám đốc đề xuất, ký; CT HĐTV phê duyệt | Chủ tịch HĐTV ký sau khi được phê duyệt (QT-KD-01 bước 7) | Giám đốc đề xuất; Chủ tịch HĐTV phê duyệt, ký |
-| Kiểm tra biên khi báo giá (QT-KD-01 bước 4) | Biên LN gộp ≥ mức sàn | Biên LNĐG sau chi phí môi giới ≥ mức sàn | Kiểm tra cả biên gộp sau môi giới và biên LNĐG |
-| Chi phí môi giới, phát triển khách hàng | Chưa có | Quy chế QC-KD-01 (QĐ 11/2026/QĐ-LMT), biểu mẫu BM-KD-13, HĐ môi giới, Biên bản xác nhận | Phân hệ mới "Môi giới, phát triển KH" |
-| Mã công trình (05.1 Điều 4.1) | Thi công, cho thuê, chăm sóc từ 20 triệu | Thêm vệ sinh môi trường, bán buôn từ 20 triệu; Giám đốc ký Phiếu giao vai trò khi cấp mã | Bán buôn cấp mã từ 20 triệu; có Phiếu giao vai trò trên hợp đồng |
-| Chi phí chung phân bổ | 12% doanh thu (đề xuất) | 12% doanh thu năm 2026 | Tham số "Chi phí chung phân bổ" |
-| Tỷ lệ trích quỹ thưởng theo mảng | 10 - 15% | Bỏ; thay bằng thưởng đội Lớp A, điểm đóng góp, Quỹ hiệu quả quý 15% | Bỏ cột trích quỹ thưởng; phần thưởng làm ở giai đoạn 2 |
-| Tồn quỹ tiền mặt cuối ngày | 20 triệu | 5 triệu, số vượt nộp ngân hàng | Gợi ý khi ghi phiếu thu tiền mặt |
-| Ngưỡng nợ quá hạn 15% | Điều 9a | Điều 9 khoản 1 (điều kiện trích Quỹ hiệu quả quý) | Sửa dẫn chiếu |
+| Doanh nghiệp | Công ty TNHH Lâm Mộc Thảo, MST 4202065455 | Công ty TNHH VERDORA (VERDORA COMPANY LIMITED), MSDN 4202073368, cấp 10/12/2026; email verdora.co.ltd@gmail.com; ký hiệu VDR | GCN ĐKDN |
+| Người đại diện theo pháp luật | Chủ tịch HĐTV | Giám đốc - ông Trần Quyết Chiến | Điều lệ; NQ 01/2026/NQ-HĐTV |
+| Chủ tịch HĐTV | Kiêm PGĐ Kỹ thuật - Thi công | Ông Vương Chí Long, không thuộc Ban Giám đốc; vai trò riêng "Chủ tịch HĐTV" | NQ 01/2026/NQ-HĐTV |
+| Phó Giám đốc | 02 PGĐ | Chưa bổ nhiệm; Giám đốc trực tiếp đảm nhiệm. Tạo tài khoản PGĐ Kinh doanh thì hệ thống tự áp dụng thẩm quyền PGĐ | NQ 01/2026/NQ-HĐTV Điều 3a |
+| Tài khoản khởi tạo | 04 | 03: Giám đốc, Chủ tịch HĐTV, kế toán dịch vụ; email đặt qua biến môi trường | Quyết định của Giám đốc 13/12/2026 |
+| Duyệt báo giá | PGĐ KD đạt sàn dưới 100 triệu | Giám đốc duyệt; khi có PGĐ KD: đạt sàn dưới 50 triệu | QT-KD-01 bước 5 |
+| Ký hợp đồng | PGĐ KD dưới 200 triệu; GĐ dưới 500 triệu | GĐ dưới 250 triệu; từ 250 triệu CT HĐTV phê duyệt; PGĐ KD (khi có) dưới 100 triệu | QT-KD-01 bước 7 |
+| Hợp đồng lớn | Không có | Từ 50% tổng tài sản theo BCTC gần nhất: HĐTV thông qua, ghi số nghị quyết. Chưa có BCTC: tạm lấy vốn điều lệ 1 tỷ (ngưỡng 500 triệu) | Điều lệ Điều 12.2.d; quyết định của Giám đốc 13/12/2026 |
+| Người có liên quan | Không có | Khách hàng đánh dấu người có liên quan: mọi hợp đồng phải qua HĐTV, ghi số nghị quyết; chỉ Chủ tịch HĐTV bỏ được đánh dấu | Quy chế tài chính Điều 8; Luật Doanh nghiệp |
+| Mức sàn | Biên LN gộp sàn theo mảng | Biên LNĐG sàn theo 05.1 Điều 5 (sau môi giới và chi phí chung 14%); bán lẻ giữ biên LN gộp sàn 30% | QT-KD-01 mục 3.2 |
+| Chi phí chung phân bổ | 12% (2026) | 14% doanh thu năm 2027 | 05.1 Điều 5.1 |
+| Gói thầu vốn nhà nước | Không phân biệt | Đánh dấu trên cơ hội: không áp sàn chung, Giám đốc duyệt riêng; không đăng ký bên môi giới ngoài | QT-KD-01 mục 3.2; QC-KD-01 Điều 3 |
+| Loại hợp đồng | 05 loại | Thêm hợp đồng thiết kế HĐTK (mẫu 03.10), Giám đốc duyệt | 03.10; quyết định của Giám đốc 13/12/2026 |
+| Số hợp đồng | ...LMT-[mã khách hàng] | 001/2027/HĐTC/VDR-[tên viết tắt đối tác], chưa có tên viết tắt thì dùng mã khách hàng | Quy chế văn thư 06.1 |
+| Mảng, nhóm kế hoạch | 07 mảng | 07 mảng quy chế, thêm vật tư nông nghiệp, biển hiệu - in ấn, thiết kế (chưa có sàn: Giám đốc duyệt); mỗi mảng gán nhóm L1 - L6 của Kế hoạch kinh doanh 2027 để báo cáo | Quyết định của Giám đốc 13/12/2026 |
+| Khách hàng | | Thêm nguồn khách N1 - N4, khu vực R1 - R4 (Kế hoạch 2027), tên viết tắt | Kế hoạch kinh doanh 2027; 06.1 |
+| Tự lập, tự duyệt | | Giám đốc được tự lập, tự duyệt; danh sách hằng tháng cho Chủ tịch HĐTV xem (trang Kiểm soát tự duyệt, có bản in) | Quyết định của Giám đốc 13/12/2026 |
+| Mẫu in | Tiêu đề chữ | Logo nền trắng, tên công ty xanh 2E5E3A, lề trên 20, dưới 20, trái 30, phải 15 mm; chân trang "mã biểu mẫu \| tên văn bản" | Chuẩn trình bày VERDORA 11/12/2026; NĐ 30/2020/NĐ-CP |
 
 ## 1. Phê duyệt báo giá (QT-KD-01 bước 4, 5)
 
 | Điều kiện | Người duyệt |
 |---|---|
-| Đạt mức sàn sau chi phí môi giới và tổng báo giá dưới 100 triệu đồng | PGĐ phụ trách Kinh doanh (Giám đốc cũng duyệt được) |
-| Biên LN gộp sau chi phí môi giới dưới mức sàn của mảng | Giám đốc |
-| Biên LNĐG dưới mức sàn của mảng (Quy chế 05.1 Điều 5) | Giám đốc |
-| Tổng báo giá từ 100 triệu đồng | Giám đốc |
-| Mảng chưa có biên sàn nào | Giám đốc |
+| Chưa bổ nhiệm PGĐ Kinh doanh (hiện trạng) | Giám đốc duyệt mọi báo giá |
+| Khi có PGĐ Kinh doanh: đạt mức sàn và tổng báo giá (gồm VAT) dưới 50 triệu đồng | PGĐ phụ trách Kinh doanh (Giám đốc cũng duyệt được) |
+| Biên LNĐG dưới mức sàn của mảng (Quy chế 05.1 Điều 5); bán lẻ: biên LN gộp dưới 30% | Giám đốc |
+| Tổng báo giá từ 50 triệu đồng | Giám đốc |
+| Mảng chưa có biên sàn (vật tư nông nghiệp, biển hiệu - in ấn, thiết kế; bán buôn đơn dưới 50 triệu) | Giám đốc |
+| Gói thầu vốn nhà nước, đặt hàng dịch vụ công ích (đánh dấu trên cơ hội) | Giám đốc duyệt riêng, không áp sàn chung |
 
 - Biên LN gộp = (tiền hàng chưa VAT - giá vốn dự kiến) / tiền hàng chưa VAT.
 - Biên sau môi giới = (tiền hàng - giá vốn - chi phí môi giới) / tiền hàng.
-- Biên LNĐG = biên sau môi giới - chi phí chung phân bổ (12% doanh thu năm 2026).
+- Biên LNĐG = biên sau môi giới - chi phí chung phân bổ (14% doanh thu năm 2027).
 - Báo giá có hiệu lực 15 ngày. Sửa báo giá đã duyệt thì tạo bản sửa đổi (số mới), không sửa đè.
 - Gửi khách: hệ thống hẹn gọi lại sau 02 ngày làm việc (bước 6).
 - Phiếu BM-KD-13 thay đổi sau khi báo giá được duyệt: hệ thống không cho ghi nhận gửi khách, yêu cầu tạo bản sửa đổi để tính lại.
 
 ## 2. Biên lợi nhuận theo mảng
 
-| Mảng | Biên LN gộp mục tiêu (QT-KD-01 mục 3) | Biên LN gộp sàn | Biên LNĐG sàn (05.1 Điều 5) | Mức chi môi giới (QC-KD-01 Điều 4) |
+| Mảng | Nhóm KH 2027 | Biên LN gộp mục tiêu (QT-KD-01 mục 3) | Mức sàn | Mức chi môi giới (QC-KD-01 Điều 4) |
 |---|---|---|---|---|
-| Bán lẻ cây, chậu | 40 - 50% | 30% | - | Không áp dụng |
-| Bán buôn cây, vật tư | 20 - 30% | 10% | 10% (đơn từ 50 triệu) | 3% (đơn từ 50 triệu) |
-| Cho thuê cây | 55 - 65% (vòng đời cây) | 45% | 25% (theo năm hợp đồng) | 5% năm đầu; tái ký 2% |
-| Chăm sóc, bảo trì | 35 - 45% | 25% | 20% (theo năm hợp đồng) | 5% năm đầu; tái ký 2% |
-| Thi công cảnh quan | 25 - 35% | 15% | 15% | 5% |
-| Vệ sinh môi trường, duy trì cảnh quan | Chưa quy định | Chưa quy định | 12% (theo năm hợp đồng) | 3% năm đầu; tái ký 1% |
-| Xây dựng hạ tầng, công trình phụ trợ | Chưa quy định | Chưa quy định | 10% | 5% |
+| Bán lẻ cây, chậu | L3 | 40 - 50% | Biên LN gộp 30% | Không áp dụng |
+| Bán buôn cây, vật tư | L3 | 20 - 30% | Biên LNĐG 10% (đơn từ 50 triệu) | 3% (đơn từ 50 triệu) |
+| Cho thuê cây | L6 | 55 - 65% (vòng đời cây) | Biên LNĐG 25% (theo năm hợp đồng) | 5% năm đầu; tái ký 2% |
+| Chăm sóc, bảo trì | L2 | 35 - 45% | Biên LNĐG 20% (theo năm hợp đồng) | 5% năm đầu; tái ký 2% |
+| Thi công cảnh quan | L1 | 25 - 35% | Biên LNĐG 15% | 5% |
+| Vệ sinh môi trường, duy trì cảnh quan | L2 | Chưa quy định | Biên LNĐG 12% (theo năm hợp đồng) | 3% năm đầu; tái ký 1% |
+| Xây dựng hạ tầng, công trình phụ trợ | L1 | Chưa quy định | Biên LNĐG 10% | 5% |
+| Vật tư nông nghiệp: đất, giá thể, phân bón | L4 | Chưa quy định | Chưa quy định: Giám đốc duyệt | Chưa quy định |
+| Biển hiệu, quảng cáo, in ấn | L5 | Chưa quy định | Chưa quy định: Giám đốc duyệt | Chưa quy định |
+| Thiết kế, tư vấn cảnh quan | L1 | Chưa quy định | Chưa quy định: Giám đốc duyệt | Chưa quy định |
 
-Mức sàn biên LN gộp: thấp hơn cận dưới của biên mục tiêu 10 điểm phần trăm (QT-KD-01 mục 3 bản Final). Ví dụ thi công: muốn đạt biên LNĐG 15% khi có chi phí môi giới 5%, biên LN gộp trước môi giới cần từ 32%.
+Ví dụ thi công: biên LN gộp 40%, chi phí môi giới 5%, chi phí chung 14% thì biên LNĐG 21%, đạt sàn 15%. Cột "Nhóm KH 2027" là gán mặc định để báo cáo, Giám đốc sửa tại Danh mục > Mảng kinh doanh.
 
-## 3. Ký hợp đồng (QT-KD-01 bước 7, GUQ 01 và 02/2026)
+## 3. Ký hợp đồng (QT-KD-01 bước 7; Điều lệ Điều 12.2.d; Quy chế tài chính Điều 8)
 
 | Giá trị hợp đồng (đã gồm thuế) | Quy trình |
 |---|---|
-| Mua bán cây, chậu, vật tư; cho thuê cây; chăm sóc, duy trì dưới 200 triệu | Người phụ trách đề xuất → kế toán rà soát → PGĐ Kinh doanh phê duyệt, ký |
-| Các hợp đồng còn lại dưới 500 triệu (thi công, vệ sinh môi trường, hợp đồng từ 200 triệu) | Người phụ trách đề xuất → kế toán rà soát → Giám đốc phê duyệt, ký |
-| Từ 500 triệu | Người phụ trách đề xuất → kế toán rà soát → Giám đốc đề xuất → Chủ tịch HĐTV phê duyệt, ký |
+| Dưới 250 triệu | Người phụ trách đề xuất → kế toán rà soát → Giám đốc phê duyệt, ký |
+| Khi có PGĐ Kinh doanh: mua bán, cho thuê cây, chăm sóc dưới 100 triệu | Người phụ trách đề xuất → kế toán rà soát → PGĐ Kinh doanh ký theo giấy ủy quyền |
+| Từ 250 triệu | Người phụ trách đề xuất → kế toán rà soát → Giám đốc đề xuất → Chủ tịch HĐTV phê duyệt → Giám đốc ký |
+| Từ 50% tổng tài sản theo BCTC gần nhất (hiện tạm tính 500 triệu), hoặc khách hàng là người có liên quan | Như trên, Chủ tịch HĐTV ghi số và ngày Nghị quyết HĐTV (ngày nghị quyết không sau ngày ký); thành viên có liên quan không biểu quyết |
+
+Cho nợ thi công từ 250 triệu (Quy chế tài chính Điều 6) cần Chủ tịch HĐTV: hợp đồng từ 250 triệu đã qua Chủ tịch HĐTV phê duyệt nên phần mềm không thêm bước riêng.
 
 Chặn trình ký khi: khách tổ chức chưa có mã số thuế (QT-KD-01 mục 4); khách có nợ quá hạn trên 30 ngày (Điều 7 Quy chế tài chính), trừ khi Giám đốc trình.
 
@@ -68,13 +81,13 @@ Phiếu giao vai trò (05.1 Điều 4.2): hợp đồng có mã công trình, Gi
 
 | Bước | Quy tắc trong phần mềm | Căn cứ |
 |---|---|---|
-| Đăng ký | Lập phiếu BM-KD-13 trên trang cơ hội trước khi gửi báo giá; đã gửi báo giá thì không lập được. Bảo lưu 90 ngày; khách hàng đang được bảo lưu cho người khác thì không đăng ký trùng. Bắt buộc xác nhận người mang về không thuộc đối tượng Điều 3. Bên ngoài phải có số hợp đồng môi giới, số định danh / mã số thuế. Bán lẻ không lập được. | Điều 3, 4, 5.1 |
+| Đăng ký | Cơ hội gói thầu vốn nhà nước: không đăng ký được bên môi giới ngoài (chỉ thưởng phát triển khách hàng nội bộ). Lập phiếu BM-KD-13 trên trang cơ hội trước khi gửi báo giá; đã gửi báo giá thì không lập được. Bảo lưu 90 ngày; khách hàng đang được bảo lưu cho người khác thì không đăng ký trùng. Bắt buộc xác nhận người mang về không thuộc đối tượng Điều 3. Bên ngoài phải có số hợp đồng môi giới, số định danh / mã số thuế. Bán lẻ không lập được. | Điều 3, 4, 5.1 |
 | Xác nhận | Giám đốc xác nhận phiếu. Hợp đồng môi giới bên ngoài có khoản chi dự kiến từ 50 triệu: Chủ tịch HĐTV chấp thuận. | BM-KD-13; Điều 8.1 |
 | Báo giá | Khoản chi = mức chi x tiền hàng chưa VAT, cộng vào chi phí khi tính biên. Mức đầy đủ làm báo giá dưới sàn thì hệ thống giảm mức chi vừa đủ đạt sàn, không thấp hơn 2% (hoặc mức Điều 4 nếu thấp hơn 2%); vẫn dưới sàn thì trình Giám đốc. Khoản chi không in trên báo giá gửi khách. | Điều 5.3 |
 | Hợp đồng | Hợp đồng lập từ báo giá mang theo người mang về và mức chi; khoản chi tính trên giá trị hợp đồng chưa VAT. | Điều 4 |
 | Quyền hưởng | Chỉ phát sinh khi hợp đồng đã ký và đã nhận tiền đặt cọc / tạm ứng. Đợt 1: 40% khoản chi, không vượt 20% tiền cọc. Phần còn lại theo tỷ lệ tiền thu các đợt tiếp theo trên phần giá trị còn lại sau tiền cọc. | Điều 5.2, 6 |
 | Đề nghị chi | Giám đốc hoặc kế toán lập; không vượt số được hưởng lũy kế trừ số đã đề nghị. | Điều 6, 8.1 |
-| Duyệt chi | Bên ngoài, người lao động: Giám đốc. Thành viên Ban Giám đốc: Chủ tịch HĐTV. Chủ tịch HĐTV: Giám đốc. Người hưởng không tự duyệt. | Điều 8.1 |
+| Duyệt chi | Bên ngoài, người lao động: Giám đốc. Thành viên Ban Giám đốc: Chủ tịch HĐTV. Chủ tịch HĐTV: Giám đốc, kế toán kiểm soát, báo cáo HĐTV. Người hưởng không tự duyệt. | Điều 8.1 |
 | Chi | Chỉ chuyển khoản, bắt buộc số chứng từ ngân hàng; ghi thuế TNCN khấu trừ (cá nhân bên ngoài) hoặc số hóa đơn (tổ chức, hộ kinh doanh). | Điều 2.2, 7.3 |
 | Báo cáo | Bảng tổng hợp chi phí môi giới theo người nhận, mã công trình, theo quý; in để báo cáo HĐTV. | Điều 8.3 |
 | Quỹ hiệu quả quý | Người phụ trách vai trò Kinh doanh đồng thời là người mang về: hợp đồng ghi chú không tính điểm vai trò Kinh doanh. | Điều 8.2; 05.1 Điều 7.2 |
@@ -85,8 +98,10 @@ Bản in: Phiếu BM-KD-13 (trang cơ hội), Biên bản xác nhận kết qu�
 
 | Chứng từ | Mẫu số |
 |---|---|
-| Báo giá | 001/2026/BG-LMT |
-| Hợp đồng | 001/2026/HĐMB/LMT-KH0001 (HĐMB, HĐCT, HĐTC, HĐDV, HĐMT theo loại; đuôi là mã khách hàng) |
+| Báo giá | 001/2027/BG-VDR |
+| Hợp đồng | 001/2027/HĐTC/VDR-ANR (HĐMB, HĐCT, HĐTC, HĐDV, HĐMT, HĐTK theo loại; đuôi là tên viết tắt của khách hàng, chưa có thì dùng mã khách hàng) |
+| Đề nghị thanh toán | ...../2027/ĐNTT-VDR |
+| Biên bản xác nhận kết quả môi giới | ...../2027/BBMG/VDR |
 | Mã công trình | CT-2026-001 |
 | Khách hàng, cơ hội | KH-0001, CO-2026-001 |
 
@@ -95,9 +110,9 @@ Bản in: Phiếu BM-KD-13 (trang cơ hội), Biên bản xác nhận kết qu�
 | Nhóm khách | Điều kiện chuẩn | Thẩm quyền cho nợ |
 |---|---|---|
 | Khách lẻ | Thanh toán 100% khi giao | Không cho nợ (hệ thống chặn) |
-| Tổ chức mua hàng | 15 ngày | PGĐ KD đến 30 triệu/khách; vượt: Giám đốc |
+| Tổ chức mua hàng | 15 ngày | Giám đốc (PGĐ KD khi bổ nhiệm: đến 30 triệu/khách) |
 | Cho thuê, chăm sóc | 10 ngày đầu tháng sau | Giám đốc |
-| Thi công | Tạm ứng 30 - 50%, theo giai đoạn, giữ lại bảo hành tối đa 5% | Giám đốc |
+| Thi công | Tạm ứng 30 - 50%, theo giai đoạn, giữ lại bảo hành tối đa 5% | Giám đốc; từ 250 triệu: Chủ tịch HĐTV |
 
 Tuổi nợ: trong hạn; quá hạn 1 - 30; 31 - 60 (tạm dừng giao hàng mới); 61 - 90 (gửi thông báo đòi nợ); trên 90 (Giám đốc quyết định). Thẻ Tổng quan cảnh báo khi tỷ lệ nợ quá hạn trên 30 ngày vượt 15% (Quy chế 05.1 Điều 9 khoản 1). Tồn quỹ tiền mặt cuối ngày không vượt 5 triệu đồng, số vượt nộp ngân hàng (Điều 12). Khoản phải thu có thể đánh dấu "Khoản đặt cọc / tạm ứng" để làm căn cứ chi môi giới.
 
@@ -109,24 +124,19 @@ Tuổi nợ: trong hạn; quá hạn 1 - 30; 31 - 60 (tạm dừng giao hàng m�
 
 ## 8. Phân quyền
 
-- Giai đoạn 1 có 04 tài khoản: Giám đốc, PGĐ Kinh doanh, Chủ tịch HĐTV kiêm PGĐ Kỹ thuật - Thi công, kế toán dịch vụ. Cả bốn thấy toàn bộ dữ liệu.
-- Vai trò nhân viên kinh doanh (giai đoạn 2) chỉ thấy khách hàng mình phụ trách và khách chưa giao người; không xem trang Môi giới, phát triển KH.
+- Giai đoạn đầu có 03 tài khoản: Giám đốc, Chủ tịch HĐTV, kế toán dịch vụ. Cả ba thấy toàn bộ dữ liệu.
+- Chủ tịch HĐTV: phê duyệt hợp đồng từ 250 triệu, ghi nghị quyết HĐTV, duyệt chi môi giới cho thành viên Ban Giám đốc, chấp thuận hợp đồng môi giới bên ngoài từ 50 triệu, bỏ đánh dấu người có liên quan, xem danh sách tự lập, tự duyệt. Không lập báo giá, hợp đồng.
+- Vai trò PGĐ Kinh doanh, PGĐ Kỹ thuật - Thi công dùng khi có quyết định bổ nhiệm. Vai trò nhân viên kinh doanh chỉ thấy khách hàng mình phụ trách và khách chưa giao người; không xem trang Môi giới, phát triển KH.
 - Chỉ kế toán và Giám đốc ghi hóa đơn, đợt thanh toán, phiếu thu, đề nghị chi và chuyển khoản môi giới. Chỉ Giám đốc quản lý người dùng, tham số, Phiếu giao vai trò.
 - Mọi thao tác duyệt, ký, thu tiền, chi môi giới, giao vai trò được ghi nhật ký (người làm, thời điểm).
 
-## 9. Điểm cần Ban Giám đốc xác nhận
+## 9. Điểm còn chờ quyết định
 
-Bản Final đã giải quyết các điểm sau của bản 3.0: ngưỡng ký hợp đồng tính trên giá trị đã gồm thuế; cách tính mức sàn; hợp đồng thi công dưới 200 triệu do Giám đốc ký; mảng vệ sinh môi trường, hạ tầng nay xét theo biên LNĐG sàn; họ tên PGĐ Kinh doanh. Các điểm còn lại:
-
-1. **Người dùng thứ 5.** Bản Final giai đoạn 1 có 04 người dùng (03 thành viên Ban Giám đốc và kế toán dịch vụ). Cần xác nhận có thêm người dùng thứ năm không (ví dụ thành viên HĐTV chỉ xem báo cáo).
-2. **Thủ quỹ.** Quy chế tổ chức Điều 14 ghi "giai đoạn 1: Giám đốc giữ quỹ"; QĐ 10/2026/QĐ-LMT phân công "Thủ quỹ, lập lệnh chuyển tiền: PGĐ Kinh doanh". Hai văn bản cần thống nhất. Phần mềm giai đoạn 1 chưa có sổ quỹ nên chưa bị ảnh hưởng.
-3. **Ngưỡng mã công trình bán buôn.** 05.1 Điều 4.1 cấp mã cho bán buôn từ 20 triệu; Điều 5.2 và QC-KD-01 Điều 4 dùng "đơn lớn từ 50 triệu". Phần mềm: cấp mã từ 20 triệu; biên LNĐG sàn và chi phí môi giới chỉ áp dụng từ 50 triệu.
-4. **Mã công trình hạ tầng.** 05.1 Điều 4.1 không nêu riêng hạ tầng; phần mềm coi hạ tầng là thi công (cấp mã từ 20 triệu).
-5. **Thẩm quyền ký hợp đồng vệ sinh môi trường.** GUQ 01/2026 liệt kê "mua bán hàng hóa, cho thuê cây, dịch vụ chăm sóc cảnh quan, thi công cảnh quan", chưa nêu vệ sinh môi trường, thu gom rác; QT-KD-01 bước 7 giao Giám đốc ký hợp đồng dưới 500 triệu. Phần mềm để Giám đốc ký. Đề nghị bổ sung vệ sinh môi trường vào phạm vi GUQ 01.
-6. **Ngưỡng 100 triệu khi duyệt báo giá** chưa ghi gồm hay chưa gồm thuế. Phần mềm tính gồm VAT, thống nhất với ngưỡng ký hợp đồng.
-7. **Phiếu BM-KD-13 do chính Giám đốc mang về.** Mẫu ghi "Giám đốc xác nhận"; phần mềm để Chủ tịch HĐTV xác nhận theo nguyên tắc người hưởng không tự duyệt (Điều 8.1).
-8. **Cách chia phần còn lại sau đợt 1.** Phần mềm tính theo tỷ lệ tiền thu thêm trên phần giá trị hợp đồng còn lại sau tiền cọc. Hợp đồng không có khoản đặt cọc / tạm ứng thì chưa phát sinh quyền hưởng (Điều 5.2); kế toán đánh dấu khoản đặt cọc khi ghi công nợ.
-9. **Khách hàng tự liên hệ qua kênh của Công ty** (Fanpage, Zalo OA, TikTok, Website, Google Business) không áp dụng chi phí môi giới. Phần mềm cảnh báo khi lập phiếu, Giám đốc quyết định khi xác nhận.
-10. **Người lập báo giá thuộc cấp duyệt được tự duyệt** (ví dụ PGĐ KD tự lập báo giá trong thẩm quyền). Nếu muốn tách người lập và người duyệt, cần bổ sung quy định.
-11. **Thuế GTGT mặc định 8%** theo ví dụ trong file 04.3. Kế toán xác nhận thuế suất áp dụng cho từng nhóm hàng hóa, dịch vụ và thời kỳ.
-12. **Họ tên, email** của kế toán dịch vụ; **email đăng nhập** thật của từng người; **số tài khoản ngân hàng** của công ty để in trên Đề nghị thanh toán.
+1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.
+2. **Thuế GTGT mặc định** đang để 8% (mức giảm thuế đến 31/12/2026). Kế toán xác nhận thuế suất năm 2027 cho từng nhóm hàng hóa, dịch vụ rồi sửa tại Thiết lập > Thông tin công ty.
+3. **Số tài khoản ngân hàng** để in trên Đề nghị thanh toán: chưa có, để trống.
+4. **Tên miền, người phụ trách IT** cho máy chủ: chưa có.
+5. **Tổng tài sản theo BCTC:** đang tạm lấy vốn điều lệ 1 tỷ. Có BCTC năm đầu tiên thì cập nhật để ngưỡng HĐTV tính đúng.
+6. **Ngưỡng mã công trình bán buôn.** 05.1 Điều 4.1 cấp mã cho bán buôn từ 20 triệu; Điều 5.2 và QC-KD-01 Điều 4 dùng "đơn lớn từ 50 triệu". Phần mềm: cấp mã từ 20 triệu (chưa VAT); biên LNĐG sàn và chi phí môi giới chỉ áp dụng từ 50 triệu.
+7. **Biên mục tiêu, sàn, mức chi môi giới** cho vật tư nông nghiệp, biển hiệu - in ấn, thiết kế chưa có trong QT-KD-01, 05.1, QC-KD-01. Khi ban hành, Giám đốc nhập tại Danh mục > Mảng kinh doanh.
+8. **Cách chia phần còn lại sau đợt 1** chi môi giới: theo tỷ lệ tiền thu thêm trên phần giá trị hợp đồng còn lại sau tiền cọc (giữ như phần mềm Lâm Mộc Thảo).

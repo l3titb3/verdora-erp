@@ -37,7 +37,7 @@ export function BrokerRegistrationForm({
           <>
             <Field label="Họ tên / tên tổ chức bên môi giới" required><Input name="name" /></Field>
             <Field label="Số định danh / mã số thuế" required><Input name="idNumber" /></Field>
-            <Field label="Số hợp đồng môi giới" required hint="Ký trước khi giới thiệu khách hàng"><Input name="agreementNo" placeholder="..../2026/HĐMG/LMT" /></Field>
+            <Field label="Số hợp đồng môi giới" required hint="Ký trước khi giới thiệu khách hàng"><Input name="agreementNo" placeholder="..../2026/HĐMG/VDR" /></Field>
             <div className="pt-6"><Checkbox name="externalOrg" label="Là tổ chức, hộ kinh doanh (xuất hóa đơn)" /></div>
           </>
         )}
