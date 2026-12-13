@@ -74,7 +74,10 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   await nv.getByRole('button', { name: 'Trình duyệt' }).click()
   await expect(nv.getByText('chưa có mã số thuế')).toBeVisible()
   await nv.getByRole('link', { name: 'Khách sạn Kiểm Thử' }).first().click()
+  // Trang hợp đồng đang soạn cũng có nút "Sửa": chờ sang trang khách hàng rồi mới bấm
+  await nv.waitForURL(/\/khach-hang\/[^/]+$/)
   await nv.getByRole('link', { name: 'Sửa' }).click()
+  await nv.waitForURL(/\/khach-hang\/[^/]+\/sua$/)
   await nv.getByLabel('Mã số thuế').fill('4201234567')
   await nv.getByRole('button', { name: 'Lưu thay đổi' }).click()
   await nv.goto(contractUrl)
