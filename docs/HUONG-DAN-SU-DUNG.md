@@ -52,6 +52,23 @@ Giai đoạn đầu chưa có PGĐ và nhân viên kinh doanh: các bước ghi 
 
 **Khi bổ nhiệm PGĐ:** Giám đốc tạo tài khoản tại Thiết lập > Người dùng với vai trò PGĐ phụ trách Kinh doanh hoặc Kỹ thuật - Thi công. Từ lúc tài khoản PGĐ Kinh doanh hoạt động, hệ thống tự cho PGĐ duyệt báo giá đạt sàn dưới 50 triệu và ký hợp đồng mua bán, cho thuê, chăm sóc dưới 100 triệu.
 
+## In biểu mẫu (bộ biểu mẫu VERDORA v5)
+
+| Biểu mẫu | In từ đâu | Phần mềm điền sẵn | Ghi tay |
+|---|---|---|---|
+| BM-KD-01 Phiếu khảo sát hiện trạng | Cơ hội, thẻ "Phiếu khảo sát", nút In phiếu | Khách hàng, địa điểm, ngày, người khảo sát, nhu cầu, 10 mục ghi nhận | Chữ ký |
+| BM-KD-02 Báo giá | Báo giá, nút In báo giá | Toàn bộ | Chữ ký |
+| BM-KD-04 Biên bản giao nhận hàng hóa | Hợp đồng, thẻ "Biểu mẫu in" | Số hợp đồng, bên nhận, hàng hóa, quy cách, số lượng theo đơn | Giờ, ngày, nơi giao; người giao; số lượng thực nhận; tình trạng |
+| BM-KD-05 Biên bản xác nhận khối lượng phát sinh | Hợp đồng | Công trình, số hợp đồng | Lý do, nội dung, khối lượng, đơn giá phát sinh |
+| BM-KD-06 Biên bản nghiệm thu | Hợp đồng | Công trình, số hợp đồng, hạng mục, ĐVT, khối lượng hợp đồng | Khối lượng nghiệm thu, đánh giá, kết luận |
+| BM-KD-07 Biên bản kiểm tra bảo hành | Hợp đồng | Công trình, khách hàng, số hợp đồng, tên cây (dòng nhóm A) | Số lượng kiểm tra, cây bất thường, nguyên nhân, hướng xử lý, tỷ lệ sống |
+| BM-KD-08 Đề nghị thanh toán | Công nợ, từng khoản thu | Toàn bộ | Số biên bản nghiệm thu |
+| BM-KD-09 Biên bản đối chiếu công nợ | Khách hàng, thẻ "Công nợ" | Toàn bộ | Chữ ký |
+| BM-KD-10 Biên bản thanh lý hợp đồng | Hợp đồng | Số, ngày hợp đồng, hai bên, đại diện, số tiền khách đã thanh toán trên phần mềm | Ký hiệu Bên A/B, giá trị thực hiện cuối cùng, số còn phải trả, bảo hành |
+| BM-KD-14 Bảng dự toán chi phí | Báo giá (nút In dự toán) hoặc Hợp đồng | Công trình, khách hàng, địa điểm, căn cứ lập, các dòng chia nhóm A-D, tổng trước thuế, VAT, tổng giá trị | Số dự toán |
+
+Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng dòng báo giá: A cây xanh, vật tư; B nhân công; C máy, vận chuyển; D chi phí khác. Báo giá lập trước khi có chức năng này đều nằm ở nhóm A: mở báo giá, chọn lại nhóm cho đúng trước khi in dự toán. Báo giá đã duyệt muốn đổi nhóm thì tạo bản sửa đổi.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).

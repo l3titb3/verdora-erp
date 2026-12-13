@@ -494,6 +494,8 @@ model QuoteLine {
   unitCost   Float
   amount     Float
   costAmount Float
+  /// Nhóm chi phí khi in Bảng dự toán BM-KD-14: A cây xanh, vật tư; B nhân công; C máy, vận chuyển; D chi phí khác
+  costGroup  String   @default("A")
 }
 
 /// Loại hợp đồng bán ra theo bộ mẫu 03.x

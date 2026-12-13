@@ -11,7 +11,7 @@ import { Checkbox, Field, FormGrid, Input, Select, Textarea } from '@/components
 import { ActivityForm } from '@/components/activity-form'
 import { ActivityList } from '@/components/activity-list'
 import { BrokerRegistrationForm } from '@/components/broker-registration-form'
-import { BROKER_KIND_LABEL, COMPANY_CHANNELS, OPPORTUNITY_STAGES, QUOTE_STATUS_LABEL, STAGE_LABEL } from '@/lib/labels'
+import { BROKER_KIND_LABEL, COMPANY_CHANNELS, OPPORTUNITY_STAGES, QUOTE_STATUS_LABEL, STAGE_LABEL, SURVEY_NEEDS } from '@/lib/labels'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
 import { formatDate, formatDateTime, toInputDate, todayVN } from '@/lib/rules/dates'
 import { opportunitySla } from '@/lib/sla'
@@ -23,7 +23,7 @@ import { addActivity } from '../../khach-hang/actions'
 import { markContacted, markLost, moveStage, saveSurvey } from '../actions'
 import { chairApproveRegistration, confirmRegistration, createRegistration, deleteRegistration } from '../../moi-gioi/actions'
 
-const NEEDS = ['Mua cây', 'Thuê cây', 'Thi công', 'Chăm sóc']
+const NEEDS = SURVEY_NEEDS
 
 export const metadata = { title: 'Chi tiết cơ hội' }
 
@@ -170,7 +170,11 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
           )}
 
           {o.needsSurvey && (
-            <Card title="Phiếu khảo sát hiện trạng (BM-KD-01)" badge={s ? <Badge tone="green">Đã khảo sát {formatDate(s.surveyDate)}</Badge> : <Badge tone="orange">Chưa khảo sát</Badge>}>
+            <Card
+              title="Phiếu khảo sát hiện trạng (BM-KD-01)"
+              badge={s ? <Badge tone="green">Đã khảo sát {formatDate(s.surveyDate)}</Badge> : <Badge tone="orange">Chưa khảo sát</Badge>}
+              actions={s && <Link href={`/in/khao-sat/${id}`} target="_blank" className={buttonClass('secondary', 'sm')}><Printer className="size-4" /> In phiếu</Link>}
+            >
               {can.survey(user) && o.stage !== 'THUA' ? (
                 <ActionForm action={saveSurvey.bind(null, id)} submitLabel={s ? 'Cập nhật phiếu khảo sát' : 'Lưu phiếu khảo sát'}>
                   <FormGrid>

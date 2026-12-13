@@ -44,7 +44,7 @@ export default async function EditQuotePage({ params }: { params: Promise<{ id: 
           contactPhone: quote.contactPhone ?? '',
           note: quote.note ?? '',
           isRenewal: quote.isRenewal,
-          lines: lines.map((l) => ({ productId: l.productId, name: l.name, spec: l.spec ?? '', unit: l.unit, quantity: String(l.quantity), unitPrice: String(l.unitPrice), unitCost: String(l.unitCost) })),
+          lines: lines.map((l) => ({ productId: l.productId, name: l.name, spec: l.spec ?? '', unit: l.unit, quantity: String(l.quantity), unitPrice: String(l.unitPrice), unitCost: String(l.unitCost), costGroup: l.costGroup })),
         }}
         customers={opts.customers}
         opportunities={opts.opportunities}

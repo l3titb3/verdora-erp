@@ -45,6 +45,7 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   await nv.getByLabel('Số lượng').fill('1')
   await nv.getByLabel('Đơn giá').fill('80000000')
   await nv.getByLabel('Giá vốn').fill('52000000')
+  await nv.getByLabel('Nhóm chi phí (Bảng dự toán BM-KD-14)').selectOption('B')
   // Chưa bổ nhiệm PGĐ Kinh doanh: mọi báo giá trình Giám đốc
   await expect(nv.getByText(/Báo giá trình Giám đốc duyệt/)).toBeVisible()
   await nv.getByRole('button', { name: 'Lưu báo giá nháp' }).click()
@@ -109,6 +110,39 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   await expect(nv.getByRole('heading', { name: 'Cập nhật giai đoạn' })).toHaveCount(0)
   await gd.goto('/')
   await expect(gd.getByText('Tiền đã thu tháng này').locator('..')).toContainText('25,92 triệu')
+
+  // 11. Bản in theo bộ biểu mẫu BM-KD v5, dữ liệu lấy từ phiếu khảo sát, báo giá, hợp đồng
+  const contractId = contractUrl.split('/').pop()
+  const printed = async (path: string) => {
+    await gd.goto(path)
+    return gd.locator('body').innerText()
+  }
+  const survey = await printed(oppUrl.replace('/co-hoi/', '/in/khao-sat/'))
+  expect(survey).toContain('PHIẾU KHẢO SÁT HIỆN TRẠNG')
+  expect(survey).toContain('300 m2')
+  expect(survey).toContain('BM-KD-01')
+  const delivery = await printed(`/in/giao-nhan/${contractId}`)
+  expect(delivery).toContain('BIÊN BẢN GIAO NHẬN HÀNG HÓA')
+  expect(delivery).toContain('Thi công sân vườn trọn gói')
+  expect(delivery).toMatch(/Căn cứ Hợp đồng\/Đơn hàng số: .*\/HĐTC\/VDR-/)
+  const extra = await printed(`/in/phat-sinh/${contractId}`)
+  expect(extra).toContain('BIÊN BẢN XÁC NHẬN KHỐI LƯỢNG PHÁT SINH')
+  expect(extra).toMatch(/mã CT-\d{4}-001/)
+  const acceptance = await printed(`/in/nghiem-thu/${contractId}`)
+  expect(acceptance).toContain('BIÊN BẢN NGHIỆM THU')
+  expect(acceptance).toContain('Thi công sân vườn trọn gói')
+  const warranty = await printed(`/in/kiem-tra-bao-hanh/${contractId}`)
+  expect(warranty).toContain('BIÊN BẢN KIỂM TRA BẢO HÀNH')
+  // Dòng nhóm B (nhân công) không phải cây nên không đưa vào bảng kiểm tra cây
+  expect(warranty).not.toContain('Thi công sân vườn trọn gói')
+  const liquidation = await printed(`/in/thanh-ly/${contractId}`)
+  expect(liquidation).toContain('BIÊN BẢN THANH LÝ HỢP ĐỒNG')
+  expect(liquidation).toContain('đã thanh toán: 25.920.000 đồng')
+  const estimate = await printed(quoteUrl.replace('/bao-gia/', '/in/du-toan/'))
+  expect(estimate).toContain('BẢNG DỰ TOÁN CHI PHÍ')
+  expect(estimate).toMatch(/Cộng B\s+80\.000\.000/)
+  expect(estimate).toMatch(/TỔNG GIÁ TRỊ DỰ TOÁN\s+86\.400\.000/)
+  expect(estimate).toMatch(/Số: \.{5}\/\d{4}\/DT-VDR/)
 })
 
 test('phân quyền: nhân viên chỉ thấy khách mình phụ trách', async ({ browser }) => {

@@ -188,3 +188,14 @@ export const PLAN_LINES: Record<string, string> = {
 
 /** Kênh của Công ty: khách hàng tự liên hệ qua các kênh này không áp dụng chi phí môi giới (QC-KD-01 Điều 4) */
 export const COMPANY_CHANNELS = ['Zalo OA', 'Fanpage', 'TikTok', 'Google Business', 'Website']
+
+/** Nhóm chi phí của Bảng dự toán chi phí BM-KD-14 (bộ biểu mẫu VERDORA v5) */
+export const COST_GROUPS: Record<string, string> = {
+  A: 'Cây xanh, vật tư',
+  B: 'Nhân công',
+  C: 'Máy, vận chuyển',
+  D: 'Chi phí khác',
+}
+
+/** Nhu cầu ghi trên Phiếu khảo sát hiện trạng BM-KD-01 */
+export const SURVEY_NEEDS = ['Mua cây', 'Thuê cây', 'Thi công', 'Chăm sóc']

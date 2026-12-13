@@ -10,10 +10,11 @@ import { brokerQuote, type BrokerSegment, type BrokerSettings } from '@/lib/rule
 import { formatPercent, formatVnd } from '@/lib/rules/money'
 import { buttonClass } from './ui'
 import { cn } from '@/lib/cn'
+import { COST_GROUPS } from '@/lib/labels'
 
 export type EditorProduct = { id: string; code: string; name: string; spec: string | null; unit: string; listPrice: number; costPrice: number }
 export type EditorSegment = BrokerSegment & { id: string; name: string; targetMarginMin: number | null; targetMarginMax: number | null }
-export type EditorLine = { productId: string | null; name: string; spec: string; unit: string; quantity: string; unitPrice: string; unitCost: string }
+export type EditorLine = { productId: string | null; name: string; spec: string; unit: string; quantity: string; unitPrice: string; unitCost: string; costGroup: string }
 export type EditorInitial = {
   customerId: string
   opportunityId: string
@@ -48,7 +49,7 @@ type Props = {
   submitLabel: string
 }
 
-const emptyLine = (): EditorLine => ({ productId: null, name: '', spec: '', unit: '', quantity: '1', unitPrice: '', unitCost: '' })
+const emptyLine = (): EditorLine => ({ productId: null, name: '', spec: '', unit: '', quantity: '1', unitPrice: '', unitCost: '', costGroup: 'A' })
 const n = (v: string) => parseNumber(v) ?? 0
 const control = 'w-full rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15'
 
@@ -86,7 +87,7 @@ export function QuoteEditor(props: Props) {
   }
 
   const serialized = JSON.stringify(
-    lines.map((l) => ({ productId: l.productId, name: l.name.trim(), spec: l.spec.trim() || null, unit: l.unit.trim(), quantity: n(l.quantity), unitPrice: n(l.unitPrice), unitCost: n(l.unitCost) })),
+    lines.map((l) => ({ productId: l.productId, name: l.name.trim(), spec: l.spec.trim() || null, unit: l.unit.trim(), quantity: n(l.quantity), unitPrice: n(l.unitPrice), unitCost: n(l.unitCost), costGroup: l.costGroup })),
   )
 
   return (
@@ -168,6 +169,9 @@ export function QuoteEditor(props: Props) {
                       </select>
                       <input value={l.name} onChange={(e) => update(i, { name: e.target.value })} placeholder="Tên hạng mục" aria-label="Tên hạng mục" className={control} />
                       <input value={l.spec} onChange={(e) => update(i, { spec: e.target.value })} placeholder="Quy cách: H, D, chậu..." aria-label="Quy cách" className={cn(control, 'text-xs')} />
+                      <select value={l.costGroup} onChange={(e) => update(i, { costGroup: e.target.value })} aria-label="Nhóm chi phí (Bảng dự toán BM-KD-14)" className={cn(control, 'text-xs text-muted')}>
+                        {Object.entries(COST_GROUPS).map(([k, v]) => <option key={k} value={k}>Nhóm {k}: {v}</option>)}
+                      </select>
                     </td>
                     <td className="px-2 py-2"><input value={l.unit} onChange={(e) => update(i, { unit: e.target.value })} aria-label="Đơn vị tính" className={control} /></td>
                     <td className="px-2 py-2"><input value={l.quantity} onChange={(e) => update(i, { quantity: e.target.value })} inputMode="decimal" aria-label="Số lượng" className={cn(control, 'num text-right')} /></td>

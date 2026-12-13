@@ -70,6 +70,50 @@ export function DocHeader({ company, number, place = 'Khánh Hòa', date }: { co
   )
 }
 
+/**
+ * Phần đầu biên bản theo bộ biểu mẫu BM-KD v5 (BM-KD-04 đến BM-KD-10, BM-KD-14): tiêu đề thư, bên trái tên công ty,
+ * bên phải quốc hiệu, tiêu ngữ. Số văn bản và địa danh, ngày tháng chỉ in khi mẫu có (BM-KD-14).
+ */
+export function FormHeader({ company, number, dateLine }: { company: DocCompany; number?: string; dateLine?: string }) {
+  return (
+    <>
+      <Letterhead company={company} />
+      <table className="mb-2 w-full">
+        <tbody>
+          <tr className="align-top">
+            <td className="w-[42%] text-center">
+              <div className="font-bold uppercase">{company.name}</div>
+              <div className="mx-auto mt-1 w-24 border-t border-black" />
+              {number && <div className="mt-1">Số: {number}</div>}
+            </td>
+            <td className="text-center">
+              <div className="font-bold">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div className="font-bold">Độc lập - Tự do - Hạnh phúc</div>
+              <div className="mx-auto mt-1 w-40 border-t border-black" />
+              {dateLine && <div className="mt-2 italic">{dateLine}</div>}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </>
+  )
+}
+
+/** Tên biểu mẫu in đậm, cỡ lớn, căn giữa */
+export function FormTitle({ children }: { children: ReactNode }) {
+  return <h1 className="mt-3 mb-2 text-center text-xl font-bold">{children}</h1>
+}
+
+/** Ô đánh dấu trên biểu mẫu: ☒ khi đã chọn, ☐ khi để trống */
+export function Box({ checked, children }: { checked?: boolean; children: ReactNode }) {
+  return <span className="mr-3 whitespace-nowrap">{checked ? '☒' : '☐'} {children}</span>
+}
+
+/** Chỗ trống để điền tay khi phần mềm chưa có dữ liệu */
+export const DOTS = '........................................'
+export const SHORT_DOTS = '........................'
+export const BLANK_DATE = '..... /..... /20.....'
+
 /** Chân trang theo chuẩn VERDORA: vạch xanh mảnh; trái "mã biểu mẫu | tên văn bản"; phải số trang khi in */
 export function DocFooter({ code, title }: { code: string; title: string }) {
   return (

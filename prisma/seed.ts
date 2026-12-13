@@ -203,7 +203,7 @@ async function seedDemo() {
 
   async function quote(input: {
     customerId: string; opportunityId?: string; segmentId: string; createdById: string; status: Prisma.QuoteUncheckedCreateInput['status']
-    daysAgo: number; lines: Array<{ code?: string; name: string; spec?: string; unit: string; quantity: number; unitPrice: number; unitCost: number }>
+    daysAgo: number; lines: Array<{ code?: string; name: string; spec?: string; unit: string; quantity: number; unitPrice: number; unitCost: number; costGroup?: string }>
     title?: string; approvedById?: string
   }) {
     const totals = computeTotals(input.lines, company.defaultVatRate)
@@ -233,7 +233,7 @@ async function seedDemo() {
         lines: {
           create: input.lines.map((l, i) => ({
             sortOrder: i, productId: l.code ? productIds[l.code] : null, name: l.name, spec: l.spec, unit: l.unit, quantity: l.quantity,
-            unitPrice: l.unitPrice, unitCost: l.unitCost, amount: lineAmount(l), costAmount: lineCost(l),
+            unitPrice: l.unitPrice, unitCost: l.unitCost, amount: lineAmount(l), costAmount: lineCost(l), costGroup: l.costGroup ?? 'A',
           })),
         },
       },
@@ -243,7 +243,7 @@ async function seedDemo() {
   const qA = await quote({ customerId: cA, opportunityId: oA.id, segmentId: 'THI_CONG', createdById: nv, status: 'THANG', daysAgo: 55, title: 'Thi công sân vườn biệt thự', lines: [
     { code: 'CX-LV35', name: 'Lộc vừng', spec: 'H 3-3,5 m; Dg 15-18 cm', unit: 'Cây', quantity: 12, unitPrice: 4_200_000, unitCost: 2_500_000 },
     { code: 'CB-CLG', name: 'Cỏ lá gừng', spec: 'Tấm', unit: 'm2', quantity: 900, unitPrice: 78_000, unitCost: 35_000 },
-    { name: 'Nhân công trồng, hoàn thiện mặt bằng', unit: 'Gói', quantity: 1, unitPrice: 59_400_000, unitCost: 52_000_000 },
+    { name: 'Nhân công trồng, hoàn thiện mặt bằng', unit: 'Gói', quantity: 1, unitPrice: 59_400_000, unitCost: 52_000_000, costGroup: 'B' },
   ] })
   const qB = await quote({ customerId: cB, opportunityId: oB.id, segmentId: 'CHO_THUE', createdById: nv, status: 'THANG', daysAgo: 42, title: 'Cho thuê cây 12 tháng', lines: [
     { code: 'CC-KT35', name: 'Thuê cây Kim tiền chậu sứ 35 (12 tháng)', unit: 'Chậu', quantity: 20, unitPrice: 1_800_000, unitCost: 700_000 },
