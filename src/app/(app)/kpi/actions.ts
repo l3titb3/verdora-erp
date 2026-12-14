@@ -11,7 +11,7 @@ import { parseMonth } from '@/lib/rules/attendance'
 import { boardScore, checkActual, checkItems, KPI_KINDS, kpiGrade, type KpiKind } from '@/lib/rules/kpi'
 import { employeesInMonth } from '@/lib/queries/attendance'
 import { getPayrollPolicy } from '@/lib/queries/payroll'
-import { asKind, DIRECTOR_POSITION, sheetScore } from '@/lib/queries/kpi'
+import { asKind, BOARD_KPI_NOTE, DIRECTOR_POSITION, kpiApplies, sheetScore, usableTemplate } from '@/lib/queries/kpi'
 
 /** Số dòng chỉ tiêu tối đa trên một phiếu (quy chế: 04 - 06; bộ chỉ tiêu Giám đốc có 07) */
 const MAX_ITEMS = 10
@@ -56,8 +56,13 @@ export async function createKpiSheet(month: string, _prev: ActionState, fd: Form
   const employeeId = str(fd, 'employeeId')
   const employee = (await employeesInMonth(m.year, m.month)).find((e) => e.id === employeeId)
   if (!employee) return { error: 'Chọn nhân viên làm việc trong tháng' }
+  if (!kpiApplies(employee.position)) return { error: `${BOARD_KPI_NOTE}: chưa lập phiếu cho ${employee.position.name}` }
   if (await prisma.kpiSheet.findUnique({ where: { month_employeeId: { month, employeeId: employee.id } } })) return { error: 'Nhân viên đã có phiếu KPI tháng này' }
   const templateCode = str(fd, 'templateCode')
+  if (templateCode) {
+    const t = await prisma.kpiTemplate.findUnique({ where: { code: templateCode }, include: { positions: { select: { department: true } } } })
+    if (!t || !usableTemplate(t)) return { error: `${BOARD_KPI_NOTE}: chọn bộ chỉ tiêu cấp phòng` }
+  }
   const sheet = await createFromTemplate(month, employee, templateCode, user.id)
   revalidate()
   redirect(`/kpi/${sheet.id}`)
@@ -71,7 +76,7 @@ export async function createKpiSheetsForMonth(month: string, _prev: ActionState,
   if (!m) return { error: 'Tháng không hợp lệ' }
   const [employees, existing] = await Promise.all([employeesInMonth(m.year, m.month), prisma.kpiSheet.findMany({ where: { month }, select: { employeeId: true } })])
   const has = new Set(existing.map((s) => s.employeeId))
-  const todo = employees.filter((e) => !has.has(e.id) && e.position.kpiTemplateCode)
+  const todo = employees.filter((e) => !has.has(e.id) && e.position.kpiTemplateCode && kpiApplies(e.position))
   for (const e of todo) await createFromTemplate(month, e, e.position.kpiTemplateCode, user.id)
   revalidate()
   return { ok: todo.length ? `Đã lập ${todo.length} phiếu` : 'Không có nhân viên cần lập phiếu theo bộ chỉ tiêu mặc định' }

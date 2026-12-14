@@ -132,8 +132,9 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 
 - Menu "KPI cá nhân" (Giám đốc, Chủ tịch HĐTV, Kế toán), chọn tháng. "Bộ chỉ tiêu mẫu" xem 12 bộ chỉ tiêu theo 02.9.
 - Trước ngày 05: Kế toán bấm "Lập phiếu theo bộ chỉ tiêu mặc định" (hoặc "Lập phiếu" từng người, chọn bộ chỉ tiêu). Mở phiếu, nhập kế hoạch từng chỉ tiêu, sửa tên, trọng số nếu cần, bấm "Lưu chỉ tiêu". Tỷ lệ nhập dạng số thập phân (5% gõ 0,05).
-- Giám đốc vào "Việc cần làm" hoặc mở phiếu, bấm "Giao chỉ tiêu". Phiếu của Giám đốc do Chủ tịch HĐTV giao.
-- Đầu tháng sau: Kế toán nhập số thực hiện (chỉ tiêu Đạt gõ 1 hoặc 0; định tính gõ điểm 1 đến 5), bằng chứng, đánh dấu kỷ luật hoặc sự cố an toàn, bấm "Lưu kết quả". Giám đốc (phiếu Giám đốc: Chủ tịch HĐTV) bấm "Duyệt kết quả". Cần sửa: "Mở lại kết quả" và ghi lý do.
+- Giám đốc vào "Việc cần làm" hoặc mở phiếu, bấm "Giao chỉ tiêu".
+- Hiện chỉ áp dụng KPI cấp phòng: Giám đốc, Phó Giám đốc chưa lập phiếu (KPI cấp Ban điều hành xây dựng sau). Điểm KPI Giám đốc trên bảng lương do Chủ tịch HĐTV nhập.
+- Đầu tháng sau: Kế toán nhập số thực hiện (chỉ tiêu Đạt gõ 1 hoặc 0; định tính gõ điểm 1 đến 5), bằng chứng, đánh dấu kỷ luật hoặc sự cố an toàn, bấm "Lưu kết quả". Giám đốc bấm "Duyệt kết quả". Cần sửa: "Mở lại kết quả" và ghi lý do.
 - "In phiếu" để ký giấy (người được đánh giá, quản lý trực tiếp, người duyệt).
 - Sau khi duyệt hết phiếu: vào Bảng lương bấm "Tính lại" để lấy điểm.
 
