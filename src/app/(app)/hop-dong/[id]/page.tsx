@@ -19,6 +19,9 @@ import { cn } from '@/lib/cn'
 import { BrokerageCard } from './brokerage-card'
 import { ProjectCard } from './project-card'
 import { BudgetCard } from './budget-card'
+import { TeamBonusCard } from './team-bonus-card'
+import { savePenaltyRole } from '../../quy-hieu-qua/actions'
+import { POINT_ROLE_LABEL, POINT_ROLES, type PointRole } from '@/lib/rules/profit-share'
 import { approveContract, assignRoles, cancelContract, completeContract, liquidateContract, proposeContract, returnContract, reviewContract, submitContract, waiveAdvance } from '../actions'
 import { addReceivable } from '../../cong-no/actions'
 
@@ -137,6 +140,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
 
           <ProjectCard contractId={id} user={user} />
           <BudgetCard contractId={id} user={user} />
+          <TeamBonusCard contractId={id} user={user} />
 
           {c.status !== 'HUY' && (
             <Card title="Biểu mẫu in (bộ biểu mẫu VERDORA v5)">
@@ -250,6 +254,21 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
               </ul>
               {salesPointsExcluded(c.salesRoleId, c.brokerRegistration) && (
                 <div className="mt-3"><Notice tone="indigo">Người phụ trách vai trò Kinh doanh hưởng khoản chi môi giới: hợp đồng không tính điểm vai trò Kinh doanh vào Quỹ hiệu quả quý (QC-KD-01 Điều 8.2).</Notice></div>
+              )}
+              {c.penaltyRole && (
+                <div className="mt-3"><Notice tone="red">Giảm điểm vai trò {POINT_ROLE_LABEL[c.penaltyRole as PointRole] ?? c.penaltyRole}: {c.penaltyNote} (05.1 Điều 7.3)</Notice></div>
+              )}
+              {can.proposeFund(user) && ['HOAN_THANH', 'THANH_LY', 'DA_KY'].includes(c.status) && (
+                <details className="mt-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-brand">Vai trò chịu trách nhiệm giảm điểm (05.1 Điều 7.3)</summary>
+                  <div className="mt-3">
+                    <ActionForm action={savePenaltyRole.bind(null, id)} submitLabel="Lưu" size="sm">
+                      <p className="text-xs text-muted">Hợp đồng chi vượt dự toán từ 5% hoặc có khiếu nại chất lượng có căn cứ: điểm của vai trò chịu trách nhiệm giảm 50%.</p>
+                      <Field label="Vai trò"><Select name="penaltyRole" defaultValue={c.penaltyRole ?? ''} placeholder="Không giảm điểm" options={POINT_ROLES.map((r) => ({ value: r, label: POINT_ROLE_LABEL[r] }))} /></Field>
+                      <Field label="Lý do"><Input name="penaltyNote" defaultValue={c.penaltyNote ?? ''} /></Field>
+                    </ActionForm>
+                  </div>
+                </details>
               )}
               {can.assignRoles(user) && (
                 <details className="mt-4">

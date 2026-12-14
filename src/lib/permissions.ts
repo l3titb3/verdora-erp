@@ -106,6 +106,14 @@ export const can = {
    * đánh giá (02.5 Điều 6, 6a khoản 1)
    */
   decideKpi: (u: U, sheet: { forDirector: boolean }) => (sheet.forDirector ? u.isChairman : is(u, 'GIAM_DOC')),
+  /** Xem phân bổ lợi nhuận, Quỹ hiệu quả quý (05.1 Điều 2.4: công khai cho người được hưởng; HĐTV phê duyệt) */
+  viewProfitShare: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Lập số liệu phân bổ: Phòng HCKT (Kế toán), Giám đốc (05.1 Điều 2.4, 9d) */
+  manageProfitShare: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Duyệt thưởng đội thi công (05.1 Điều 2.4); đề xuất Quỹ hiệu quả quý trình HĐTV (Điều 9d) */
+  proposeFund: (u: U) => is(u, 'GIAM_DOC'),
+  /** HĐTV phê duyệt Quỹ hiệu quả quý; phần của Giám đốc do Chủ tịch HĐTV biểu quyết, Giám đốc không tự duyệt (05.1 Điều 9d) */
+  approveFund: (u: U) => u.isChairman,
   /**
    * Ghi nhận ký hợp đồng lao động: người ký phía Công ty. Hợp đồng với Giám đốc: Chủ tịch HĐTV ký theo nghị quyết HĐTV
    * (Điều lệ Điều 12.2.đ); hợp đồng khác: Giám đốc

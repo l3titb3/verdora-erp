@@ -94,6 +94,11 @@ model User {
   kpiSheetsCreated   KpiSheet[]       @relation("KpiSheetCreator")
   kpiSheetsAssigned  KpiSheet[]       @relation("KpiSheetAssigner")
   kpiSheetsApproved  KpiSheet[]       @relation("KpiSheetApprover")
+  teamBonusCreated   TeamBonus[]      @relation("TeamBonusCreator")
+  teamBonusApproved  TeamBonus[]      @relation("TeamBonusApprover")
+  fundsCreated       QuarterFund[]    @relation("FundCreator")
+  fundsProposed      QuarterFund[]    @relation("FundProposer")
+  fundsApproved      QuarterFund[]    @relation("FundApprover")
 }
 
 model Session {
@@ -644,6 +649,9 @@ model Contract {
   rolesAssignedById String?
   rolesAssignedBy  User?          @relation("ContractRolesAssigner", fields: [rolesAssignedById], references: [id])
   rolesAssignedAt  DateTime?
+  /// Vai trò chịu trách nhiệm (KD, KT, DH) khi chi vượt dự toán từ 5% hoặc có khiếu nại chất lượng có căn cứ: điểm giảm 50% (05.1 Điều 7.3)
+  penaltyRole      String?
+  penaltyNote      String?
   completedAt      DateTime?
   liquidatedAt     DateTime?
   note             String?
@@ -659,6 +667,8 @@ model Contract {
   budget          ProjectBudget?
   costs           ProjectCost[]
   tenders         Tender[]
+  teamBonus       TeamBonus?
+  fundCredits     QuarterFundContract[]
 
   @@unique([type, year, seq])
   @@index([customerId])
@@ -1567,4 +1577,179 @@ model KpiItem {
   points    Float?
   /// Nguồn số liệu, bằng chứng
   evidence  String?
+}
+
+/// Tham số phân bổ lợi nhuận (Quy chế 05.1; mô hình 05.3 sheet "Tham so"). Một dòng duy nhất, Giám đốc sửa khi HĐTV điều chỉnh quy chế
+model ProfitSharePolicy {
+  id                 Int      @id @default(1)
+  /// Tỷ lệ vai trò Kinh doanh - Kỹ thuật - Điều hành (%), 05.1 Điều 7.1
+  roleSalesPct       Float    @default(40)
+  roleTechPct        Float    @default(40)
+  roleOpsPct         Float    @default(20)
+  /// Giảm điểm vai trò chịu trách nhiệm (%), 05.1 Điều 7.3
+  pointPenaltyPct    Float    @default(50)
+  /// Thưởng đội: % LNĐG, % tiền công của đội, áp dụng mức thấp hơn (05.1 Điều 6.1)
+  teamBonusProfitPct Float    @default(5)
+  teamBonusLaborPct  Float    @default(10)
+  /// Chi thưởng đội trong số ngày kể từ khi nghiệm thu và thu được tiền (05.1 Điều 6.4)
+  teamBonusPayDays   Int      @default(10)
+  /// Quỹ hiệu quả quý, % lợi nhuận trước thưởng của quý (05.1 Điều 9a.2)
+  quarterFundPct     Float    @default(15)
+  /// Tầng Ban Giám đốc khi có nhân sự cố định (%), 05.1 Điều 9b.2
+  boardTierPct       Float    @default(60)
+  /// Chi ngay (%), giữ lại phần còn lại đến quyết toán năm (05.1 Điều 9c)
+  fundPayNowPct      Float    @default(70)
+  /// Chi trong số ngày kể từ ngày HĐTV phê duyệt (05.1 Điều 9c.1)
+  fundPayDays        Int      @default(15)
+  /// KPI cá nhân bình quân quý tối thiểu để được chia tầng nhân viên (05.1 Điều 9b.2)
+  staffMinKpi        Float    @default(70)
+  updatedAt          DateTime @updatedAt
+}
+
+/// Thưởng đội thi công, chăm sóc theo công trình (Lớp A, 05.1 Điều 6)
+model TeamBonus {
+  id               String            @id @default(cuid())
+  contractId       String            @unique
+  contract         Contract          @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  /// 04 điều kiện (Điều 6.2)
+  firstPass        Boolean           @default(false)
+  onTime           Boolean           @default(false)
+  noSafetyIncident Boolean           @default(false)
+  noComplaint      Boolean           @default(false)
+  /// Tổ đội giao khoán: thưởng theo hợp đồng giao khoán (Mẫu 03.8), không chi theo lợi nhuận (Điều 6.4)
+  lumpSum          Boolean           @default(false)
+  /// Tổng tiền công của đội tại công trình (chưa VAT)
+  teamLabor        Float             @default(0)
+  /// Số thưởng chốt khi Giám đốc duyệt
+  amount           Float             @default(0)
+  /// NHAP, DA_DUYET, DA_CHI
+  status           String            @default("NHAP")
+  note             String?
+  createdById      String
+  createdBy        User              @relation("TeamBonusCreator", fields: [createdById], references: [id])
+  approvedById     String?
+  approvedBy       User?             @relation("TeamBonusApprover", fields: [approvedById], references: [id])
+  approvedAt       DateTime?
+  paidAt           DateTime?
+  members          TeamBonusMember[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+/// Thành viên đội và điểm chia thưởng = Ngày công x Hệ số tay nghề x Hệ số đánh giá (05.1 Điều 6.3)
+model TeamBonusMember {
+  id          String    @id @default(cuid())
+  teamBonusId String
+  teamBonus   TeamBonus @relation(fields: [teamBonusId], references: [id], onDelete: Cascade)
+  sortOrder   Int
+  name        String
+  /// TO_TRUONG, THO_CHINH, THO_PHU
+  skill       String
+  days        Float
+  rating      Float
+  points      Float     @default(0)
+  share       Float     @default(0)
+}
+
+/// Quỹ hiệu quả quý (Lớp B, 05.1 Điều 8 - 9d; mô hình 05.3 sheet "Quy", "Chia quy BGD")
+model QuarterFund {
+  /// YYYY-Qn
+  id                String                @id
+  year              Int
+  quarter           Int
+  /// NHAP, DE_XUAT (Giám đốc đề xuất), DA_DUYET (HĐTV phê duyệt)
+  status            String                @default("NHAP")
+  /// Số liệu kế toán của quý (chưa VAT)
+  revenue           Float                 @default(0)
+  grossProfit       Float                 @default(0)
+  actualOverhead    Float                 @default(0)
+  teamBonus         Float                 @default(0)
+  profitBeforeBonus Float                 @default(0)
+  /// Lũy kế các quý trước trong năm (05.3 sheet "Quy" cột E)
+  priorProfit       Float                 @default(0)
+  priorFunds        Float                 @default(0)
+  ytdProfit         Float                 @default(0)
+  cashFlowPositive  Boolean               @default(false)
+  cashReserveOk     Boolean               @default(false)
+  /// Tỷ lệ nợ quá hạn trên 30 ngày (%) cuối quý và ngưỡng áp dụng
+  overdueRatio      Float                 @default(0)
+  overdueLimit      Float                 @default(15)
+  hasStaff          Boolean               @default(false)
+  eligible          Boolean               @default(false)
+  fund              Float                 @default(0)
+  boardTier         Float                 @default(0)
+  staffTier         Float                 @default(0)
+  payNow            Float                 @default(0)
+  held              Float                 @default(0)
+  /// Tham số áp dụng khi tính (05.1), lưu lại để đối chiếu
+  policy            Json?
+  warnings          Json?
+  note              String?
+  /// Số nghị quyết HĐTV phê duyệt (Điều 9d)
+  resolutionNo      String?
+  createdById       String
+  createdBy         User                  @relation("FundCreator", fields: [createdById], references: [id])
+  proposedById      String?
+  proposedBy        User?                 @relation("FundProposer", fields: [proposedById], references: [id])
+  proposedAt        DateTime?
+  approvedById      String?
+  approvedBy        User?                 @relation("FundApprover", fields: [approvedById], references: [id])
+  approvedAt        DateTime?
+  contracts         QuarterFundContract[]
+  lines             QuarterFundLine[]
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+}
+
+/// LNĐG đã thu của hợp đồng ghi điểm trong quý: phần thu thêm sau các quý đã duyệt (05.1 Điều 2.1, 7)
+model QuarterFundContract {
+  id                    String      @id @default(cuid())
+  fundId                String
+  fund                  QuarterFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  contractId            String
+  contract              Contract    @relation(fields: [contractId], references: [id])
+  projectCode           String
+  title                 String
+  revenue               Float
+  contribution          Float
+  meetsFloor            Boolean
+  collectedRatio        Float
+  /// LNĐG đã thu tính điểm, lũy kế đến cuối quý
+  contributionCollected Float
+  /// Đã ghi điểm ở các quý trước đã duyệt
+  creditedBefore        Float
+  /// Ghi điểm quý này
+  credited              Float
+  salesUserId           String?
+  techUserId            String?
+  opsUserId             String?
+  salesExcluded         Boolean
+  penaltyRole           String?
+
+  @@index([contractId])
+}
+
+/// Dòng chia Quỹ hiệu quả quý: tầng Ban Giám đốc theo điểm đóng góp, tầng nhân viên theo lương chức danh x KPI x số tháng (05.1 Điều 9b)
+model QuarterFundLine {
+  id          String      @id @default(cuid())
+  fundId      String
+  fund        QuarterFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  sortOrder   Int
+  /// BGD, NV
+  tier        String
+  userId      String?
+  employeeId  String?
+  name        String
+  title       String?
+  salesPts    Float       @default(0)
+  techPts     Float       @default(0)
+  opsPts      Float       @default(0)
+  titleSalary Float?
+  avgKpi      Float?
+  months      Int?
+  weight      Float
+  share       Float
+  payNow      Float
+  held        Float
+  note        String?
 }

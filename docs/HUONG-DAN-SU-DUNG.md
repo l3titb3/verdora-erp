@@ -138,6 +138,15 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - "In phiếu" để ký giấy (người được đánh giá, quản lý trực tiếp, người duyệt).
 - Sau khi duyệt hết phiếu: vào Bảng lương bấm "Tính lại" để lấy điểm.
 
+## Thưởng đội thi công, Quỹ hiệu quả quý (05.1)
+
+- Thưởng đội: trong trang hợp đồng có mã công trình, thẻ "Thưởng đội thi công, chăm sóc". Người phụ trách Kỹ thuật hoặc Kế toán đánh dấu 04 điều kiện, kiểm tra tiền công của đội, nhập thành viên (tay nghề, ngày công, hệ số đánh giá), bấm "Lưu phiếu thưởng đội". Sau nghiệm thu, Giám đốc vào "Việc cần làm" hoặc trang hợp đồng bấm "Duyệt thưởng đội". Kế toán chi xong bấm "Ghi nhận đã chi".
+- Vai trò chịu trách nhiệm giảm điểm: Giám đốc mở "Vai trò chịu trách nhiệm giảm điểm" trong thẻ "Phiếu giao vai trò" của hợp đồng vượt dự toán từ 5% hoặc bị khiếu nại có căn cứ, chọn vai trò và ghi lý do.
+- Quỹ quý: menu "Quỹ hiệu quả quý" (Giám đốc, Chủ tịch HĐTV, Kế toán), mặc định mở quý trước. Trước ngày 15 tháng đầu quý sau, Kế toán nhập doanh thu thuần, lợi nhuận gộp, chi phí chung thực tế, thưởng đội, tỷ lệ nợ quá hạn, đánh dấu 02 điều kiện dòng tiền và số dư tiền, bấm "Tính quỹ". Duyệt bảng lương các tháng trong quý trước khi tính để có tầng nhân viên.
+- Giám đốc bấm "Đề xuất trình HĐTV". Chủ tịch HĐTV nhập số nghị quyết, bấm "HĐTV phê duyệt". Cần sửa: "Trả lại để sửa" (ghi lý do).
+- "In bảng chia" để trình ký và lấy chữ ký người nhận (cột Ký nhận). Kế toán ghi khoản chi vào "Thưởng khác" của bảng lương tháng chi trả để khấu trừ thuế TNCN.
+- "Tham số": Giám đốc sửa tỷ lệ khi HĐTV sửa quy chế.
+
 ## Bảng lương
 
 - Menu "Bảng lương" (Giám đốc, Chủ tịch HĐTV, Kế toán). Mặc định mở tháng trước.

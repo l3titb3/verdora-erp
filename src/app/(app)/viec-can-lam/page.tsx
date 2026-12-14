@@ -53,6 +53,18 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     kpiQueue.set(s.month, q)
   }
   const kpiRows = [...kpiQueue].filter(([, q]) => q.assign + q.approve > 0)
+  // Quỹ hiệu quả quý chờ Giám đốc đề xuất, chờ HĐTV phê duyệt (05.1 Điều 9d.1); thưởng đội thi công (05.1 Điều 6) chờ Giám đốc phê duyệt (05.1 Điều 2.4)
+  const fundQueue = can.proposeFund(user) || can.approveFund(user)
+    ? (await prisma.quarterFund.findMany({ where: { status: { in: ['NHAP', 'DE_XUAT'] } }, orderBy: { id: 'asc' }, select: { id: true, status: true } }))
+        .filter((f) => (f.status === 'NHAP' ? can.proposeFund(user) : can.approveFund(user)))
+    : []
+  const teamBonusQueue = can.proposeFund(user)
+    ? await prisma.teamBonus.findMany({
+        where: { status: 'NHAP', members: { some: {} }, contract: { completedAt: { not: null } } },
+        select: { contractId: true, contract: { select: { projectCode: true, title: true } } },
+      })
+    : []
+  const qq = (k: string) => `Quý ${k.slice(6)}/${k.slice(0, 4)}`
 
   return (
     <>
@@ -91,6 +103,26 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
               <li key={month}>
                 <Link href={`/kpi?thang=${month}`} className="font-semibold text-brand hover:underline">
                   Tháng {mm(month)}: {[q.assign && `${q.assign} phiếu chờ giao chỉ tiêu`, q.approve && `${q.approve} phiếu đã nhập đủ kết quả, chờ duyệt`].filter(Boolean).join('; ')}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {fundQueue.length + teamBonusQueue.length > 0 && (
+        <Card title="Phân bổ lợi nhuận chờ đề xuất, duyệt" className="mb-6">
+          <ul className="space-y-1 text-sm">
+            {fundQueue.map((f) => (
+              <li key={f.id}>
+                <Link href={`/quy-hieu-qua?quy=${f.id}`} className="font-semibold text-brand hover:underline">
+                  Quỹ hiệu quả {qq(f.id)} {f.status === 'NHAP' ? 'chờ Giám đốc đề xuất trình HĐTV' : 'chờ HĐTV phê duyệt'}
+                </Link>
+              </li>
+            ))}
+            {teamBonusQueue.map((t) => (
+              <li key={t.contractId}>
+                <Link href={`/hop-dong/${t.contractId}`} className="font-semibold text-brand hover:underline">
+                  Thưởng đội thi công {t.contract.projectCode ?? t.contract.title} chờ Giám đốc duyệt
                 </Link>
               </li>
             ))}
