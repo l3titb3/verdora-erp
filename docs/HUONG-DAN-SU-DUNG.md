@@ -118,6 +118,16 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - Chấm dứt: mở "Chấm dứt hợp đồng" ở dòng hợp đồng, ghi ngày làm việc cuối cùng, lý do; chọn "Nhân viên nghỉ việc từ ngày này" nếu nghỉ hẳn.
 - "Thang lương, chức danh": xem Phụ lục 01 và bảng Lương chức danh của Quy chế tiền lương 02.4.
 
+## Chấm công, nghỉ phép, làm thêm giờ
+
+- Menu "Chấm công, nghỉ phép" (Giám đốc, Chủ tịch HĐTV, Kế toán).
+- Đầu năm: mục "Ngày nghỉ lễ, tết" nhập các ngày nghỉ theo thông báo của Nhà nước (kể cả ngày nghỉ bù).
+- Đầu tháng: "Bảng chấm công" chọn tháng, bấm "Điền công theo lịch" (ngày làm việc ghi X, ngày lễ ghi L; chỉ điền ngày còn trống). Bấm tên nhân viên để sửa từng ngày theo ký hiệu BM-NS-15 và đánh dấu ngày công trình ngoài 10 km.
+- Đơn nghỉ (BM-NS-08): mục "Nghỉ phép, nghỉ việc riêng" ghi đơn; Giám đốc bấm "Duyệt" hoặc "Không duyệt" (ghi lý do). Đơn được duyệt tự ghi P, R, K hoặc O vào bảng công. Bảng "Phép năm" cho biết số ngày được nghỉ, đã nghỉ, còn lại.
+- Phiếu làm thêm giờ (BM-NS-09): mục "Làm thêm giờ" ghi từng người, từng ngày; ban ngày và ban đêm ghi hai phiếu. Phần mềm tự xác định ngày thường, ngày nghỉ hằng tuần, ngày lễ và chặn khi vượt giới hạn giờ. Giám đốc duyệt.
+- Đơn nghỉ, phiếu làm thêm chờ duyệt hiện ở "Việc cần làm" của Giám đốc.
+- Trước ngày 02 tháng sau: Giám đốc bấm "Chốt công tháng". Cần sửa sau khi chốt: Giám đốc "Mở lại công tháng" và ghi lý do.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).

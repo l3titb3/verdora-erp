@@ -81,6 +81,12 @@ model User {
   employee           Employee?        @relation("EmployeeUser")
   laborCreated       LaborContract[]  @relation("LaborCreator")
   laborSigned        LaborContract[]  @relation("LaborSigner")
+  attendanceUpdated  Attendance[]     @relation("AttendanceUpdater")
+  timesheetsClosed   TimesheetMonth[] @relation("TimesheetCloser")
+  leavesCreated      LeaveRequest[]   @relation("LeaveCreator")
+  leavesDecided      LeaveRequest[]   @relation("LeaveDecider")
+  overtimeCreated    Overtime[]       @relation("OvertimeCreator")
+  overtimeDecided    Overtime[]       @relation("OvertimeDecider")
 }
 
 model Session {
@@ -1134,6 +1140,9 @@ model Employee {
   leftDate        DateTime?
   note            String?
   contracts       LaborContract[]
+  attendance      Attendance[]
+  leaves          LeaveRequest[]
+  overtime        Overtime[]
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 }
@@ -1184,4 +1193,104 @@ model LaborContract {
   updatedAt        DateTime       @updatedAt
 
   @@index([employeeId])
+}
+
+/// Ngày nghỉ lễ, tết hưởng nguyên lương trong năm (Điều 112 BLLĐ; Nội quy lao động Điều 6.2). Kế toán nhập theo thông báo của Nhà nước hằng năm.
+model Holiday {
+  date      DateTime @id
+  name      String
+  createdAt DateTime @default(now())
+}
+
+/// Bảng chấm công: một dòng cho một người, một ngày (Mẫu BM-NS-15)
+model Attendance {
+  id          String       @id @default(cuid())
+  employeeId  String
+  employee    Employee     @relation(fields: [employeeId], references: [id])
+  date        DateTime
+  /// X, N, P, L, R, K, O, M (src/lib/rules/attendance.ts)
+  code        String
+  /// Ngày công tại công trình ngoài phạm vi 10 km, đi bằng xe cá nhân (02.4 Điều 6)
+  farSite     Boolean      @default(false)
+  /// Ghi từ đơn nghỉ đã duyệt
+  leaveId     String?
+  leave       LeaveRequest? @relation(fields: [leaveId], references: [id], onDelete: SetNull)
+  note        String?
+  updatedById String
+  updatedBy   User         @relation("AttendanceUpdater", fields: [updatedById], references: [id])
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([date])
+}
+
+/// Chốt công tháng (02.4 Điều 11.3: chốt công trước ngày 02 tháng sau)
+model TimesheetMonth {
+  /// YYYY-MM
+  id         String    @id
+  closedAt   DateTime?
+  closedById String?
+  closedBy   User?     @relation("TimesheetCloser", fields: [closedById], references: [id])
+  updatedAt  DateTime  @updatedAt
+}
+
+/// Đơn xin nghỉ phép, nghỉ việc riêng (Mẫu BM-NS-08)
+model LeaveRequest {
+  id           String       @id @default(cuid())
+  employeeId   String
+  employee     Employee     @relation(fields: [employeeId], references: [id])
+  /// PHEP_NAM, VIEC_RIENG, KHONG_LUONG, OM_DAU
+  kind         String
+  /// Lý do nghỉ việc riêng có lương: KET_HON, CON_KET_HON, TANG
+  reason       String?
+  fromDate     DateTime
+  toDate       DateTime
+  /// Số ngày làm việc theo lịch trong khoảng nghỉ
+  days         Float
+  note         String?
+  /// Cảnh báo đăng ký muộn so với Nội quy Điều 6.3 (ghi lại khi lập đơn)
+  noticeWarning String?
+  /// CHO_DUYET, DA_DUYET, TU_CHOI, HUY
+  status       String       @default("CHO_DUYET")
+  createdById  String
+  createdBy    User         @relation("LeaveCreator", fields: [createdById], references: [id])
+  decidedById  String?
+  decidedBy    User?        @relation("LeaveDecider", fields: [decidedById], references: [id])
+  decidedAt    DateTime?
+  decisionNote String?
+  attendance   Attendance[]
+  createdAt    DateTime     @default(now())
+
+  @@index([employeeId, fromDate])
+}
+
+/// Phiếu đề nghị làm thêm giờ (Mẫu BM-NS-09): một dòng cho một người, một ngày, một khung giờ (ban ngày hoặc ban đêm)
+model Overtime {
+  id           String    @id @default(cuid())
+  employeeId   String
+  employee     Employee  @relation(fields: [employeeId], references: [id])
+  date         DateTime
+  /// NGAY_THUONG, NGHI_TUAN, LE_TET
+  kind         String
+  /// Làm thêm vào ban đêm (22h - 6h)
+  night        Boolean   @default(false)
+  hours        Float
+  /// Ví dụ 17h30 - 19h30
+  timeRange    String?
+  reason       String
+  /// Mã công trình (nếu có)
+  projectCode  String?
+  /// Người lao động đồng ý (ký trên phiếu)
+  agreed       Boolean   @default(false)
+  /// CHO_DUYET, DA_DUYET, TU_CHOI, HUY
+  status       String    @default("CHO_DUYET")
+  createdById  String
+  createdBy    User      @relation("OvertimeCreator", fields: [createdById], references: [id])
+  decidedById  String?
+  decidedBy    User?     @relation("OvertimeDecider", fields: [decidedById], references: [id])
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime  @default(now())
+
+  @@index([employeeId, date])
 }

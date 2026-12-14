@@ -29,6 +29,10 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   ])
   // Hợp đồng lao động sắp hết hạn, đã hết hạn, hết thử việc: Phòng HCKT theo dõi (02.1)
   const hr = can.manageHr(user) ? (await employeesWithStatus({ includeLeft: false })).filter((r) => r.alerts.some((a) => a.level !== 'blue')) : []
+  // Đơn nghỉ, phiếu làm thêm giờ chờ Giám đốc duyệt (Nội quy Điều 4.1; Mẫu BM-NS-08, BM-NS-09)
+  const [pendingLeave, pendingOvertime] = can.approveTime(user)
+    ? await Promise.all([prisma.leaveRequest.count({ where: { status: 'CHO_DUYET' } }), prisma.overtime.count({ where: { status: 'CHO_DUYET' } })])
+    : [0, 0]
 
   return (
     <>
@@ -44,6 +48,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           )
         }
       />
+      {pendingLeave + pendingOvertime > 0 && (
+        <Card title="Chấm công chờ Giám đốc duyệt" className="mb-6">
+          <ul className="space-y-1 text-sm">
+            {pendingLeave > 0 && <li><Link href="/cham-cong/nghi-phep" className="font-semibold text-brand hover:underline">{pendingLeave} đơn nghỉ</Link></li>}
+            {pendingOvertime > 0 && <li><Link href="/cham-cong/lam-them" className="font-semibold text-brand hover:underline">{pendingOvertime} phiếu làm thêm giờ</Link></li>}
+          </ul>
+        </Card>
+      )}
       {hr.length > 0 && (
         <Card title={`Hợp đồng lao động cần xử lý (${hr.length})`} className="mb-6">
           <ul className="space-y-2 text-sm">
