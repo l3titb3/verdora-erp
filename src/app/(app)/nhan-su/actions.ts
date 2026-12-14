@@ -45,8 +45,10 @@ async function employeeFields(fd: FormData) {
   const gender = str(fd, 'gender')
   if (gender && gender !== 'NAM' && gender !== 'NU') return { error: 'Giới tính không hợp lệ' }
   const userId = str(fd, 'userId')
+  const dependents = num(fd, 'dependents') ?? 0
+  if (!Number.isInteger(dependents) || dependents < 0 || dependents > 20) return { error: 'Số người phụ thuộc không hợp lệ' }
   return {
-    data: { fullName, positionId, startDate, birthDate, gender, phone: str(fd, 'phone'), userId, relatedToMember: bool(fd, 'relatedToMember'), note: str(fd, 'note') },
+    data: { fullName, positionId, startDate, birthDate, gender, phone: str(fd, 'phone'), userId, relatedToMember: bool(fd, 'relatedToMember'), dependents, taxCommitment: bool(fd, 'taxCommitment'), note: str(fd, 'note') },
   }
 }
 

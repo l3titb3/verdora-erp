@@ -101,6 +101,7 @@ test('chấm công: ngày lễ, điền công, nghỉ phép, làm thêm giờ tr
   await expect(gd.getByText('Đã duyệt', { exact: true })).toBeVisible()
   await gd.goto('/cham-cong/lam-them?thang=2027-01')
   await gd.getByRole('button', { name: 'Duyệt', exact: true }).click()
+  await expect(gd.getByRole('button', { name: 'Duyệt', exact: true })).toHaveCount(0)
   await expect(gd.getByRole('cell', { name: '150%' })).toBeVisible()
 
   // Bảng công: 02 ngày phép, 02 giờ làm thêm, 01 ngày công trình ngoài 10 km

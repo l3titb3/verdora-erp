@@ -189,6 +189,7 @@ export async function reopenMonth(key: string, _prev: ActionState, fd: FormData)
   if (!can.approveTime(user)) return { error: 'Giám đốc mở lại công tháng' }
   const reason = str(fd, 'reason')
   if (!reason) return { error: 'Ghi lý do mở lại' }
+  if ((await prisma.payroll.findUnique({ where: { id: key } }))?.status === 'DA_DUYET') return { error: 'Bảng lương tháng đã duyệt; mở lại bảng lương trước khi mở lại công' }
   await prisma.$transaction(async (tx) => {
     await tx.timesheetMonth.update({ where: { id: key }, data: { closedAt: null, closedById: null } })
     await audit(tx, { userId: user.id, action: 'CAP_NHAT', entity: 'Timesheet', entityId: key, detail: `Mở lại công tháng: ${reason}` })

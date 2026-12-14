@@ -23,9 +23,11 @@ export function EmployeeFields({ employee, positions, users }: { employee?: Empl
         <Field label="Tài khoản phần mềm" hint="Gắn khi nhân viên có tài khoản đăng nhập">
           <Select name="userId" defaultValue={employee?.userId ?? ''} placeholder="Không có" options={users.map((u) => ({ value: u.id, label: `${u.name} (${u.email})` }))} />
         </Field>
+        <Field label="Số người phụ thuộc" hint="Đã đăng ký giảm trừ gia cảnh với cơ quan thuế"><Input name="dependents" type="number" min={0} step={1} defaultValue={employee?.dependents ?? 0} /></Field>
         {employee && <Field label="Ngày nghỉ việc" hint="Ghi khi đã chấm dứt hợp đồng cuối cùng"><Input name="leftDate" type="date" defaultValue={toInputDate(employee.leftDate)} /></Field>}
       </FormGrid>
       <Checkbox name="relatedToMember" defaultChecked={employee?.relatedToMember ?? false} label="Là thành viên công ty hoặc người có liên quan của thành viên (hợp đồng Phó Giám đốc cần HĐTV chấp thuận, 02.4 Điều 3c khoản 4)" />
+      <Checkbox name="taxCommitment" defaultChecked={employee?.taxCommitment ?? false} label="Đã nộp bản cam kết thu nhập theo mẫu của cơ quan thuế (hợp đồng dưới 03 tháng, thử việc: không khấu trừ 10% thuế TNCN)" />
       <Field label="Ghi chú"><Textarea name="note" rows={2} defaultValue={employee?.note ?? ''} /></Field>
       <p className="text-xs text-muted">Không nhập số định danh cá nhân, nơi cư trú, số tài khoản vào phần mềm: các thông tin này ghi trên hợp đồng giấy và hồ sơ nhân sự lưu tại Phòng HCKT (Luật Bảo vệ dữ liệu cá nhân 91/2025).</p>
     </>

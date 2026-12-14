@@ -27,7 +27,7 @@ import {
   Users,
   Wallet,
   X,
-  type LucideIcon, HardHat, FileSpreadsheet, Gavel, IdCard, CalendarCheck } from 'lucide-react'
+  type LucideIcon, HardHat, FileSpreadsheet, Gavel, IdCard, CalendarCheck, Banknote } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { logout } from '@/lib/session-actions'
 
@@ -75,6 +75,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl, 
       items: [
         { href: '/nhan-su', label: 'Nhân sự, hợp đồng LĐ', icon: IdCard, hidden: !showHr },
         { href: '/cham-cong', label: 'Chấm công, nghỉ phép', icon: CalendarCheck, hidden: !showHr },
+        { href: '/bang-luong', label: 'Bảng lương', icon: Banknote, hidden: !showHr },
       ],
     },
     {

@@ -33,6 +33,10 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const [pendingLeave, pendingOvertime] = can.approveTime(user)
     ? await Promise.all([prisma.leaveRequest.count({ where: { status: 'CHO_DUYET' } }), prisma.overtime.count({ where: { status: 'CHO_DUYET' } })])
     : [0, 0]
+  // KPI Công ty chờ Chủ tịch HĐTV xác nhận; bảng lương chờ Giám đốc duyệt (02.4 Điều 7.1, Điều 11.3)
+  const kpiToConfirm = user.isChairman ? await prisma.companyKpiMonth.findMany({ where: { confirmedAt: null }, orderBy: { id: 'asc' }, select: { id: true } }) : []
+  const payrollToApprove = can.approvePayroll(user) ? await prisma.payroll.findMany({ where: { status: 'NHAP' }, orderBy: { id: 'asc' }, select: { id: true } }) : []
+  const mm = (k: string) => `${k.slice(5)}/${k.slice(0, 4)}`
 
   return (
     <>
@@ -53,6 +57,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <ul className="space-y-1 text-sm">
             {pendingLeave > 0 && <li><Link href="/cham-cong/nghi-phep" className="font-semibold text-brand hover:underline">{pendingLeave} đơn nghỉ</Link></li>}
             {pendingOvertime > 0 && <li><Link href="/cham-cong/lam-them" className="font-semibold text-brand hover:underline">{pendingOvertime} phiếu làm thêm giờ</Link></li>}
+          </ul>
+        </Card>
+      )}
+      {kpiToConfirm.length + payrollToApprove.length > 0 && (
+        <Card title="Tiền lương chờ xác nhận, duyệt" className="mb-6">
+          <ul className="space-y-1 text-sm">
+            {kpiToConfirm.map((k) => <li key={`k${k.id}`}><Link href={`/bang-luong?thang=${k.id}`} className="font-semibold text-brand hover:underline">KPI Công ty tháng {mm(k.id)} chờ Chủ tịch HĐTV xác nhận</Link></li>)}
+            {payrollToApprove.map((p) => <li key={`p${p.id}`}><Link href={`/bang-luong?thang=${p.id}`} className="font-semibold text-brand hover:underline">Bảng lương tháng {mm(p.id)} chờ Giám đốc duyệt</Link></li>)}
           </ul>
         </Card>
       )}
