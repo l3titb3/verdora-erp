@@ -83,6 +83,13 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - Bảng so sánh dự toán với thực tế cập nhật ngay; tổng chi vượt dự toán từ 5% hiện cảnh báo đỏ.
 - Sau nghiệm thu, Giám đốc mở "Chốt quyết toán", nhập doanh thu thuần đã nghiệm thu (chưa VAT) và bấm chốt trong 10 ngày.
 
+## Báo cáo tuần, tháng
+
+- Menu "Báo cáo tuần, tháng". Chọn "Báo cáo tuần" (giao ban 07h00 thứ Hai) hoặc "Báo cáo tháng" (nộp trước ngày 03 tháng sau); mặc định là kỳ vừa kết thúc, bấm mũi tên để xem kỳ trước, kỳ sau.
+- Nội dung: Tổng hợp; Doanh số (hợp đồng ký theo mảng L1-L6, theo nhân viên, danh sách); Khách hàng tiềm năng (cơ hội mới, cơ hội theo giai đoạn, báo giá gửi, kết quả báo giá, hoạt động chăm sóc); Công nợ (tiền thu, nợ theo tuổi nợ); Công trình (tiến độ, bước quá hạn, tỷ lệ cây sống, chi phí so với dự toán). Báo cáo tháng thêm Kết quả kinh doanh theo mảng.
+- "Tải Excel" tải tệp .xlsx, mỗi phần một trang tính, số tiền giữ dạng số để cộng, lọc tiếp trong Excel.
+- Nhân viên kinh doanh chỉ thấy số liệu mình phụ trách; Giám đốc, Chủ tịch HĐTV, Kế toán thấy toàn công ty.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).

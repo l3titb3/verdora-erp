@@ -168,6 +168,23 @@ Mã: `src/lib/rules/settlement.ts`. Số tiền chưa VAT, theo cột của mô 
 - Tiền đã thu đổi về chưa VAT theo tỷ lệ giá trị trước thuế / tổng giá trị hợp đồng.
 - Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Phần mềm theo 01.3; chờ Giám đốc xác nhận (mục 9).
 
+## 8c. Báo cáo tuần, tháng (01.1, 01.2)
+
+Mã: `src/lib/rules/report-period.ts`, `src/lib/queries/report.ts`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Nội dung báo cáo tuần | Doanh số, khách hàng tiềm năng, công nợ (Phòng KD); tiến độ, chất lượng công trình (Phòng KT) | 01.2: "Phòng KD: báo cáo doanh số, khách hàng tiềm năng, công nợ - hằng tuần"; "Phòng KT: ... báo cáo tiến độ, chất lượng - hằng tuần" |
+| Kỳ tuần, hạn báo cáo tuần | Thứ Hai đến Chủ nhật; hạn là thứ Hai tuần sau | 01.1: "Giám đốc giao ban 07h00 thứ Hai hằng tuần" |
+| Kỳ tháng, hạn báo cáo tháng | Ngày 01 đến ngày cuối tháng; hạn ngày 03 tháng sau | 01.1: "các bộ phận báo cáo kết quả tháng trước ngày 03 tháng sau" |
+| Kết quả kinh doanh tháng | Hợp đồng ký, nghiệm thu, tiền thu, LNĐG công trình quyết toán theo mảng | 01.2: "Phòng HCKT: ... báo cáo kết quả kinh doanh - hằng tháng"; 05.1 |
+| Tỷ lệ nợ quá hạn trên 30 ngày | So với giới hạn tại Thiết lập (hiện 15%) | 05.1 |
+
+- Số dư công nợ tính tại ngày cuối kỳ, chỉ trừ tiền thu đến ngày đó; kỳ chưa kết thúc thì tính đến hôm nay.
+- Giai đoạn cơ hội, bước quá hạn của công trình lấy tại thời điểm lập báo cáo vì phần mềm không lưu lịch sử từng ngày.
+- Thu chi, dòng tiền (Phòng HCKT, hằng tuần) và nhập - xuất - tồn kho (Bộ phận KV) chưa có trong phần mềm, lấy từ sổ kế toán và sổ kho.
+- Kế hoạch doanh thu 2027 (file Kế hoạch kinh doanh 2027) chưa nhập vào phần mềm nên báo cáo chưa có cột so sánh kế hoạch.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

@@ -205,6 +205,21 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   expect(estimate).toMatch(/Cộng B\s+80\.000\.000/)
   expect(estimate).toMatch(/TỔNG GIÁ TRỊ DỰ TOÁN\s+86\.400\.000/)
   expect(estimate).toMatch(/Số: \.{5}\/\d{4}\/DT-VDR/)
+
+  // 14. Báo cáo tuần (01.2): hợp đồng ký và tiền thu trong tuần hiện tại; tải Excel
+  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
+  await gd.goto(`/bao-cao?loai=tuan&ky=${todayKey}`)
+  await expect(gd.getByRole('row', { name: /^Hợp đồng ký, giá trị chưa VAT 1 80\.000\.000$/ })).toBeVisible()
+  await expect(gd.getByRole('row', { name: /^Tiền thu \(gồm VAT\) 1 25\.920\.000$/ })).toBeVisible()
+  await expect(gd.getByRole('row', { name: /HĐTC\/VDR-.*80\.000\.000 6\.400\.000 86\.400\.000/ })).toBeVisible()
+  const [download] = await Promise.all([gd.waitForEvent('download'), gd.getByRole('link', { name: 'Tải Excel' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^VERDORA_Bao cao tuan_\d{4}-\d{2}-\d{2}\.xlsx$/)
+  const file = await download.createReadStream().then(async (st) => {
+    const parts: Buffer[] = []
+    for await (const ch of st) parts.push(ch as Buffer)
+    return Buffer.concat(parts)
+  })
+  expect(file.subarray(0, 2).toString()).toBe('PK')
 })
 
 test('phân quyền: nhân viên chỉ thấy khách mình phụ trách', async ({ browser }) => {
