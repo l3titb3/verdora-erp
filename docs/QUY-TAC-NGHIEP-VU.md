@@ -315,6 +315,33 @@ Mã: `src/lib/rules/kpi.ts` (hàm thuần, kiểm thử `tests/kpi.test.ts` đ�
 - 02.5 Điều 6 ghi bộ chỉ tiêu Giám đốc dùng đánh giá theo quý, năm; 02.9 có phiếu KPI_01 tháng và dùng điểm tháng để tính điểm Phó Giám đốc. Phần mềm cho lập phiếu Giám đốc theo tháng (không bắt buộc); không lập thì Chủ tịch HĐTV nhập điểm tại bảng lương như trước.
 - Chưa có đánh giá quý, năm (02.5 Điều 13) và bước cá nhân tự chấm trên phần mềm; Phòng HCKT nhập kết quả sau khi quản lý trực tiếp chấm trên giấy.
 
+## 8j. Phân bổ lợi nhuận: thưởng đội thi công, điểm đóng góp, Quỹ hiệu quả quý (05.1 Điều 2, 6, 7, 8, 9 - 9d; mô hình 05.3)
+
+Mã: `src/lib/rules/profit-share.ts` (hàm thuần, kiểm thử `tests/profit-share.test.ts` đối chiếu ví dụ trong mô hình 05.3 đã tính lại bằng LibreOffice: điểm KD 10.778.667, KT 28.778.667, ĐH 14.389.333; thưởng đội 2.250.000; quỹ Quý 4 11.884.000, chi ngay 8.318.800, giữ lại 3.565.200), `src/lib/queries/profit-share.ts`. Màn hình: Quỹ hiệu quả quý (`/quy-hieu-qua`, `/quy-hieu-qua/tham-so`), thẻ "Thưởng đội thi công" và "Vai trò chịu trách nhiệm giảm điểm" trong trang hợp đồng, bản in `/in/quy-hieu-qua/[quý]`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Thưởng đội | MIN(5% LNĐG; 10% tiền công của đội) x tỷ lệ đã thu tiền. Bằng 0 khi không đạt biên sàn, LNĐG không dương, thiếu 01 trong 04 điều kiện hoặc tổ đội giao khoán. Tiền công mặc định lấy chi phí nhân công trực tiếp đã duyệt | 05.1 Điều 2.2, 6.1, 6.2, 6.4 |
+| Chia trong đội | Điểm = ngày công x hệ số tay nghề (Tổ trưởng 1,3; thợ chính 1,1; thợ phụ 1,0) x hệ số đánh giá 0 đến 1,2; phần mỗi người làm tròn đồng | 05.1 Điều 6.3 |
+| Lập, duyệt phiếu thưởng đội | Phòng HCKT, Giám đốc hoặc người phụ trách Kỹ thuật lập; Giám đốc duyệt sau nghiệm thu (chốt số tiền theo tiền đã thu lúc duyệt); Phòng HCKT ghi nhận đã chi; Giám đốc mở lại (ghi lý do) khi chưa chi | 05.1 Điều 2.4, 6.3, 6.4 |
+| Điểm đóng góp | LNĐG đã thu tiền của hợp đồng đạt biên sàn x tỷ lệ vai trò Kinh doanh 40%, Kỹ thuật 40%, Điều hành 20%, ghi cho người trên Phiếu giao vai trò. Hợp đồng có chi phí phát triển khách hàng trả cho chính người phụ trách Kinh doanh: không tính điểm Kinh doanh. Vai trò chịu trách nhiệm vượt dự toán từ 5%, khiếu nại có căn cứ: giảm 50% | 05.1 Điều 7.1 - 7.3 |
+| Ghi điểm theo quý | Hợp đồng có mã công trình, đã nghiệm thu hoàn thành trước cuối quý. Điểm quý = LNĐG đã thu lũy kế đến cuối quý trừ phần đã ghi ở các quý HĐTV đã phê duyệt (tiền thu sau ghi vào quý thu) | 05.1 Điều 2.1, 7.4; 05.3 |
+| Lợi nhuận trước thưởng, điều kiện | LN gộp - chi phí chung thực tế - thưởng đội (Kế toán nhập từ sổ kế toán). Trích khi đủ 05 điều kiện: LN quý dương, LN lũy kế năm (sau bù các quý trước, trừ quỹ đã trích) dương, dòng tiền thuần quý dương, dư tiền đủ 02 tháng chi phí cố định, nợ quá hạn trên 30 ngày không vượt 15% (phần mềm gợi ý từ sổ công nợ) | 05.1 Điều 9, 9a; 05.3 "Quy" |
+| Mức trích, phân chia | Quỹ = 15% LN trước thưởng. Chưa có nhân sự cố định ngoài BGĐ (không có dòng lương nhân viên trong các bảng lương đã duyệt của quý): 100% chia BGĐ theo điểm. Có: BGĐ 60% theo điểm; nhân viên 40% theo lương chức danh x KPI bình quân / 100 x số tháng, KPI bình quân dưới 70 không được chia | 05.1 Điều 9a, 9b.1, 9b.2 |
+| Chi trả | Chi ngay 70% trong 15 ngày từ ngày HĐTV phê duyệt; giữ lại 30% đến quyết toán năm | 05.1 Điều 9c |
+| Trình tự, quyền | Kế toán (hoặc Giám đốc) lập số liệu; Giám đốc đề xuất; Chủ tịch HĐTV ghi số nghị quyết, phê duyệt. Giám đốc không có nút phê duyệt. Phải duyệt theo thứ tự quý trong năm. Trả lại để sửa: Giám đốc hoặc Chủ tịch HĐTV khi đang chờ duyệt; mở lại quỹ đã duyệt: Chủ tịch HĐTV, khi quý sau chưa trình | 05.1 Điều 8, 9d.1 |
+| Tham số | Các tỷ lệ trên lưu ở "Tham số phân bổ lợi nhuận", Giám đốc sửa sau khi có nghị quyết HĐTV; quỹ đã lập lưu tham số tại thời điểm tính | 05.1 Điều 13 |
+
+Cách phần mềm hiểu quy chế ở những điểm 05.1 chưa ghi rõ (chờ Giám đốc xác nhận):
+- Điểm của người không thuộc Ban Giám đốc (khi giao vai trò cho nhân viên) chỉ ghi nhận, không chia tầng Ban Giám đốc.
+- Tầng có tiền nhưng không ai đủ điều kiện nhận (ví dụ chưa có điểm đóng góp): phần mềm không tự chia lại, chỉ cảnh báo để Giám đốc trình HĐTV quyết định.
+- Vai trò chịu trách nhiệm giảm điểm do Giám đốc chọn trong trang hợp đồng; phần mềm cảnh báo hợp đồng vượt dự toán từ 5% chưa chọn.
+- Lương chức danh tầng nhân viên lấy từ dòng lương tháng cuối cùng trong quý của người đó.
+- Chia theo phòng khi có từ 02 phòng chuyên môn (Điều 9b.3) chưa làm: phần mềm chia chung toàn Công ty để tham khảo và cảnh báo.
+- Dịch vụ định kỳ xét theo quý (Điều 6.5) chưa tách riêng; phiếu thưởng đội lập theo hợp đồng.
+- Khoản chi quỹ, thưởng đội tính thuế TNCN cùng lương: Kế toán ghi vào "Thưởng khác" của bảng lương tháng chi trả (Điều 9d.2); phần mềm chưa tự chuyển.
+- Phần mỗi người làm tròn đến đồng như Excel 05.3; tổng có thể lệch quỹ vài đồng.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

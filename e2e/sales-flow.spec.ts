@@ -173,6 +173,38 @@ test('vòng bán hàng: tiếp nhận → báo giá → duyệt → hợp đồn
   await expect(gd.getByText(/Đã quyết toán \d{2}\/\d{2}\/\d{4}/)).toBeVisible()
   await expect(gd.getByText(/24\.000\.000 · /)).toBeVisible()
 
+  // 12b. Thưởng đội thi công (05.1 Điều 6): tiền công đội mặc định từ nhân công đã duyệt; chia theo ngày công x tay nghề x đánh giá
+  await expect(gd.getByLabel('Tiền công của đội tại công trình (đồng)')).toHaveValue('50.000.000')
+  for (const k of ['Nghiệm thu đạt ngay lần đầu', 'Đúng tiến độ hợp đồng (trừ lý do khách quan có xác nhận)', 'Không có sự cố mất an toàn lao động', 'Không có khiếu nại chất lượng có căn cứ']) {
+    await gd.getByLabel(k).check()
+  }
+  await gd.getByLabel('Thành viên 1', { exact: true }).fill('Tổ trưởng A')
+  await gd.getByLabel('Tay nghề 1', { exact: true }).selectOption('TO_TRUONG')
+  await gd.getByLabel('Ngày công 1', { exact: true }).fill('10')
+  await gd.getByLabel('Hệ số đánh giá 1', { exact: true }).fill('1')
+  await gd.getByLabel('Thành viên 2', { exact: true }).fill('Thợ phụ B')
+  await gd.getByLabel('Ngày công 2', { exact: true }).fill('10')
+  await gd.getByLabel('Hệ số đánh giá 2', { exact: true }).fill('1')
+  await gd.getByRole('button', { name: 'Lưu phiếu thưởng đội' }).click()
+  await expect(gd.getByRole('cell', { name: 'Tổ trưởng A' })).toBeVisible()
+  // LNĐG 13.400.000 (80.000.000 - 53.000.000 - CPC 14% 11.200.000 - dự phòng BH 3% 2.400.000); MIN(5% LNĐG 670.000; 10% tiền công 5.000.000) x đã thu 30% = 201.000
+  await expect(gd.getByText('Thưởng: 201.000')).toBeVisible()
+  // Điểm: 10 x 1,3 x 1 = 13; 10 x 1,0 x 1 = 10: 201.000 x 13/23 = 113.609; 201.000 x 10/23 = 87.391
+  await expect(gd.getByRole('row', { name: /Tổ trưởng A .* 113\.609$/ })).toBeVisible()
+  await expect(gd.getByRole('row', { name: /Thợ phụ B .* 87\.391$/ })).toBeVisible()
+  await gd.goto('/viec-can-lam')
+  await gd.getByRole('link', { name: /^Thưởng đội thi công CT-\d{4}-001 chờ Giám đốc duyệt$/ }).click()
+  await expect(gd.getByRole('heading', { level: 1 })).toContainText('/HĐTC/VDR-')
+  gd.once('dialog', (d) => d.accept())
+  await gd.getByRole('button', { name: 'Duyệt thưởng đội' }).click()
+  await expect(gd.getByText('Giám đốc đã duyệt, chờ chi')).toBeVisible()
+  // Quỹ hiệu quả quý (xem trước): điểm đóng góp ghi theo LNĐG đã thu 13.400.000 x 30% = 4.020.000
+  const vnNow = new Date(Date.now() + 7 * 3600e3)
+  await gd.goto(`/quy-hieu-qua?quy=${vnNow.getUTCFullYear()}-Q${Math.floor(vnNow.getUTCMonth() / 3) + 1}`)
+  await expect(gd.getByRole('row', { name: /CT-\d{4}-001/ })).toContainText('4.020.000')
+  await expect(gd.getByLabel('Thưởng đội thi công (đồng)')).toHaveValue('201.000')
+  await gd.goto(contractUrl)
+
   // 13. Bản in theo bộ biểu mẫu BM-KD v5, dữ liệu lấy từ phiếu khảo sát, báo giá, hợp đồng
   const contractId = contractUrl.split('/').pop()
   const printed = async (path: string) => {
