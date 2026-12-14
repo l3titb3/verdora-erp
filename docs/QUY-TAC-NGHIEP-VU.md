@@ -260,10 +260,39 @@ Mã: `src/lib/rules/attendance.ts`. Màn hình: Chấm công, nghỉ phép (`/ch
 | Chốt công | Giám đốc chốt khi không còn ngày chưa chấm, không còn đơn nghỉ, phiếu làm thêm chờ duyệt trong tháng. Tháng đã chốt không sửa được bảng công, đơn nghỉ, phiếu làm thêm, ngày lễ; mở lại phải ghi lý do | 02.4 Điều 11.3 |
 | Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Chấm công, ghi đơn, phiếu: Giám đốc, Kế toán. Duyệt, chốt: Giám đốc | 02.1; 02.4 Điều 11.3 |
 
-- Ngày công tính lương khi có ngày nghỉ không lương, vắng: chờ Giám đốc chọn cách tính (thẻ quyết định 14/12/2026). Bảng công hiện chỉ đếm số ngày; công thức tính lương làm ở phần bảng lương.
+- Ngày công tính lương khi có ngày nghỉ không lương, vắng: Giám đốc chọn ngày 14/12/2026 cách "26 trừ số ngày nghỉ không lương" (mục 8h).
 - Phần mềm không có lịch làm việc ban đêm trong giờ bình thường (Nội quy Điều 3 không có ca đêm); làm việc ban đêm chỉ ghi qua phiếu làm thêm.
 - Nghỉ nửa ngày: chấm N trên bảng công (nửa ngày còn lại tính không lương); đơn nghỉ tính theo ngày.
 - Ngày lễ, tết không nạp sẵn: ngày Tết Âm lịch, ngày liền kề Quốc khánh, ngày nghỉ bù do Nhà nước thông báo hằng năm.
+
+## 8h. Bảng lương tháng (02.4 Điều 3, 5, 6, 7, 7a, 10, 11; 02.5; bảng 02.8)
+
+Mã: `src/lib/rules/payroll.ts` (hàm thuần, kiểm thử `tests/payroll.test.ts`), `src/lib/queries/payroll.ts`. Màn hình: Bảng lương (`/bang-luong`, `/bang-luong/tham-so`), phiếu lương `/in/phieu-luong/[tháng]`, tải Excel `/bang-luong/xuat`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Trình tự | Chốt công (Giám đốc) và KPI Công ty (Kế toán lập, Chủ tịch HĐTV xác nhận; Giám đốc không tự xác nhận) → Phòng HCKT lập bảng lương → Giám đốc duyệt → chi ngày 05. Chưa chốt công, chưa xác nhận KPI thì không lập được; xác nhận lại KPI, chốt lại công, đổi tham số sau lần tính thì phải tính lại mới duyệt được | 02.4 Điều 7.1, 11.3 |
+| KPI Công ty | 50% doanh thu thuần đã thu / kế hoạch + 50% lợi nhuận gộp / kế hoạch; mỗi chỉ tiêu tối đa 120%; lợi nhuận trước thuế âm thì tối đa 100% | 02.4 Điều 7.1; 02.8 "KPI cong ty" |
+| Vùng lương | Dưới 75%: chỉ Lương HĐLĐ; 75% đến 100%: thưởng năng suất = (Lương chức danh cá nhân - Lương HĐLĐ - phụ cấp) x KPI; trên 100%: Lương chức danh cá nhân x K (Ban Giám đốc 1,1; khác 1,0) và thưởng vượt chuẩn | 02.4 Điều 7.2, 7.3; 02.5 Điều 4 |
+| Lương chức danh cá nhân | Lương chức danh vị trí + (mức bậc hiện hưởng - mức bậc 1 của nhóm) | 02.4 Điều 3b; 02.8 |
+| Hệ số cá nhân | Điểm KPI cá nhân (0 đến 120) từ 80: 1,0; từ 70: 0,7; dưới 70: 0; bị kỷ luật trong tháng tối đa 0,7. Điểm của Giám đốc do Chủ tịch HĐTV nhập. Nhân sự cố định thiếu điểm thì không duyệt được khi KPI Công ty từ 75% | 02.4 Điều 7.4; 02.5 Điều 4, 5, 6.1 |
+| Quỹ lương | Trích 20,5% doanh thu thuần; được chi 75% số trích. Hệ số giới hạn quỹ = (Quỹ được chi - Lương HĐLĐ của nhân sự cố định) / Tổng thưởng năng suất, tối đa 1. Thưởng vượt chuẩn chỉ khi vùng 3 và hệ số quỹ bằng 1, chia theo trọng số Lương chức danh cá nhân x K x hệ số cá nhân x ngày công | 02.4 Điều 3c, 7.5, 7.6; 02.8 |
+| Ngày công tính lương | Nhân sự cố định: 26 trừ số ngày làm việc theo lịch không hưởng lương (Giám đốc chọn 14/12/2026); lao động công trình: số ngày công thực tế | 02.4 Điều 7.2, 7a |
+| Thử việc | Lương 85% theo hợp đồng thử việc; thưởng năng suất x 85%; không đóng bảo hiểm; khấu trừ thuế 10% | 02.4 Điều 4.2, 7a; BLLĐ Điều 26 |
+| Phụ cấp, hỗ trợ | Tiền ăn giữa ca 30.000 đồng/ngày làm việc (N tính nửa ngày); hỗ trợ điện thoại, xăng xe theo vị trí (tính theo ngày công, không quá mức tháng); xăng xe công trình ngoài 10 km 20.000 đồng/ngày cho vị trí được đánh dấu | 02.4 Điều 6 |
+| Ngừng việc do mưa bão, lệnh dừng thi công (M) | Lương tối thiểu vùng / 26 x số ngày | BLLĐ Điều 99 khoản 3 |
+| Làm thêm giờ | Lương giờ = (Lương HĐLĐ + phụ cấp lương) / 26 / 8 x giờ x tỷ lệ (mục 8g). Phần cao hơn lương giờ bình thường không tính thu nhập chịu thuế | 02.4 Điều 7.8; Luật Thuế TNCN |
+| Bảo hiểm | Trên Lương HĐLĐ + phụ cấp lương: người lao động 8% / 1,5% / 1%; Công ty 17,5% / 3% / 1% và KPCĐ 2%. Hợp đồng từ đủ 01 tháng, không gồm thử việc; tháng không làm việc, không hưởng lương từ 14 ngày thì không đóng | Luật BHXH 41/2024; 02.4 Điều 7.10, 7.11, 7a khoản 4 |
+| Thuế TNCN | Hợp đồng từ 03 tháng: biểu lũy tiến 5 bậc sau giảm trừ bảo hiểm, bản thân 15,5 triệu, người phụ thuộc 6,2 triệu. Dưới 03 tháng, thử việc: khấu trừ 10% khi thu nhập từ 5 triệu, trừ khi đã nộp cam kết. Không tính chịu thuế: tiền ăn ca đến 730.000 đồng/tháng, hỗ trợ điện thoại, xăng xe | Nghị định 253/2026; 02.4 Điều 6, 7a |
+| Khấu trừ khác | Tạm ứng, bồi thường; ghi nội dung; không vượt tiền lương còn lại. Bồi thường thiệt hại không quá 30% tiền lương thực trả (phần mềm hiện mức tối đa để đối chiếu) | BLLĐ Điều 102 |
+| Sau khi duyệt | Không sửa bảng lương, không bỏ xác nhận KPI, không mở lại công tháng; Giám đốc mở lại bảng lương phải ghi lý do | 02.4 Điều 11 |
+| Quyền | Xem, in, tải Excel: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập, tính lại, nhập điểm, khấu trừ: Giám đốc, Kế toán. Xác nhận KPI Công ty, nhập điểm KPI Giám đốc: Chủ tịch HĐTV. Duyệt: Giám đốc. Sửa tham số: Giám đốc. Nhân viên có tài khoản xem phiếu lương của mình khi bảng lương đã duyệt | 02.4 Điều 2.3, 7.1, 11.3 |
+
+- Tiền ăn giữa ca: phần mềm theo 02.4 (vượt 730.000 đồng/tháng tính thu nhập chịu thuế); bảng 02.8 loại trừ toàn bộ. Chờ Giám đốc chọn (thẻ quyết định 14/12/2026).
+- Hỗ trợ điện thoại của Nhân viên bán hàng, Tổ trưởng, Phó phòng kinh doanh chưa ghi rõ trong 02.4 Điều 6: để 0, Giám đốc nhập tại Tham số tính lương nếu áp dụng.
+- Chưa áp dụng mức trần tiền lương đóng bảo hiểm (Lương HĐLĐ của Công ty thấp hơn nhiều so với mức trần).
+- Lao động công trình: phần mềm tính theo tháng; trả lương hằng tuần hoặc không quá 15 ngày một lần (02.4 Điều 7a khoản 3) thì tạm ứng trong kỳ, ghi vào khấu trừ khác khi lập bảng lương tháng.
+- Điểm KPI cá nhân hiện nhập tay; phần KPI 02.5, 02.9 (nhóm B4) sẽ tự đưa điểm vào bảng lương.
 
 ## 9. Điểm còn chờ quyết định
 

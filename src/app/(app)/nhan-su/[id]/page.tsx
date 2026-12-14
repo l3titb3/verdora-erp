@@ -98,7 +98,7 @@ export default async function EmployeePage({ params }: { params: Promise<{ id: s
               <EmployeeFields employee={e} positions={positions} users={users} />
             </ActionForm>
           ) : (
-            <DescList items={[['Ngày vào làm', formatDate(e.startDate)], ['Giới tính', e.gender === 'NAM' ? 'Nam' : e.gender === 'NU' ? 'Nữ' : null], ['Ngày sinh', formatDate(e.birthDate)], ['Điện thoại', e.phone], ['Tài khoản', e.user ? `${e.user.name} (${e.user.email})` : null], ['Người có liên quan của thành viên', e.relatedToMember ? 'Có' : 'Không'], ['Ghi chú', e.note]]} />
+            <DescList items={[['Ngày vào làm', formatDate(e.startDate)], ['Giới tính', e.gender === 'NAM' ? 'Nam' : e.gender === 'NU' ? 'Nữ' : null], ['Ngày sinh', formatDate(e.birthDate)], ['Điện thoại', e.phone], ['Tài khoản', e.user ? `${e.user.name} (${e.user.email})` : null], ['Người có liên quan của thành viên', e.relatedToMember ? 'Có' : 'Không'], ['Người phụ thuộc (thuế TNCN)', String(e.dependents)], ['Cam kết thu nhập (không khấu trừ 10%)', e.taxCommitment ? 'Đã nộp' : 'Chưa nộp'], ['Ghi chú', e.note]]} />
           )}
         </Card>
       </div>

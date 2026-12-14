@@ -99,6 +99,8 @@ export const can = {
    * "Phó Giám đốc phụ trách, Trưởng bộ phận chốt công": chưa bổ nhiệm nên Giám đốc trực tiếp đảm nhiệm)
    */
   approveTime: (u: U) => is(u, 'GIAM_DOC'),
+  /** Duyệt, mở lại bảng lương tháng (02.4 Điều 11.3: Giám đốc duyệt ngày 04) */
+  approvePayroll: (u: U) => is(u, 'GIAM_DOC'),
   /**
    * Ghi nhận ký hợp đồng lao động: người ký phía Công ty. Hợp đồng với Giám đốc: Chủ tịch HĐTV ký theo nghị quyết HĐTV
    * (Điều lệ Điều 12.2.đ); hợp đồng khác: Giám đốc

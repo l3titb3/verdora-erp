@@ -128,6 +128,16 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - Đơn nghỉ, phiếu làm thêm chờ duyệt hiện ở "Việc cần làm" của Giám đốc.
 - Trước ngày 02 tháng sau: Giám đốc bấm "Chốt công tháng". Cần sửa sau khi chốt: Giám đốc "Mở lại công tháng" và ghi lý do.
 
+## Bảng lương
+
+- Menu "Bảng lương" (Giám đốc, Chủ tịch HĐTV, Kế toán). Mặc định mở tháng trước.
+- Bước 1: Giám đốc chốt công tháng (mục Chấm công).
+- Bước 2: Kế toán nhập KPI Công ty (kế hoạch, thực hiện doanh thu thuần đã thu, lợi nhuận gộp, lợi nhuận trước thuế, doanh thu thuần) và bấm "Lưu KPI Công ty". Chủ tịch HĐTV vào "Việc cần làm" hoặc trang Bảng lương bấm "Xác nhận KPI Công ty".
+- Bước 3: Kế toán bấm "Lập bảng lương". Ở phần 4 nhập điểm KPI cá nhân, đánh dấu kỷ luật, thưởng khác (ví dụ thưởng phát triển khách hàng QC-KD-01), khấu trừ (tạm ứng, bồi thường) rồi bấm "Lưu và tính lại". Điểm KPI của Giám đốc do Chủ tịch HĐTV nhập.
+- Bước 4: Giám đốc bấm "Duyệt bảng lương". Sau khi duyệt: "In phiếu lương" để in hoặc lưu PDF từng người (bấm tên nhân viên) hoặc cả tháng; "Tải Excel" để chuyển kế toán, ngân hàng.
+- Sửa hồ sơ nhân viên (số người phụ thuộc, cam kết thu nhập), hợp đồng lao động sau khi lập thì bấm "Tính lại".
+- "Tham số tính lương": Giám đốc sửa khi quy chế hoặc pháp luật thay đổi (lương tối thiểu vùng, tỷ lệ bảo hiểm, giảm trừ gia cảnh, biểu thuế) và hỗ trợ điện thoại, xăng xe theo vị trí.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).
