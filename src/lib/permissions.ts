@@ -102,6 +102,11 @@ export const can = {
   /** Duyệt, mở lại bảng lương tháng (02.4 Điều 11.3: Giám đốc duyệt ngày 04) */
   approvePayroll: (u: U) => is(u, 'GIAM_DOC'),
   /**
+   * Giao chỉ tiêu, duyệt kết quả KPI cá nhân (02.5 Điều 12 bước 1, 6): Giám đốc; phiếu KPI của Giám đốc do Chủ tịch HĐTV giao và
+   * đánh giá (02.5 Điều 6, 6a khoản 1)
+   */
+  decideKpi: (u: U, sheet: { forDirector: boolean }) => (sheet.forDirector ? u.isChairman : is(u, 'GIAM_DOC')),
+  /**
    * Ghi nhận ký hợp đồng lao động: người ký phía Công ty. Hợp đồng với Giám đốc: Chủ tịch HĐTV ký theo nghị quyết HĐTV
    * (Điều lệ Điều 12.2.đ); hợp đồng khác: Giám đốc
    */

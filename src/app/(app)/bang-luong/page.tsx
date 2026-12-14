@@ -32,17 +32,21 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const key = monthKey(p.year, p.month)
   const prev = p.month === 1 ? monthKey(p.year - 1, 12) : monthKey(p.year, p.month - 1)
   const next = p.month === 12 ? monthKey(p.year + 1, 1) : monthKey(p.year, p.month + 1)
-  const [policy, kpi, closed, payroll] = await Promise.all([
+  const [policy, kpi, closed, payroll, sheets] = await Promise.all([
     getPayrollPolicy(),
     prisma.companyKpiMonth.findUnique({ where: { id: key }, include: { createdBy: { select: { name: true } }, confirmedBy: { select: { name: true } } } }),
     timesheetClosed(p.year, p.month),
     loadPayroll(key),
+    prisma.kpiSheet.findMany({ where: { month: key }, select: { employeeId: true, status: true, updatedAt: true } }),
   ])
+  const fromSheet = new Set(sheets.filter((x) => x.status === 'DA_DUYET').map((x) => x.employeeId))
+  const sheetsUpdatedAt = sheets.length ? new Date(Math.max(...sheets.map((x) => x.updatedAt.getTime()))) : null
+  const openSheets = sheets.filter((x) => x.status !== 'DA_DUYET').length
   const hr = can.manageHr(user)
   const approved = payroll?.status === 'DA_DUYET'
   const k = kpi ? companyKpi(kpi, policy) : null
   const fund = kpi ? wageFund(kpi.netRevenue, policy) : null
-  const stale = payroll && !approved ? payrollStaleReasons(payroll, { kpiConfirmedAt: kpi?.confirmedAt, timesheetClosedAt: closed?.closedAt, policyUpdatedAt: policy.updatedAt }) : []
+  const stale = payroll && !approved ? payrollStaleReasons(payroll, { kpiConfirmedAt: kpi?.confirmedAt, timesheetClosedAt: closed?.closedAt, policyUpdatedAt: policy.updatedAt, kpiSheetsUpdatedAt: sheetsUpdatedAt }) : []
   const lines = payroll?.lines ?? []
   const sum = (f: (l: (typeof lines)[number]) => number) => lines.reduce((s, l) => s + f(l), 0)
   const label = `${String(p.month).padStart(2, '0')}/${p.year}`
@@ -220,7 +224,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       {editableLines && lines.length > 0 && (
         <Card title="4. Điểm KPI cá nhân, kỷ luật, thưởng khác, khấu trừ" className="mb-6">
           <p className="mb-3 text-sm text-muted">
-            Điểm KPI cá nhân theo 02.5 (0 đến 120): từ {policy.personalFullScore} hệ số 1,0; từ {policy.personalMidScore} hệ số {policy.personalMidCoef.toLocaleString('vi-VN')}; dưới {policy.personalMidScore} hệ số 0.
+            Nhân viên có phiếu KPI đã duyệt tại mục <Link href={`/kpi?thang=${key}`} className="text-brand underline">KPI cá nhân</Link> lấy điểm và kỷ luật từ phiếu. Nhân viên khác nhập điểm tại đây. Điểm KPI cá nhân theo 02.5 (0 đến 120): từ {policy.personalFullScore} hệ số 1,0; từ {policy.personalMidScore} hệ số {policy.personalMidCoef.toLocaleString('vi-VN')}; dưới {policy.personalMidScore} hệ số 0.
             Bị kỷ luật trong tháng: hệ số tối đa {policy.disciplineMaxCoef.toLocaleString('vi-VN')}. Điểm KPI của Giám đốc do Chủ tịch HĐTV nhập (02.5 Điều 6.1).
             Khấu trừ bồi thường thiệt hại không quá 30% tiền lương thực trả sau bảo hiểm, thuế (Điều 102 BLLĐ).
           </p>
@@ -238,7 +242,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               <tbody>
                 {lines.map((l) => {
                   const director = l.employee.positionId === 'GD'
-                  const scoreEditable = l.kind === 'CD' && (director ? user.isChairman : hr)
+                  const sheetScore = fromSheet.has(l.employeeId)
+                  const scoreEditable = l.kind === 'CD' && !sheetScore && (director ? user.isChairman : hr)
                   const cap = maxCompensationDeduction(l.gross, l.empInsurance, l.tax)
                   return (
                     <tr key={l.id} className="border-t border-line align-top">
@@ -250,14 +255,17 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                         {scoreEditable ? (
                           <Input name={`score-${l.id}`} aria-label={`Điểm KPI ${l.employee.fullName}`} inputMode="decimal" defaultValue={l.kpiScore ?? ''} className="w-20" />
                         ) : (
-                          <span className="text-sm">{l.kind === 'CT' ? 'Không áp dụng' : (l.kpiScore ?? 'chưa có')}{director && l.kind === 'CD' && <div className="text-xs text-muted">Chủ tịch HĐTV nhập</div>}</span>
+                          <span className="text-sm">
+                            {l.kind === 'CT' ? 'Không áp dụng' : (l.kpiScore?.toLocaleString('vi-VN') ?? 'chưa có')}
+                            {sheetScore ? <div className="text-xs text-muted">Theo phiếu KPI đã duyệt</div> : director && l.kind === 'CD' && <div className="text-xs text-muted">Chủ tịch HĐTV nhập</div>}
+                          </span>
                         )}
                       </Td>
                       {hr ? (
                         <>
                           <Td>
                             <input type="hidden" name={`present-${l.id}`} value="1" />
-                            <input type="checkbox" name={`disc-${l.id}`} aria-label={`Kỷ luật ${l.employee.fullName}`} defaultChecked={l.disciplined} className="size-4 accent-brand" />
+                            {sheetScore ? <span className="text-sm">{l.disciplined ? 'Có (phiếu KPI)' : '-'}</span> : <input type="checkbox" name={`disc-${l.id}`} aria-label={`Kỷ luật ${l.employee.fullName}`} defaultChecked={l.disciplined} className="size-4 accent-brand" />}
                           </Td>
                           <Td>
                             <div className="flex gap-2">
@@ -298,7 +306,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           ) : (
             <>
               <p className="mb-3 text-sm text-muted">
-                Điều kiện: bảng lương tính sau lần chốt công và xác nhận KPI Công ty gần nhất; nhân sự cố định có đủ điểm KPI cá nhân khi KPI Công ty từ {pct(policy.kpiZone2Pct)}.
+                Điều kiện: phiếu KPI cá nhân của tháng đã duyệt hết{openSheets ? ` (còn ${openSheets} phiếu chưa duyệt)` : ''}; bảng lương tính sau lần chốt công, xác nhận KPI Công ty, duyệt phiếu KPI gần nhất; nhân sự cố định có đủ điểm KPI cá nhân khi KPI Công ty từ {pct(policy.kpiZone2Pct)}.
                 Sau khi duyệt, bảng lương, KPI Công ty và công tháng không sửa được.
               </p>
               <ActionForm action={approvePayroll.bind(null, key)} submitLabel="Duyệt bảng lương" size="sm" confirm="Duyệt bảng lương tháng này?" />

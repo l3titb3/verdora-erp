@@ -37,6 +37,22 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const kpiToConfirm = user.isChairman ? await prisma.companyKpiMonth.findMany({ where: { confirmedAt: null }, orderBy: { id: 'asc' }, select: { id: true } }) : []
   const payrollToApprove = can.approvePayroll(user) ? await prisma.payroll.findMany({ where: { status: 'NHAP' }, orderBy: { id: 'asc' }, select: { id: true } }) : []
   const mm = (k: string) => `${k.slice(5)}/${k.slice(0, 4)}`
+  // Phiếu KPI chờ giao chỉ tiêu, chờ duyệt kết quả: Giám đốc với phiếu nhân viên, Chủ tịch HĐTV với phiếu Giám đốc (02.5 Điều 6a, Điều 12)
+  const openSheets = can.approvePayroll(user) || user.isChairman
+    ? (await prisma.kpiSheet.findMany({
+        where: { status: { in: ['NHAP', 'DA_GIAO'] } },
+        select: { month: true, status: true, forDirector: true, items: { select: { actual: true } } },
+        orderBy: { month: 'asc' },
+      })).filter((s) => can.decideKpi(user, s))
+    : []
+  const kpiQueue = new Map<string, { assign: number; approve: number }>()
+  for (const s of openSheets) {
+    const q = kpiQueue.get(s.month) ?? { assign: 0, approve: 0 }
+    if (s.status === 'NHAP') q.assign++
+    else if (s.items.length && s.items.every((i) => i.actual !== null)) q.approve++
+    kpiQueue.set(s.month, q)
+  }
+  const kpiRows = [...kpiQueue].filter(([, q]) => q.assign + q.approve > 0)
 
   return (
     <>
@@ -65,6 +81,19 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <ul className="space-y-1 text-sm">
             {kpiToConfirm.map((k) => <li key={`k${k.id}`}><Link href={`/bang-luong?thang=${k.id}`} className="font-semibold text-brand hover:underline">KPI Công ty tháng {mm(k.id)} chờ Chủ tịch HĐTV xác nhận</Link></li>)}
             {payrollToApprove.map((p) => <li key={`p${p.id}`}><Link href={`/bang-luong?thang=${p.id}`} className="font-semibold text-brand hover:underline">Bảng lương tháng {mm(p.id)} chờ Giám đốc duyệt</Link></li>)}
+          </ul>
+        </Card>
+      )}
+      {kpiRows.length > 0 && (
+        <Card title="KPI cá nhân chờ giao, chờ duyệt" className="mb-6">
+          <ul className="space-y-1 text-sm">
+            {kpiRows.map(([month, q]) => (
+              <li key={month}>
+                <Link href={`/kpi?thang=${month}`} className="font-semibold text-brand hover:underline">
+                  Tháng {mm(month)}: {[q.assign && `${q.assign} phiếu chờ giao chỉ tiêu`, q.approve && `${q.approve} phiếu đã nhập đủ kết quả, chờ duyệt`].filter(Boolean).join('; ')}
+                </Link>
+              </li>
+            ))}
           </ul>
         </Card>
       )}
