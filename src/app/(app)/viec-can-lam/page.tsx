@@ -2,7 +2,8 @@ import Link from 'next/link'
 import type { Prisma } from '@prisma/client'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { customerScope, seesAll } from '@/lib/permissions'
+import { can, customerScope, seesAll } from '@/lib/permissions'
+import { employeesWithStatus } from '@/lib/queries/hr'
 import { Card, PageHeader } from '@/components/ui'
 import { ActivityList } from '@/components/activity-list'
 import { addDays, dateOnlyToInstant, todayVN } from '@/lib/rules/dates'
@@ -26,6 +27,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     prisma.activity.findMany({ where: { ...base, doneAt: null, dueAt: { gte: startTomorrow } }, orderBy: { dueAt: 'asc' }, take: 50, include }),
     prisma.activity.findMany({ where: { ...base, doneAt: { not: null }, dueAt: { not: null } }, orderBy: { doneAt: 'desc' }, take: 15, include }),
   ])
+  // Hợp đồng lao động sắp hết hạn, đã hết hạn, hết thử việc: Phòng HCKT theo dõi (02.1)
+  const hr = can.manageHr(user) ? (await employeesWithStatus({ includeLeft: false })).filter((r) => r.alerts.some((a) => a.level !== 'blue')) : []
 
   return (
     <>
@@ -41,6 +44,18 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           )
         }
       />
+      {hr.length > 0 && (
+        <Card title={`Hợp đồng lao động cần xử lý (${hr.length})`} className="mb-6">
+          <ul className="space-y-2 text-sm">
+            {hr.map(({ e, alerts }) => (
+              <li key={e.id}>
+                <Link href={`/nhan-su/${e.id}`} className="font-semibold text-brand hover:underline">{e.fullName}</Link>
+                {alerts.filter((a) => a.level !== 'blue').map((a) => <div key={a.text} className={a.level === 'red' ? 'text-xs text-red-700' : 'text-xs text-amber-700'}>{a.text}</div>)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card title={`Quá hạn (${overdue.length})`}>
           <ActivityList items={overdue} showCustomer />

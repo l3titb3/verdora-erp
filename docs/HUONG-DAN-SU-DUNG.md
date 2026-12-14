@@ -108,6 +108,16 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - Có kết quả: ghi trúng thầu, không trúng thầu hoặc gói thầu bị hủy, nhà thầu và giá trúng thầu, bảo lãnh thực hiện hợp đồng, gắn hợp đồng đã lập ở mục Hợp đồng, ghi rút kinh nghiệm.
 - Danh sách mặc định chỉ hiện gói đang theo dõi, đã quyết định tham dự, đã nộp; chọn "Tất cả" để xem cả gói đã có kết quả.
 
+## Nhân sự, hợp đồng lao động
+
+- Menu "Nhân sự, hợp đồng LĐ" (Giám đốc, Chủ tịch HĐTV, Kế toán). Cột "Cần xử lý" báo hợp đồng sắp hết hạn, đã hết hạn, hết thử việc, đến kỳ xét nâng bậc; các việc này cũng hiện ở "Việc cần làm" của Giám đốc, Kế toán.
+- "+ Nhân viên": họ tên, chức danh, ngày vào làm. Không nhập số định danh, nơi cư trú, số tài khoản.
+- Trang nhân viên, mục "Soạn hợp đồng, phụ lục": chọn loại văn bản, chức danh, bậc, ngày bắt đầu, ngày kết thúc (thử việc: chọn thêm loại công việc). Lương tự lấy theo thang lương; thử việc 85%. Bấm "Lưu bản nháp".
+- Người ký phía Công ty bấm "Ghi nhận đã ký": Giám đốc với hợp đồng nhân viên; Chủ tịch HĐTV với hợp đồng của Giám đốc, kèm số nghị quyết HĐTV.
+- Nâng bậc, đổi chức danh trong thời hạn hợp đồng: soạn "Phụ lục hợp đồng lao động", ngày bắt đầu là ngày có hiệu lực.
+- Chấm dứt: mở "Chấm dứt hợp đồng" ở dòng hợp đồng, ghi ngày làm việc cuối cùng, lý do; chọn "Nhân viên nghỉ việc từ ngày này" nếu nghỉ hẳn.
+- "Thang lương, chức danh": xem Phụ lục 01 và bảng Lương chức danh của Quy chế tiền lương 02.4.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).
