@@ -26,6 +26,11 @@ export function contractScope(u: U): Prisma.ContractWhereInput {
   return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { createdById: u.id }] }
 }
 
+/** Đơn bán lẻ: nhân viên thấy đơn mình bán hoặc mình lập */
+export function retailScope(u: U): Prisma.RetailOrderWhereInput {
+  return seesAll(u) ? {} : { OR: [{ sellerId: u.id }, { createdById: u.id }] }
+}
+
 export function receivableScope(u: U): Prisma.ReceivableWhereInput {
   return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { customer: { ownerId: u.id } }] }
 }
@@ -66,6 +71,12 @@ export const can = {
     is(u, 'GIAM_DOC', 'PGD_KY_THUAT') || [c.ownerId, c.salesRoleId, c.techRoleId, c.opsRoleId].includes(u.id),
   /** Duyệt dự toán, khoản chi ngoài dự toán, chốt quyết toán công trình (05.1 Điều 4.3; QT-KT-01 mục 4; 01.3 Điều 8) */
   approveBudget: (u: U) => is(u, 'GIAM_DOC'),
+  /** Bán lẻ cho khách cá nhân, hộ gia đình (QC-KD-02): Giám đốc, Phòng KD */
+  sellRetail: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'NV_KINH_DOANH'),
+  /** Ghi số hóa đơn điện tử của đơn bán lẻ: người bán, Giám đốc, Kế toán */
+  setRetailInvoice: (u: U, o: { sellerId: string; createdById: string }) => is(u, 'GIAM_DOC', 'KE_TOAN') || o.sellerId === u.id || o.createdById === u.id,
+  /** Hoàn tiền, xử lý ngoài Chính sách QC-KD-02 (Điều 8.2) */
+  approveRetailClaim: (u: U) => is(u, 'GIAM_DOC'),
   /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
   viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
 }

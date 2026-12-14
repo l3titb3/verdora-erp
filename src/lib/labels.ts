@@ -199,3 +199,32 @@ export const COST_GROUPS: Record<string, string> = {
 
 /** Nhu cầu ghi trên Phiếu khảo sát hiện trạng BM-KD-01 */
 export const SURVEY_NEEDS = ['Mua cây', 'Thuê cây', 'Thi công', 'Chăm sóc']
+
+/** Kênh bán lẻ (QC-KD-02 Điều 1.1) */
+export const RETAIL_CHANNEL_LABEL: Record<string, string> = {
+  TAI_VUON: 'Tại vườn, cửa hàng',
+  WEBSITE: 'Website',
+  ZALO: 'Zalo',
+  FACEBOOK: 'Facebook',
+  TIKTOK: 'TikTok',
+  SAN_TMDT: 'Sàn thương mại điện tử',
+}
+
+export const RETAIL_CLAIM_KIND_LABEL: Record<string, string> = {
+  LOI_GIAO: 'Lỗi giao hàng (Điều 5.2)',
+  BAO_HANH: 'Bảo hành cây (Điều 6)',
+}
+
+export const RETAIL_CLAIM_STATUS_LABEL: Record<string, string> = {
+  CHO_KIEM_TRA: 'Chờ kiểm tra',
+  CHO_DUYET: 'Chờ Giám đốc duyệt',
+  DA_XU_LY: 'Đã xử lý',
+  TU_CHOI: 'Không chấp nhận',
+}
+
+export const RETAIL_CLAIM_RESULT_LABEL: Record<string, string> = {
+  GIAO_BU: 'Giao bù sản phẩm đúng loại, quy cách',
+  THAY_CAY: 'Thay cây cùng loại, cùng quy cách',
+  HOAN_TIEN: 'Hoàn tiền bằng chuyển khoản',
+  KHONG_BAO_HANH: 'Không thuộc trường hợp bảo hành',
+}
