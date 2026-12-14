@@ -312,7 +312,7 @@ Mã: `src/lib/rules/kpi.ts` (hàm thuần, kiểm thử `tests/kpi.test.ts` đ�
 | Liên kết bảng lương | Phiếu đã duyệt: điểm và cờ kỷ luật (gồm sự cố an toàn) chuyển sang bảng lương khi tính lại, không sửa tay tại bảng lương. Còn phiếu chưa duyệt thì không duyệt được bảng lương; phiếu thay đổi sau lần tính thì phải tính lại. Bảng lương đã duyệt thì không duyệt, mở lại phiếu của tháng | 02.4 Điều 7.4, 11.3 |
 | Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập, soạn chỉ tiêu, nhập kết quả: Giám đốc, Kế toán. Giao, duyệt, mở lại (ghi lý do): Giám đốc; phiếu Giám đốc: Chủ tịch HĐTV | 02.5 Điều 6a, 12 |
 
-- Bộ KPI_08 (kỹ thuật viên, công nhân chăm sóc, lao động phổ thông) có định tính 50%, khác Điều 2.3 (tối đa 30%): phần mềm chỉ cảnh báo, không chặn. Chờ Giám đốc quyết định sửa bộ chỉ tiêu hay giữ.
+- Bộ KPI_08 (kỹ thuật viên, công nhân chăm sóc, lao động phổ thông) có định tính 50%, khác Điều 2.3 (tối đa 30%). Giám đốc quyết định 14/12/2026: giữ KPI_08 như 02.9, bổ sung ngoại lệ cho lao động trực tiếp vào 02.5 Điều 2.3 khi cập nhật hồ sơ. Phần mềm giữ cảnh báo, vẫn giao được phiếu.
 - Bộ chỉ tiêu Giám đốc (KPI_01: 07 chỉ tiêu, 01 chỉ tiêu 5%) và việc đánh giá Giám đốc theo tháng hay quý, năm (02.5 Điều 6) để lại khi xây dựng KPI cấp Ban điều hành.
 - Chưa có đánh giá quý, năm (02.5 Điều 13) và bước cá nhân tự chấm trên phần mềm; Phòng HCKT nhập kết quả sau khi quản lý trực tiếp chấm trên giấy.
 
