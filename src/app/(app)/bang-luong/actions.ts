@@ -22,6 +22,10 @@ function revalidate() {
   revalidatePath('/viec-can-lam')
 }
 
+function latest(dates: Date[]): Date | null {
+  return dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null
+}
+
 function monthOf(key: string) {
   const p = parseMonth(key)
   if (!p) throw new Error('Tháng không hợp lệ')
@@ -116,6 +120,11 @@ async function recalc(key: string, userId: string, manual?: Map<string, ManualIn
         { kpiScore: l.kpiScore, disciplined: l.disciplined, otherBonus: l.otherBonus, otherBonusNote: l.otherBonusNote, otherDeduction: l.otherDeduction, otherDeductionNote: l.otherDeductionNote },
       ]),
     )
+  // Phiếu KPI đã duyệt: điểm KPI cá nhân và giới hạn hệ số (kỷ luật, sự cố an toàn) lấy từ phiếu (02.5; 02.9 "Tong hop thang")
+  for (const k of await prisma.kpiSheet.findMany({ where: { month: key, status: 'DA_DUYET' } })) {
+    const m = keep.get(k.employeeId) ?? { kpiScore: null, disciplined: false, otherBonus: 0, otherBonusNote: null, otherDeduction: 0, otherDeductionNote: null }
+    keep.set(k.employeeId, { ...m, kpiScore: k.score, disciplined: k.disciplined || k.safetyIncident })
+  }
   const { lines, meta, skipped } = await buildPayrollInputs(year, month, policy, keep)
   if (!lines.length) return { error: 'Không có nhân viên có hợp đồng lao động hiệu lực trong tháng', skipped }
   const k = companyKpi(kpi, policy)
@@ -176,12 +185,13 @@ export async function saveLineInputs(key: string, _prev: ActionState, fd: FormDa
   const payroll = await prisma.payroll.findUnique({ where: { id: key }, include: { lines: { include: { employee: { select: { fullName: true, positionId: true } } } } } })
   if (!payroll) return { error: 'Chưa lập bảng lương tháng' }
   if (payroll.status === 'DA_DUYET') return { error: 'Bảng lương đã duyệt; Giám đốc mở lại trước khi sửa' }
+  const fromSheet = new Set((await prisma.kpiSheet.findMany({ where: { month: key, status: 'DA_DUYET' }, select: { employeeId: true } })).map((x) => x.employeeId))
   const manual = new Map<string, ManualInputs>()
   for (const l of payroll.lines) {
     const director = l.employee.positionId === DIRECTOR_POSITION
     const cur: ManualInputs = { kpiScore: l.kpiScore, disciplined: l.disciplined, otherBonus: l.otherBonus, otherBonusNote: l.otherBonusNote, otherDeduction: l.otherDeduction, otherDeductionNote: l.otherDeductionNote }
     // Điểm KPI: Giám đốc do Chủ tịch HĐTV nhập; người khác do Phòng HCKT, Giám đốc nhập
-    const scoreEditable = director ? user.isChairman : hr
+    const scoreEditable = !fromSheet.has(l.employeeId) && (director ? user.isChairman : hr)
     if (scoreEditable && fd.has(`score-${l.id}`)) {
       const raw = str(fd, `score-${l.id}`)
       const score = raw === null ? null : num(fd, `score-${l.id}`)
@@ -189,7 +199,7 @@ export async function saveLineInputs(key: string, _prev: ActionState, fd: FormDa
       cur.kpiScore = score === null ? null : Math.round(score * 100) / 100
     }
     if (hr && fd.has(`present-${l.id}`)) {
-      cur.disciplined = bool(fd, `disc-${l.id}`)
+      if (!fromSheet.has(l.employeeId)) cur.disciplined = bool(fd, `disc-${l.id}`)
       const bonus = num(fd, `bonus-${l.id}`) ?? 0
       const ded = num(fd, `ded-${l.id}`) ?? 0
       if (bonus < 0 || ded < 0) return { error: `${l.employee.fullName}: số tiền không được âm` }
@@ -223,8 +233,11 @@ export async function approvePayroll(key: string, _prev: ActionState, _fd: FormD
   ])
   if (!payroll) return { error: 'Chưa lập bảng lương tháng' }
   if (payroll.status === 'DA_DUYET') return { error: 'Đã duyệt' }
-  const stale = payrollStaleReasons(payroll, { kpiConfirmedAt: kpi?.confirmedAt, timesheetClosedAt: closed?.closedAt, policyUpdatedAt: policy.updatedAt })
+  const sheets = await prisma.kpiSheet.findMany({ where: { month: key }, select: { status: true, updatedAt: true, employee: { select: { fullName: true } } } })
+  const stale = payrollStaleReasons(payroll, { kpiConfirmedAt: kpi?.confirmedAt, timesheetClosedAt: closed?.closedAt, policyUpdatedAt: policy.updatedAt, kpiSheetsUpdatedAt: latest(sheets.map((x) => x.updatedAt)) })
   if (stale.length) return { error: `${stale.join('; ')}. Tính lại bảng lương trước khi duyệt` }
+  const open = sheets.filter((x) => x.status !== 'DA_DUYET').map((x) => x.employee.fullName)
+  if (open.length) return { error: `Phiếu KPI cá nhân chưa duyệt: ${open.join(', ')}` }
   if (payroll.zone >= 2) {
     const missing = payroll.lines.filter((l) => l.kind === 'CD' && l.kpiScore === null).map((l) => l.employee.fullName)
     if (missing.length) return { error: `Chưa có điểm KPI cá nhân: ${missing.join(', ')}` }

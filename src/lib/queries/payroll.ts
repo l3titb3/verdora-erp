@@ -128,7 +128,7 @@ export async function loadPayroll(key: string) {
  */
 export function payrollStaleReasons(
   payroll: { updatedAt: Date },
-  source: { kpiConfirmedAt: Date | null | undefined; timesheetClosedAt: Date | null | undefined; policyUpdatedAt: Date },
+  source: { kpiConfirmedAt: Date | null | undefined; timesheetClosedAt: Date | null | undefined; policyUpdatedAt: Date; kpiSheetsUpdatedAt?: Date | null },
 ): string[] {
   const at = payroll.updatedAt.getTime()
   const reasons: string[] = []
@@ -137,5 +137,6 @@ export function payrollStaleReasons(
   if (!source.timesheetClosedAt) reasons.push('Công tháng chưa chốt')
   else if (source.timesheetClosedAt.getTime() > at) reasons.push('Công tháng được chốt lại sau lần tính gần nhất')
   if (source.policyUpdatedAt.getTime() > at) reasons.push('Tham số tính lương thay đổi sau lần tính gần nhất')
+  if (source.kpiSheetsUpdatedAt && source.kpiSheetsUpdatedAt.getTime() > at) reasons.push('Phiếu KPI cá nhân thay đổi sau lần tính gần nhất')
   return reasons
 }

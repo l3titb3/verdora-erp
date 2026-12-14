@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, type ReactNode } from 'react'
+import { startTransition, useActionState, useEffect, useRef, type ReactNode } from 'react'
 import type { ActionState } from '@/lib/action'
 import { buttonClass } from './ui'
 import { cn } from '@/lib/cn'
@@ -20,12 +20,21 @@ type Props = {
 
 export function ActionForm({ action, children, submitLabel, pendingLabel = 'Đang xử lý...', variant = 'primary', size = 'md', className, confirm, inline }: Props) {
   const [state, formAction, pending] = useActionState(action, undefined)
+  const ref = useRef<HTMLFormElement>(null)
+  // Chỉ xóa nội dung đã nhập khi lưu thành công; báo lỗi thì giữ nguyên để người dùng sửa tiếp
+  useEffect(() => {
+    if (state?.ok) ref.current?.reset()
+  }, [state])
   return (
     <form
+      ref={ref}
       action={formAction}
       className={cn(inline ? 'inline-flex flex-wrap items-center gap-2' : 'space-y-4', className)}
       onSubmit={(e) => {
-        if (confirm && !window.confirm(confirm)) e.preventDefault()
+        e.preventDefault()
+        if (confirm && !window.confirm(confirm)) return
+        const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
+        startTransition(() => formAction(fd))
       }}
     >
       {children}
