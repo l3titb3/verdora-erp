@@ -1,13 +1,13 @@
 import type { SessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
+import { getCompany } from '@/lib/settings'
 import { Badge, Card, Notice, Table, Td, Th } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { Field, FormGrid, Input, Textarea } from '@/components/form'
 import { cn } from '@/lib/cn'
 import { formatDate, instantToDateOnly, toInputDate, todayVN } from '@/lib/rules/dates'
 import {
-  MIN_SURVIVAL_RATE,
   PROJECT_STEPS,
   belowSurvivalStandard,
   currentStep,
@@ -19,8 +19,9 @@ import {
 } from '@/lib/rules/project'
 import { addProgressReport, addWarrantyCheck, saveStep } from '../../cong-trinh/actions'
 
-/** Tiến độ công trình theo QT-KT-01: 10 bước, báo cáo tiến độ, kiểm tra bảo hành 15 ngày/lần */
+/** Tiến độ công trình theo QT-KT-01: 10 bước, báo cáo tiến độ, kiểm tra bảo hành định kỳ */
 export async function ProjectCard({ contractId, user }: { contractId: string; user: SessionUser }) {
+  const company = await getCompany()
   const c = await prisma.contract.findUniqueOrThrow({
     where: { id: contractId },
     include: {
@@ -37,8 +38,8 @@ export async function ProjectCard({ contractId, user }: { contractId: string; us
   const current = currentStep(records)
   const latest = c.progressReports[0]
   const checkDates = c.warrantyChecks.map((w) => w.checkDate)
-  const nextCheck = nextWarrantyCheck(dates.acceptedDate, c.warrantyDays, checkDates)
-  const checkLate = warrantyCheckOverdue(dates.acceptedDate, c.warrantyDays, checkDates, today)
+  const nextCheck = nextWarrantyCheck(dates.acceptedDate, c.warrantyDays, checkDates, company)
+  const checkLate = warrantyCheckOverdue(dates.acceptedDate, c.warrantyDays, checkDates, today, company)
   const end = warrantyEnd(dates.acceptedDate, c.warrantyDays)
   const lastCheck = c.warrantyChecks[0]
 
@@ -56,8 +57,8 @@ export async function ProjectCard({ contractId, user }: { contractId: string; us
         <tbody>
           {PROJECT_STEPS.map((s) => {
             const rec = records.find((r) => r.step === s.step)
-            const due = stepDeadline(s.step, dates, records)
-            const late = isStepOverdue(s.step, dates, records, today)
+            const due = stepDeadline(s.step, dates, records, company)
+            const late = isStepOverdue(s.step, dates, records, today, company)
             return (
               <tr key={s.step} className={cn('border-t border-line align-top', s.step === current && 'bg-indigo-50/40')}>
                 <Td className="text-center font-semibold">{s.step}</Td>
@@ -137,12 +138,12 @@ export async function ProjectCard({ contractId, user }: { contractId: string; us
       ) : (
         <div className="space-y-3">
           <p className="text-sm">
-            Bảo hành {c.warrantyDays} ngày, từ {formatDate(dates.acceptedDate)} đến {formatDate(end)}. Kiểm tra 15 ngày/lần, tỷ lệ cây sống tối thiểu {MIN_SURVIVAL_RATE}%.
+            Bảo hành {c.warrantyDays} ngày, từ {formatDate(dates.acceptedDate)} đến {formatDate(end)}. Kiểm tra {company.warrantyCheckDays} ngày/lần, tỷ lệ cây sống tối thiểu {company.minSurvivalRate}%.
             {nextCheck && <> Lần kiểm tra tiếp theo: <b>{formatDate(nextCheck)}</b>.</>}
           </p>
           {checkLate && <Notice tone="red">Quá hạn kiểm tra bảo hành định kỳ (lần kiểm tra tiếp theo: {formatDate(nextCheck)}).</Notice>}
-          {lastCheck && belowSurvivalStandard(lastCheck.survivalRate) && (
-            <Notice tone="red">Lần kiểm tra gần nhất tỷ lệ cây sống {lastCheck.survivalRate}% dưới {MIN_SURVIVAL_RATE}%: thay cây trong thời hạn cam kết{lastCheck.replaceBy ? ` (trước ${formatDate(lastCheck.replaceBy)})` : ''}.</Notice>
+          {lastCheck && belowSurvivalStandard(lastCheck.survivalRate, company) && (
+            <Notice tone="red">Lần kiểm tra gần nhất tỷ lệ cây sống {lastCheck.survivalRate}% dưới {company.minSurvivalRate}%: thay cây trong thời hạn cam kết{lastCheck.replaceBy ? ` (trước ${formatDate(lastCheck.replaceBy)})` : ''}.</Notice>
           )}
           {c.warrantyChecks.length > 0 && (
             <Table>
@@ -153,7 +154,7 @@ export async function ProjectCard({ contractId, user }: { contractId: string; us
                     <Td>{formatDate(w.checkDate)}</Td>
                     <Td className="num text-right">{w.checkedQty}</Td>
                     <Td className="num text-right">{w.abnormalQty}</Td>
-                    <Td className={cn('num text-right', belowSurvivalStandard(w.survivalRate) && 'font-semibold text-red-700')}>{w.survivalRate}%</Td>
+                    <Td className={cn('num text-right', belowSurvivalStandard(w.survivalRate, company) && 'font-semibold text-red-700')}>{w.survivalRate}%</Td>
                     <Td className="text-sm">{[w.note, w.replaceBy ? `thay trước ${formatDate(w.replaceBy)}` : null].filter(Boolean).join(' · ') || '-'} <span className="text-muted">· {w.createdBy.name}</span></Td>
                   </tr>
                 ))}

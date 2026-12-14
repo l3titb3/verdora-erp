@@ -148,6 +148,20 @@ model CompanySetting {
   brokerDepositCap  Float    @default(20)
   /// QC-KD-01 Điều 8.1: hợp đồng môi giới với bên ngoài có khoản chi dự kiến từ mức này cần CT HĐTV chấp thuận
   brokerChairLimit  Float    @default(50000000)
+  /// QT-KT-01 mục 4: Chỉ huy công trình không mua ngoài dự toán quá mức này/lần khi chưa có phê duyệt của Giám đốc
+  offBudgetApprovalLimit Float @default(2000000)
+  /// Quy chế tài chính 01.3 Điều 8: chi ngoài dự toán từ mức này/lần phải có tờ trình, báo cáo CT HĐTV
+  offBudgetChairReport   Float @default(10000000)
+  /// QT-KT-01 mục 4: tổng chi vượt dự toán từ tỷ lệ này (%) phải báo cáo Giám đốc bằng văn bản; 05.1 Điều 7.3
+  overrunReportPct       Float @default(5)
+  /// Quy chế tài chính 01.3 Điều 11.3: dự phòng bảo hành cây (% doanh thu có cam kết bảo hành)
+  warrantyReservePct     Float @default(3)
+  /// 05.1 Điều 4.3; QT-KT-01 bước 8: lập Bảng quyết toán trong số ngày này sau nghiệm thu
+  settlementDays         Int   @default(10)
+  /// QT-KT-01 bước 9: tỷ lệ cây sống tối thiểu (%)
+  minSurvivalRate        Float @default(95)
+  /// QT-KT-01 bước 9: kiểm tra bảo hành định kỳ (ngày/lần)
+  warrantyCheckDays      Int   @default(15)
   /// Đang chứa dữ liệu mẫu để chạy thử
   demoData          Boolean  @default(false)
   updatedAt         DateTime @updatedAt
@@ -701,7 +715,7 @@ model ProjectBudget {
   labor           Float     @default(0)
   machinery       Float     @default(0)
   other           Float     @default(0)
-  /// Có trích dự phòng bảo hành 3% doanh thu (Quy chế tài chính 01.3 Điều 11.3: thi công, bán cây có cam kết bảo hành)
+  /// Có trích dự phòng bảo hành (Quy chế tài chính 01.3 Điều 11.3: 3% doanh thu thi công, bán cây có cam kết bảo hành)
   warrantyReserve Boolean   @default(false)
   note            String?
   /// NHAP, DA_DUYET (Giám đốc duyệt dự toán và LNĐG kế hoạch)
@@ -713,6 +727,10 @@ model ProjectBudget {
   approvedAt      DateTime?
   /// Quyết toán: doanh thu thuần đã nghiệm thu (chưa VAT), chốt trong 10 ngày sau nghiệm thu
   settledRevenue  Float?
+  /// Tỷ lệ chi phí chung (% DT) tại thời điểm chốt quyết toán; sửa Thiết lập sau đó không làm đổi kết quả đã chốt
+  settledOverheadRate Float?
+  /// Tỷ lệ dự phòng bảo hành (% DT) tại thời điểm chốt quyết toán
+  settledWarrantyPct  Float?
   settlementNote  String?
   settledById     String?
   settledBy       User?     @relation("BudgetSettler", fields: [settledById], references: [id])

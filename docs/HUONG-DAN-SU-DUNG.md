@@ -71,7 +71,7 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 
 ## Theo dõi tiến độ công trình (QT-KT-01)
 
-- Menu "Tiến độ công trình" liệt kê công trình đang thực hiện, đang bảo hành; cột "Cần xử lý" báo bước quá hạn, quá hạn kiểm tra bảo hành, tỷ lệ cây sống dưới 95%.
+- Menu "Tiến độ công trình" liệt kê công trình đang thực hiện, đang bảo hành; cột "Cần xử lý" báo bước quá hạn, quá hạn kiểm tra bảo hành, tỷ lệ cây sống dưới mức tối thiểu tại Thiết lập (ban đầu 95%).
 - Trong hợp đồng, thẻ "Tiến độ công trình": mở "Cập nhật bước" để nhập ngày dự kiến, ngày hoàn thành, số hồ sơ của từng bước trong 10 bước.
 - "+ Báo cáo tiến độ": ghi nội dung trong ngày, phần trăm hoàn thành lũy kế, đường dẫn ảnh (bước 5).
 - Sau khi bấm "Ghi nhận nghiệm thu / giao xong", phần mềm tính thời hạn bảo hành và lịch kiểm tra 15 ngày/lần. Mỗi lần kiểm tra nhập số cây kiểm tra, số cây bất thường, thời hạn thay thế; in biên bản BM-KD-07 để hai bên ký.
@@ -79,8 +79,8 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 ## Dự toán - quyết toán công trình
 
 - Trong hợp đồng có mã công trình, thẻ "Dự toán - quyết toán công trình": bấm "Lập dự toán". Số mặc định lấy từ giá vốn báo giá theo nhóm A-D; sửa nếu cần rồi "Lưu dự toán". Giám đốc bấm "Duyệt dự toán".
-- "+ Ghi chi phí": nhập ngày, khoản mục, nội dung, số tiền chưa VAT, số chứng từ. Bỏ chọn "Khoản chi nằm trong dự toán đã duyệt" với khoản mua ngoài dự toán; khoản trên 2.000.000 đồng chờ Giám đốc bấm "Duyệt" hoặc "Không duyệt".
-- Bảng so sánh dự toán với thực tế cập nhật ngay; tổng chi vượt dự toán từ 5% hiện cảnh báo đỏ.
+- "+ Ghi chi phí": nhập ngày, khoản mục, nội dung, số tiền chưa VAT, số chứng từ. Bỏ chọn "Khoản chi nằm trong dự toán đã duyệt" với khoản mua ngoài dự toán; khoản trên ngưỡng tại Thiết lập (ban đầu 2.000.000 đồng) chờ Giám đốc bấm "Duyệt" hoặc "Không duyệt".
+- Bảng so sánh dự toán với thực tế cập nhật ngay; tổng chi vượt dự toán từ ngưỡng tại Thiết lập (ban đầu 5%) hiện cảnh báo đỏ.
 - Sau nghiệm thu, Giám đốc mở "Chốt quyết toán", nhập doanh thu thuần đã nghiệm thu (chưa VAT) và bấm chốt trong 10 ngày.
 
 ## Báo cáo tuần, tháng

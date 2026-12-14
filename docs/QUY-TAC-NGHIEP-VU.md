@@ -166,6 +166,7 @@ Mã: `src/lib/rules/settlement.ts`. Số tiền chưa VAT, theo cột của mô 
 | LNĐG đã thu tính điểm | LNĐG x tỷ lệ tiền đã thu (chưa VAT) trên doanh thu; hợp đồng không đạt biên sàn: 0 | 05.1 Điều 7.3 ("không đạt biên sàn: không tính điểm"); 05.3 |
 
 - Tiền đã thu đổi về chưa VAT theo tỷ lệ giá trị trước thuế / tổng giá trị hợp đồng.
+- Các ngưỡng 2.000.000 đồng, 10.000.000 đồng, 5%, 3%, 10 ngày (bảng trên) và 15 ngày, 95% (mục 8a) là mức ban đầu theo văn bản dẫn chiếu, lưu tại Thiết lập > Thông tin công ty, mục "Công trình". Chỉ sửa khi văn bản tương ứng được sửa đổi. Khi chốt quyết toán, phần mềm ghi lại tỷ lệ chi phí chung và dự phòng bảo hành đang áp dụng; sửa Thiết lập sau đó không làm đổi kết quả công trình đã chốt.
 - Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Giám đốc quyết định 14/12/2026: theo 01.3, chỉ tính khi có cam kết bảo hành.
 
 ## 8c. Báo cáo tuần, tháng (01.1, 01.2)

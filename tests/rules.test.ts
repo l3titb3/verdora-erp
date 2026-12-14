@@ -395,6 +395,9 @@ import {
   warrantyEnd,
 } from '@/lib/rules/project'
 
+/** Mức ban đầu của các ngưỡng công trình (Thiết lập), theo QT-KT-01 mục 4, bước 8, 9; 01.3 Điều 8, 11.3; 05.1 Điều 4.3 */
+const LIM = { offBudgetApprovalLimit: 2_000_000, offBudgetChairReport: 10_000_000, overrunReportPct: 5, warrantyReservePct: 3, settlementDays: 10, minSurvivalRate: 95, warrantyCheckDays: 15 }
+
 describe('Tiến độ công trình (QT-KT-01, hồ sơ 03.6)', () => {
   const d = (s: string) => parseDateOnly(s)!
   const dates = { codeDate: d('2027-03-01'), startDate: d('2027-03-10'), acceptedDate: d('2027-04-20') }
@@ -406,21 +409,21 @@ describe('Tiến độ công trình (QT-KT-01, hồ sơ 03.6)', () => {
 
   it('hạn từng bước: bước 1 trong 02 ngày sau khi có mã; bước 2, 4 trước khởi công; bước 6 trước nghiệm thu với khách 01 ngày; bước 8 trong 10 ngày sau nghiệm thu', () => {
     const recs = [{ step: 7, plannedDate: d('2027-04-18'), doneDate: null }, { step: 3, plannedDate: d('2027-03-08'), doneDate: null }]
-    expect(stepDeadline(1, dates, recs)).toEqual(d('2027-03-03'))
-    expect(stepDeadline(2, dates, recs)).toEqual(d('2027-03-09'))
-    expect(stepDeadline(4, dates, recs)).toEqual(d('2027-03-09'))
-    expect(stepDeadline(6, dates, recs)).toEqual(d('2027-04-17'))
-    expect(stepDeadline(8, dates, recs)).toEqual(d('2027-04-30'))
+    expect(stepDeadline(1, dates, recs, LIM)).toEqual(d('2027-03-03'))
+    expect(stepDeadline(2, dates, recs, LIM)).toEqual(d('2027-03-09'))
+    expect(stepDeadline(4, dates, recs, LIM)).toEqual(d('2027-03-09'))
+    expect(stepDeadline(6, dates, recs, LIM)).toEqual(d('2027-04-17'))
+    expect(stepDeadline(8, dates, recs, LIM)).toEqual(d('2027-04-30'))
     // Bước không có hạn cố định: theo kế hoạch tiến độ
-    expect(stepDeadline(3, dates, recs)).toEqual(d('2027-03-08'))
-    expect(stepDeadline(5, dates, recs)).toBeNull()
+    expect(stepDeadline(3, dates, recs, LIM)).toEqual(d('2027-03-08'))
+    expect(stepDeadline(5, dates, recs, LIM)).toBeNull()
   })
 
   it('quá hạn khi chưa xong và đã qua hạn; bước đang làm là bước nhỏ nhất chưa xong', () => {
     const recs = [{ step: 1, plannedDate: null, doneDate: d('2027-03-02') }]
-    expect(isStepOverdue(1, dates, recs, d('2027-03-05'))).toBe(false)
-    expect(isStepOverdue(2, dates, recs, d('2027-03-09'))).toBe(false)
-    expect(isStepOverdue(2, dates, recs, d('2027-03-10'))).toBe(true)
+    expect(isStepOverdue(1, dates, recs, d('2027-03-05'), LIM)).toBe(false)
+    expect(isStepOverdue(2, dates, recs, d('2027-03-09'), LIM)).toBe(false)
+    expect(isStepOverdue(2, dates, recs, d('2027-03-10'), LIM)).toBe(true)
     expect(currentStep(recs)).toBe(2)
     expect(currentStep(PROJECT_STEPS.map((s) => ({ step: s.step, plannedDate: null, doneDate: d('2027-05-01') })))).toBeNull()
   })
@@ -428,21 +431,28 @@ describe('Tiến độ công trình (QT-KT-01, hồ sơ 03.6)', () => {
   it('tỷ lệ cây sống tối thiểu 95%', () => {
     expect(survivalRate(200, 8)).toBe(96)
     expect(survivalRate(120, 7)).toBe(94.2)
-    expect(belowSurvivalStandard(96)).toBe(false)
-    expect(belowSurvivalStandard(94.2)).toBe(true)
-    expect(belowSurvivalStandard(95)).toBe(false)
+    expect(belowSurvivalStandard(96, LIM)).toBe(false)
+    expect(belowSurvivalStandard(94.2, LIM)).toBe(true)
+    expect(belowSurvivalStandard(95, LIM)).toBe(false)
     expect(() => survivalRate(0, 0)).toThrow()
     expect(() => survivalRate(10, 11)).toThrow()
   })
 
   it('kiểm tra bảo hành 15 ngày/lần đến hết thời hạn bảo hành', () => {
     expect(warrantyEnd(d('2027-04-20'), 90)).toEqual(d('2027-07-19'))
-    expect(nextWarrantyCheck(d('2027-04-20'), 90, [])).toEqual(d('2027-05-05'))
-    expect(nextWarrantyCheck(d('2027-04-20'), 90, [d('2027-05-04')])).toEqual(d('2027-05-19'))
-    expect(nextWarrantyCheck(d('2027-04-20'), 90, [d('2027-07-10')])).toBeNull()
-    expect(nextWarrantyCheck(d('2027-04-20'), null, [])).toBeNull()
-    expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-05'))).toBe(false)
-    expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-06'))).toBe(true)
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [], LIM)).toEqual(d('2027-05-05'))
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [d('2027-05-04')], LIM)).toEqual(d('2027-05-19'))
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [d('2027-07-10')], LIM)).toBeNull()
+    expect(nextWarrantyCheck(d('2027-04-20'), null, [], LIM)).toBeNull()
+    expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-05'), LIM)).toBe(false)
+    expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-06'), LIM)).toBe(true)
+  })
+
+  it('ngưỡng lấy từ Thiết lập: đổi số ngày, tỷ lệ thì hạn và cảnh báo đổi theo', () => {
+    const lim = { ...LIM, settlementDays: 7, minSurvivalRate: 97, warrantyCheckDays: 10 }
+    expect(stepDeadline(8, dates, [], lim)).toEqual(d('2027-04-27'))
+    expect(belowSurvivalStandard(96, lim)).toBe(true)
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [], lim)).toEqual(d('2027-04-30'))
   })
 })
 
@@ -453,6 +463,7 @@ import {
   mustReportOverrun,
   overrunPercent,
   projectProfit,
+  projectRates,
 } from '@/lib/rules/settlement'
 
 describe('Dự toán - quyết toán công trình (05.1 Điều 3, 5; mô hình 05.3; QT-KT-01 mục 4)', () => {
@@ -463,6 +474,7 @@ describe('Dự toán - quyết toán công trình (05.1 Điều 3, 5; mô hình 
       revenue: 300_000_000,
       costs: { VAT_TU: 130_000_000, NHAN_CONG: 50_000_000, MAY_VC: 12_000_000, KHAC: 0 },
       warrantyReserve: true,
+      warrantyReservePct: 3,
       brokerFee: 12_000_000,
       overheadRate: 14,
       contributionFloor: 15,
@@ -477,14 +489,14 @@ describe('Dự toán - quyết toán công trình (05.1 Điều 3, 5; mô hình 
     expect(r.meetsFloor).toBe(true)
     expect(r.contributionCollected).toBe(45_000_000)
     // Không đạt sàn: không tính LNĐG đã thu
-    const low = projectProfit({ revenue: 300_000_000, costs: { VAT_TU: 130_000_000, NHAN_CONG: 50_000_000, MAY_VC: 12_000_000, KHAC: 0 }, warrantyReserve: true, brokerFee: 15_000_000, overheadRate: 14, contributionFloor: 15, collected: 300_000_000 })
+    const low = projectProfit({ revenue: 300_000_000, costs: { VAT_TU: 130_000_000, NHAN_CONG: 50_000_000, MAY_VC: 12_000_000, KHAC: 0 }, warrantyReserve: true, warrantyReservePct: 3, brokerFee: 15_000_000, overheadRate: 14, contributionFloor: 15, collected: 300_000_000 })
     expect(low.contribution).toBe(42_000_000)
     expect(low.meetsFloor).toBe(false)
     expect(low.contributionCollected).toBe(0)
   })
 
   it('LNĐG chỉ tính phần doanh thu đã thu tiền', () => {
-    const r = projectProfit({ revenue: 45_000_000, costs: { VAT_TU: 5_000_000, NHAN_CONG: 18_000_000, MAY_VC: 1_500_000, KHAC: 0 }, warrantyReserve: false, brokerFee: 0, overheadRate: 14, contributionFloor: 12, collected: 30_000_000 })
+    const r = projectProfit({ revenue: 45_000_000, costs: { VAT_TU: 5_000_000, NHAN_CONG: 18_000_000, MAY_VC: 1_500_000, KHAC: 0 }, warrantyReserve: false, warrantyReservePct: 3, brokerFee: 0, overheadRate: 14, contributionFloor: 12, collected: 30_000_000 })
     expect(r.contribution).toBe(14_200_000)
     expect(r.meetsFloor).toBe(true)
     expect(r.collectedRatio).toBeCloseTo(2 / 3)
@@ -493,17 +505,25 @@ describe('Dự toán - quyết toán công trình (05.1 Điều 3, 5; mô hình 
   })
 
   it('mua ngoài dự toán quá 2.000.000 đồng/lần chờ Giám đốc duyệt; từ 10 triệu báo cáo CT HĐTV', () => {
-    expect(costNeedsApproval({ inBudget: false, amount: 2_000_000 })).toBe(false)
-    expect(costNeedsApproval({ inBudget: false, amount: 2_000_001 })).toBe(true)
-    expect(costNeedsApproval({ inBudget: true, amount: 50_000_000 })).toBe(false)
-    expect(costNeedsChairReport({ inBudget: false, amount: 10_000_000 })).toBe(true)
-    expect(costNeedsChairReport({ inBudget: false, amount: 9_999_999 })).toBe(false)
+    expect(costNeedsApproval({ inBudget: false, amount: 2_000_000 }, LIM)).toBe(false)
+    expect(costNeedsApproval({ inBudget: false, amount: 2_000_001 }, LIM)).toBe(true)
+    expect(costNeedsApproval({ inBudget: true, amount: 50_000_000 }, LIM)).toBe(false)
+    expect(costNeedsChairReport({ inBudget: false, amount: 10_000_000 }, LIM)).toBe(true)
+    expect(costNeedsChairReport({ inBudget: false, amount: 9_999_999 }, LIM)).toBe(false)
   })
 
   it('tổng chi vượt dự toán từ 5% phải báo cáo Giám đốc', () => {
     expect(overrunPercent(100_000_000, 104_000_000)).toBe(4)
-    expect(mustReportOverrun(100_000_000, 104_999_999)).toBe(false)
-    expect(mustReportOverrun(100_000_000, 105_000_000)).toBe(true)
+    expect(mustReportOverrun(100_000_000, 104_999_999, LIM)).toBe(false)
+    expect(mustReportOverrun(100_000_000, 105_000_000, LIM)).toBe(true)
     expect(overrunPercent(0, 1)).toBeNull()
+    expect(mustReportOverrun(100_000_000, 104_000_000, { overrunReportPct: 4 })).toBe(true)
+  })
+
+  it('công trình đã chốt quyết toán giữ tỷ lệ chi phí chung, dự phòng bảo hành lúc chốt; chưa chốt dùng Thiết lập', () => {
+    const company = { overheadRate: 16, warrantyReservePct: 4 }
+    expect(projectRates(null, company)).toEqual({ overheadRate: 16, warrantyReservePct: 4 })
+    expect(projectRates({ settledAt: null, settledOverheadRate: null, settledWarrantyPct: null }, company)).toEqual({ overheadRate: 16, warrantyReservePct: 4 })
+    expect(projectRates({ settledAt: new Date('2027-05-01T00:00:00Z'), settledOverheadRate: 14, settledWarrantyPct: 3 }, company)).toEqual({ overheadRate: 14, warrantyReservePct: 3 })
   })
 })
