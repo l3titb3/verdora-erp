@@ -1,4 +1,5 @@
 import { addDays, diffDays } from './dates'
+import type { ProjectLimits } from './settlement'
 
 /**
  * Quy trình thực hiện công trình, dịch vụ QT-KT-01 (hồ sơ 03.6, mục 2 "Các giai đoạn").
@@ -18,11 +19,6 @@ export const PROJECT_STEPS = [
   { step: 10, content: 'Kết thúc bảo hành; thu tiền giữ lại; chi 30% quỹ thưởng còn lại', by: 'NVKD, HCKT', standard: 'Theo hợp đồng', records: 'BB kết thúc bảo hành' },
 ] as const
 
-/** Kiểm tra bảo hành định kỳ (QT-KT-01 bước 9) */
-export const WARRANTY_CHECK_INTERVAL_DAYS = 15
-/** Tỷ lệ cây sống tối thiểu (QT-KT-01 bước 9) */
-export const MIN_SURVIVAL_RATE = 95
-
 export type StepRecord = { step: number; plannedDate: Date | null; doneDate: Date | null }
 
 export type ProjectDates = {
@@ -38,7 +34,7 @@ export type ProjectDates = {
  * Hạn của từng bước theo cột "Tiêu chuẩn / thời hạn" của QT-KT-01. Các bước không có hạn cố định dùng ngày dự kiến
  * do người phụ trách lập (kế hoạch tiến độ). Số ngày tính theo ngày lịch.
  */
-export function stepDeadline(step: number, dates: ProjectDates, records: StepRecord[]): Date | null {
+export function stepDeadline(step: number, dates: ProjectDates, records: StepRecord[], lim: Pick<ProjectLimits, 'settlementDays'>): Date | null {
   const planned = records.find((r) => r.step === step)?.plannedDate ?? null
   switch (step) {
     case 1:
@@ -53,16 +49,17 @@ export function stepDeadline(step: number, dates: ProjectDates, records: StepRec
       return step7 ? addDays(step7, -1) : planned
     }
     case 8:
-      return dates.acceptedDate ? addDays(dates.acceptedDate, 10) : planned
+      // "Trong 10 ngày sau nghiệm thu": số ngày lấy từ Thiết lập
+      return dates.acceptedDate ? addDays(dates.acceptedDate, lim.settlementDays) : planned
     default:
       return planned
   }
 }
 
-export function isStepOverdue(step: number, dates: ProjectDates, records: StepRecord[], today: Date): boolean {
+export function isStepOverdue(step: number, dates: ProjectDates, records: StepRecord[], today: Date, lim: Pick<ProjectLimits, 'settlementDays'>): boolean {
   const rec = records.find((r) => r.step === step)
   if (rec?.doneDate) return false
-  const due = stepDeadline(step, dates, records)
+  const due = stepDeadline(step, dates, records, lim)
   return !!due && today > due
 }
 
@@ -81,8 +78,8 @@ export function survivalRate(checkedQty: number, abnormalQty: number): number {
   return Math.round(((checkedQty - abnormalQty) / checkedQty) * 1000) / 10
 }
 
-export function belowSurvivalStandard(rate: number): boolean {
-  return rate < MIN_SURVIVAL_RATE
+export function belowSurvivalStandard(rate: number, lim: Pick<ProjectLimits, 'minSurvivalRate'>): boolean {
+  return rate < lim.minSurvivalRate
 }
 
 /** Ngày kết thúc bảo hành = ngày nghiệm thu hoàn thành + số ngày bảo hành của hợp đồng */
@@ -91,19 +88,20 @@ export function warrantyEnd(acceptedDate: Date | null, warrantyDays: number | nu
 }
 
 /**
- * Lần kiểm tra bảo hành tiếp theo: 15 ngày sau lần kiểm tra gần nhất (lần đầu: 15 ngày sau nghiệm thu hoàn thành).
+ * Lần kiểm tra bảo hành tiếp theo: một chu kỳ (QT-KT-01 bước 9: 15 ngày) sau lần kiểm tra gần nhất
+ * (lần đầu: một chu kỳ sau nghiệm thu hoàn thành).
  * Không có lịch khi hợp đồng không có bảo hành hoặc đã quá ngày kết thúc bảo hành.
  */
-export function nextWarrantyCheck(acceptedDate: Date | null, warrantyDays: number | null, checkDates: Date[]): Date | null {
+export function nextWarrantyCheck(acceptedDate: Date | null, warrantyDays: number | null, checkDates: Date[], lim: Pick<ProjectLimits, 'warrantyCheckDays'>): Date | null {
   if (!acceptedDate || !warrantyDays) return null
   const last = checkDates.reduce<Date>((m, d) => (d > m ? d : m), acceptedDate)
-  const next = addDays(last, WARRANTY_CHECK_INTERVAL_DAYS)
+  const next = addDays(last, lim.warrantyCheckDays)
   const end = warrantyEnd(acceptedDate, warrantyDays)
   if (end && next > end) return null
   return next
 }
 
-export function warrantyCheckOverdue(acceptedDate: Date | null, warrantyDays: number | null, checkDates: Date[], today: Date): boolean {
-  const next = nextWarrantyCheck(acceptedDate, warrantyDays, checkDates)
+export function warrantyCheckOverdue(acceptedDate: Date | null, warrantyDays: number | null, checkDates: Date[], today: Date, lim: Pick<ProjectLimits, 'warrantyCheckDays'>): boolean {
+  const next = nextWarrantyCheck(acceptedDate, warrantyDays, checkDates, lim)
   return !!next && diffDays(today, next) > 0
 }

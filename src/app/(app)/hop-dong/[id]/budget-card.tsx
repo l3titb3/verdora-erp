@@ -12,16 +12,14 @@ import { addDays, formatDate, formatDateTime, formatInstantDate, instantToDateOn
 import {
   COST_CATEGORIES,
   COST_CATEGORY_LABEL,
-  OVERRUN_REPORT_PERCENT,
   QUOTE_GROUP_TO_CATEGORY,
-  SETTLEMENT_DAYS,
-  WARRANTY_RESERVE_RATE,
   collectedExVat,
   costNeedsChairReport,
   emptyCosts,
   mustReportOverrun,
   overrunPercent,
   projectProfit,
+  projectRates,
   sumCosts,
   type CostCategory,
   type CostSet,
@@ -67,14 +65,15 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
   const paid = c.receivables.reduce((s, r) => s + r.paidAmount, 0)
   const actualRevenue = b?.settledRevenue ?? c.value
   const collected = collectedExVat(paid, c)
-  const common = { warrantyReserve: reserveOn, brokerFee: c.brokerFee, overheadRate: company.overheadRate, contributionFloor: c.segment.contributionFloor }
+  const rates = projectRates(b, company)
+  const common = { warrantyReserve: reserveOn, brokerFee: c.brokerFee, ...rates, contributionFloor: c.segment.contributionFloor }
   const plan = projectProfit({ ...common, revenue: c.value, costs: budgetCosts, collected: 0 })
   const actual = projectProfit({ ...common, revenue: actualRevenue, costs: actualCosts, collected })
   const budgetSpend = sumCosts(budgetCosts)
   const actualSpend = sumCosts(actualCosts)
   const overrun = overrunPercent(budgetSpend, actualSpend)
   const accepted = c.completedAt ? instantToDateOnly(c.completedAt) : null
-  const settleDue = accepted ? addDays(accepted, SETTLEMENT_DAYS) : null
+  const settleDue = accepted ? addDays(accepted, company.settlementDays) : null
 
   const row = (label: string, p: number, a: number, opts: { bold?: boolean; diff?: boolean } = {}) => (
     <tr className={cn('border-t border-line', opts.bold && 'font-semibold')}>
@@ -97,12 +96,12 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
     >
       <div className="space-y-3">
         {!b && <Notice>Người phụ trách Kỹ thuật lập dự toán trước khi triển khai; Giám đốc duyệt dự toán và lợi nhuận đóng góp kế hoạch. Số mặc định bên dưới lấy từ giá vốn báo giá.</Notice>}
-        {overrun !== null && mustReportOverrun(budgetSpend, actualSpend) && (
-          <Notice tone="red">Tổng chi vượt dự toán {formatPercent(overrun)} (từ {OVERRUN_REPORT_PERCENT}%): Chỉ huy công trình báo cáo Giám đốc bằng văn bản kèm lý do và phương án (QT-KT-01 mục 4). Điểm vai trò chịu trách nhiệm giảm 50% (05.1 Điều 7.3).</Notice>
+        {overrun !== null && mustReportOverrun(budgetSpend, actualSpend, company) && (
+          <Notice tone="red">Tổng chi vượt dự toán {formatPercent(overrun)} (từ {company.overrunReportPct}%): Chỉ huy công trình báo cáo Giám đốc bằng văn bản kèm lý do và phương án (QT-KT-01 mục 4). Điểm vai trò chịu trách nhiệm giảm 50% (05.1 Điều 7.3).</Notice>
         )}
-        {pending.length > 0 && <Notice>{pending.length} khoản mua ngoài dự toán trên 2.000.000 đồng chờ Giám đốc duyệt.</Notice>}
+        {pending.length > 0 && <Notice>{pending.length} khoản mua ngoài dự toán trên {formatVnd(company.offBudgetApprovalLimit)} đồng chờ Giám đốc duyệt.</Notice>}
         {settleDue && !b?.settledAt && (
-          <Notice tone={today > settleDue ? 'red' : 'amber'}>Lập Bảng quyết toán trong {SETTLEMENT_DAYS} ngày sau nghiệm thu: hạn {formatDate(settleDue)}{today > settleDue ? ' (đã quá hạn)' : ''}.</Notice>
+          <Notice tone={today > settleDue ? 'red' : 'amber'}>Lập Bảng quyết toán trong {company.settlementDays} ngày sau nghiệm thu: hạn {formatDate(settleDue)}{today > settleDue ? ' (đã quá hạn)' : ''}.</Notice>
         )}
 
         <Table>
@@ -110,7 +109,7 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
           <tbody>
             {row('Doanh thu thuần', c.value, actualRevenue, { bold: true, diff: false })}
             {COST_CATEGORIES.map((k) => <Fragment key={k}>{row(COST_CATEGORY_LABEL[k], budgetCosts[k], actualCosts[k])}</Fragment>)}
-            {row(`Dự phòng bảo hành ${WARRANTY_RESERVE_RATE}%`, plan.reserve, actual.reserve)}
+            {row(`Dự phòng bảo hành ${rates.warrantyReservePct}%`, plan.reserve, actual.reserve)}
             {row('Chi phí môi giới, phát triển khách hàng', c.brokerFee, c.brokerFee)}
             {row('Tổng chi phí trực tiếp', plan.directCost, actual.directCost, { bold: true })}
             {row('Lợi nhuận gộp', plan.gross, actual.gross, { diff: false })}
@@ -149,7 +148,7 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
                 {COST_CATEGORIES.map((k) => (
                   <Field key={k} label={`${COST_CATEGORY_LABEL[k]} (đồng)`}><Input name={FIELD[k]} inputMode="numeric" defaultValue={String(Math.round(budgetCosts[k]))} /></Field>
                 ))}
-                <div className="sm:col-span-2"><Checkbox name="warrantyReserve" label={`Trích dự phòng bảo hành ${WARRANTY_RESERVE_RATE}% doanh thu (thi công, bán cây có cam kết bảo hành)`} defaultChecked={reserveOn} /></div>
+                <div className="sm:col-span-2"><Checkbox name="warrantyReserve" label={`Trích dự phòng bảo hành ${company.warrantyReservePct}% doanh thu (thi công, bán cây có cam kết bảo hành)`} defaultChecked={reserveOn} /></div>
                 <Field label="Ghi chú" className="sm:col-span-2"><Input name="note" defaultValue={b?.note ?? ''} /></Field>
               </FormGrid>
               {b?.status === 'DA_DUYET' && <p className="text-xs text-muted">Dự toán đã duyệt: lưu điều chỉnh sẽ chuyển về chờ Giám đốc duyệt lại.</p>}
@@ -169,7 +168,7 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
                     {x.description}
                     <div className="text-xs text-muted">
                       {COST_CATEGORY_LABEL[x.category as CostCategory]} · {x.inBudget ? 'Trong dự toán' : 'Ngoài dự toán'}{x.docRef ? ` · ${x.docRef}` : ''} · {x.createdBy.name}
-                      {costNeedsChairReport(x) && ' · Từ 10 triệu: tờ trình, báo cáo CT HĐTV'}
+                      {costNeedsChairReport(x, company) && ` · Từ ${formatVnd(company.offBudgetChairReport)} đ: tờ trình, báo cáo CT HĐTV`}
                     </div>
                   </Td>
                   <Td className="num text-right">{formatVnd(x.amount)}</Td>
@@ -205,7 +204,7 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
                     : <p className="text-xs text-muted">Chưa có dự toán được duyệt: khoản chi ghi là chi ngoài dự toán.</p>}
                 </div>
               </FormGrid>
-              <p className="text-xs text-muted">Mua ngoài dự toán quá 2.000.000 đồng/lần phải chờ Giám đốc duyệt (QT-KT-01 mục 4).</p>
+              <p className="text-xs text-muted">Mua ngoài dự toán quá {formatVnd(company.offBudgetApprovalLimit)} đồng/lần phải chờ Giám đốc duyệt (QT-KT-01 mục 4).</p>
             </ActionForm>
           </details>
         )}
