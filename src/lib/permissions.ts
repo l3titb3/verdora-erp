@@ -64,6 +64,8 @@ export const can = {
    */
   updateProject: (u: U, c: { ownerId: string | null; salesRoleId: string | null; techRoleId: string | null; opsRoleId: string | null }) =>
     is(u, 'GIAM_DOC', 'PGD_KY_THUAT') || [c.ownerId, c.salesRoleId, c.techRoleId, c.opsRoleId].includes(u.id),
+  /** Duyệt dự toán, khoản chi ngoài dự toán, chốt quyết toán công trình (05.1 Điều 4.3; QT-KT-01 mục 4; 01.3 Điều 8) */
+  approveBudget: (u: U) => is(u, 'GIAM_DOC'),
   /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
   viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
 }

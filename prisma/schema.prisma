@@ -65,6 +65,11 @@ model User {
   projectSteps       ProjectStep[]    @relation("ProjectStepDoneBy")
   progressReports    ProgressReport[] @relation("ProgressReportCreator")
   warrantyChecks     WarrantyCheck[]  @relation("WarrantyCheckCreator")
+  budgetsCreated     ProjectBudget[]  @relation("BudgetCreator")
+  budgetsApproved    ProjectBudget[]  @relation("BudgetApprover")
+  budgetsSettled     ProjectBudget[]  @relation("BudgetSettler")
+  costsCreated       ProjectCost[]    @relation("CostCreator")
+  costsApproved      ProjectCost[]    @relation("CostApprover")
 }
 
 model Session {
@@ -603,6 +608,8 @@ model Contract {
   projectSteps    ProjectStep[]
   progressReports ProgressReport[]
   warrantyChecks  WarrantyCheck[]
+  budget          ProjectBudget?
+  costs           ProjectCost[]
 
   @@unique([type, year, seq])
   @@index([customerId])
@@ -665,6 +672,60 @@ model WarrantyCheck {
   createdAt    DateTime  @default(now())
 
   @@index([contractId, checkDate])
+}
+
+/// Dự toán và quyết toán công trình (Quy chế 05.1 Điều 3, Điều 4.3; QT-KT-01 bước 8 và mục 4); cấu trúc theo sheet "Cong trinh" của 05.3
+model ProjectBudget {
+  id              String    @id @default(cuid())
+  contractId      String    @unique
+  contract        Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  /// Dự toán chi phí trực tiếp (chưa VAT): cây, chậu, vật tư; nhân công trực tiếp; thuê máy, vận chuyển; chi phí trực tiếp khác
+  materials       Float     @default(0)
+  labor           Float     @default(0)
+  machinery       Float     @default(0)
+  other           Float     @default(0)
+  /// Có trích dự phòng bảo hành 3% doanh thu (Quy chế tài chính 01.3 Điều 11.3: thi công, bán cây có cam kết bảo hành)
+  warrantyReserve Boolean   @default(false)
+  note            String?
+  /// NHAP, DA_DUYET (Giám đốc duyệt dự toán và LNĐG kế hoạch)
+  status          String    @default("NHAP")
+  createdById     String
+  createdBy       User      @relation("BudgetCreator", fields: [createdById], references: [id])
+  approvedById    String?
+  approvedBy      User?     @relation("BudgetApprover", fields: [approvedById], references: [id])
+  approvedAt      DateTime?
+  /// Quyết toán: doanh thu thuần đã nghiệm thu (chưa VAT), chốt trong 10 ngày sau nghiệm thu
+  settledRevenue  Float?
+  settlementNote  String?
+  settledById     String?
+  settledBy       User?     @relation("BudgetSettler", fields: [settledById], references: [id])
+  settledAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+/// Chi phí thực tế của công trình (chưa VAT). Mua ngoài dự toán trên 2.000.000 đồng/lần chờ Giám đốc duyệt (QT-KT-01 mục 4)
+model ProjectCost {
+  id           String    @id @default(cuid())
+  contractId   String
+  contract     Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  date         DateTime
+  /// VAT_TU, NHAN_CONG, MAY_VC, KHAC
+  category     String
+  description  String
+  amount       Float
+  inBudget     Boolean   @default(true)
+  docRef       String?
+  /// DA_DUYET, CHO_DUYET, TU_CHOI
+  status       String    @default("DA_DUYET")
+  createdById  String
+  createdBy    User      @relation("CostCreator", fields: [createdById], references: [id])
+  approvedById String?
+  approvedBy   User?     @relation("CostApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([contractId, date])
 }
 
 /// Công nợ phải thu: mỗi hóa đơn / đợt thanh toán một dòng (file 04.3, sheet Cong no)

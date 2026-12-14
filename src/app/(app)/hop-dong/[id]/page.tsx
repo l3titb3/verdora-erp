@@ -18,6 +18,7 @@ import { contractStatusTone } from '@/lib/tones'
 import { cn } from '@/lib/cn'
 import { BrokerageCard } from './brokerage-card'
 import { ProjectCard } from './project-card'
+import { BudgetCard } from './budget-card'
 import { approveContract, assignRoles, cancelContract, completeContract, liquidateContract, proposeContract, returnContract, reviewContract, submitContract, waiveAdvance } from '../actions'
 import { addReceivable } from '../../cong-no/actions'
 
@@ -135,6 +136,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
           </Card>
 
           <ProjectCard contractId={id} user={user} />
+          <BudgetCard contractId={id} user={user} />
 
           {c.status !== 'HUY' && (
             <Card title="Biểu mẫu in (bộ biểu mẫu VERDORA v5)">

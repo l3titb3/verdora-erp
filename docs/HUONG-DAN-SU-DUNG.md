@@ -76,6 +76,13 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - "+ Báo cáo tiến độ": ghi nội dung trong ngày, phần trăm hoàn thành lũy kế, đường dẫn ảnh (bước 5).
 - Sau khi bấm "Ghi nhận nghiệm thu / giao xong", phần mềm tính thời hạn bảo hành và lịch kiểm tra 15 ngày/lần. Mỗi lần kiểm tra nhập số cây kiểm tra, số cây bất thường, thời hạn thay thế; in biên bản BM-KD-07 để hai bên ký.
 
+## Dự toán - quyết toán công trình
+
+- Trong hợp đồng có mã công trình, thẻ "Dự toán - quyết toán công trình": bấm "Lập dự toán". Số mặc định lấy từ giá vốn báo giá theo nhóm A-D; sửa nếu cần rồi "Lưu dự toán". Giám đốc bấm "Duyệt dự toán".
+- "+ Ghi chi phí": nhập ngày, khoản mục, nội dung, số tiền chưa VAT, số chứng từ. Bỏ chọn "Khoản chi nằm trong dự toán đã duyệt" với khoản mua ngoài dự toán; khoản trên 2.000.000 đồng chờ Giám đốc bấm "Duyệt" hoặc "Không duyệt".
+- Bảng so sánh dự toán với thực tế cập nhật ngay; tổng chi vượt dự toán từ 5% hiện cảnh báo đỏ.
+- Sau nghiệm thu, Giám đốc mở "Chốt quyết toán", nhập doanh thu thuần đã nghiệm thu (chưa VAT) và bấm chốt trong 10 ngày.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).
