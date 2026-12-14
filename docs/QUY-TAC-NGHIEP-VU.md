@@ -130,6 +130,24 @@ Tuổi nợ: trong hạn; quá hạn 1 - 30; 31 - 60 (tạm dừng giao hàng m�
 - Chỉ kế toán và Giám đốc ghi hóa đơn, đợt thanh toán, phiếu thu, đề nghị chi và chuyển khoản môi giới. Chỉ Giám đốc quản lý người dùng, tham số, Phiếu giao vai trò.
 - Mọi thao tác duyệt, ký, thu tiền, chi môi giới, giao vai trò được ghi nhật ký (người làm, thời điểm).
 
+## 8a. Tiến độ công trình (QT-KT-01, hồ sơ 03.6)
+
+Mã: `src/lib/rules/project.ts`. Áp dụng cho hợp đồng có mã công trình, đã ký.
+
+| Bước | Hạn tính trong phần mềm | Căn cứ |
+|---|---|---|
+| 1. Nhận hồ sơ, họp khởi động, giao Chỉ huy công trình | 02 ngày sau ngày có mã công trình (ngày hợp đồng được duyệt, ký) | "Trong 02 ngày sau khi có mã công trình" |
+| 2. Kế hoạch thi công, nhân lực, cây - vật tư | Trước ngày bắt đầu của hợp đồng 01 ngày | "Duyệt trước khởi công" |
+| 4. Nhận mặt bằng, phổ biến an toàn | Trước ngày bắt đầu của hợp đồng 01 ngày | "Trước ngày khởi công" |
+| 6. Nghiệm thu nội bộ | 01 ngày trước ngày dự kiến của bước 7 | "Trước khi mời khách 01 ngày" |
+| 8. Hoàn trả vật tư, quyết toán, đề xuất quỹ thưởng | 10 ngày sau ngày ghi nhận nghiệm thu hoàn thành | "Trong 10 ngày sau nghiệm thu" |
+| 3, 5, 7, 9, 10 | Theo ngày dự kiến người phụ trách lập | Không có hạn cố định trong quy trình |
+
+- Số ngày tính theo ngày lịch vì QT-KT-01 không ghi "ngày làm việc".
+- Kiểm tra bảo hành 15 ngày/lần kể từ ngày nghiệm thu hoàn thành, đến hết số ngày bảo hành của hợp đồng; hợp đồng không ghi bảo hành thì không lập lịch. Tỷ lệ cây sống = (số kiểm tra - số bất thường) / số kiểm tra; dưới 95% cảnh báo đỏ.
+- Người cập nhật: Giám đốc, PGĐ Kỹ thuật - Thi công (khi có), người phụ trách hợp đồng và người có tên trên Phiếu giao vai trò. Chưa bổ nhiệm PGĐ Kỹ thuật - Thi công nên Giám đốc làm phần việc của PGĐ (bước 1, 6).
+- Phần trăm hoàn thành lấy theo báo cáo tiến độ gần nhất.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

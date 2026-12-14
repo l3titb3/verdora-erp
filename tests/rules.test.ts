@@ -382,3 +382,66 @@ describe('Kiểm soát tự lập, tự duyệt', () => {
     expect(selfApprovalMonth(undefined, now).to.toISOString().slice(0, 10)).toBe('2027-01-01')
   })
 })
+
+import {
+  PROJECT_STEPS,
+  belowSurvivalStandard,
+  currentStep,
+  isStepOverdue,
+  nextWarrantyCheck,
+  stepDeadline,
+  survivalRate,
+  warrantyCheckOverdue,
+  warrantyEnd,
+} from '@/lib/rules/project'
+
+describe('Tiến độ công trình (QT-KT-01, hồ sơ 03.6)', () => {
+  const d = (s: string) => parseDateOnly(s)!
+  const dates = { codeDate: d('2027-03-01'), startDate: d('2027-03-10'), acceptedDate: d('2027-04-20') }
+
+  it('có đủ 10 bước theo mục 2 QT-KT-01', () => {
+    expect(PROJECT_STEPS.map((s) => s.step)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(PROJECT_STEPS[8].standard).toBe('Tỷ lệ cây sống ≥ 95%')
+  })
+
+  it('hạn từng bước: bước 1 trong 02 ngày sau khi có mã; bước 2, 4 trước khởi công; bước 6 trước nghiệm thu với khách 01 ngày; bước 8 trong 10 ngày sau nghiệm thu', () => {
+    const recs = [{ step: 7, plannedDate: d('2027-04-18'), doneDate: null }, { step: 3, plannedDate: d('2027-03-08'), doneDate: null }]
+    expect(stepDeadline(1, dates, recs)).toEqual(d('2027-03-03'))
+    expect(stepDeadline(2, dates, recs)).toEqual(d('2027-03-09'))
+    expect(stepDeadline(4, dates, recs)).toEqual(d('2027-03-09'))
+    expect(stepDeadline(6, dates, recs)).toEqual(d('2027-04-17'))
+    expect(stepDeadline(8, dates, recs)).toEqual(d('2027-04-30'))
+    // Bước không có hạn cố định: theo kế hoạch tiến độ
+    expect(stepDeadline(3, dates, recs)).toEqual(d('2027-03-08'))
+    expect(stepDeadline(5, dates, recs)).toBeNull()
+  })
+
+  it('quá hạn khi chưa xong và đã qua hạn; bước đang làm là bước nhỏ nhất chưa xong', () => {
+    const recs = [{ step: 1, plannedDate: null, doneDate: d('2027-03-02') }]
+    expect(isStepOverdue(1, dates, recs, d('2027-03-05'))).toBe(false)
+    expect(isStepOverdue(2, dates, recs, d('2027-03-09'))).toBe(false)
+    expect(isStepOverdue(2, dates, recs, d('2027-03-10'))).toBe(true)
+    expect(currentStep(recs)).toBe(2)
+    expect(currentStep(PROJECT_STEPS.map((s) => ({ step: s.step, plannedDate: null, doneDate: d('2027-05-01') })))).toBeNull()
+  })
+
+  it('tỷ lệ cây sống tối thiểu 95%', () => {
+    expect(survivalRate(200, 8)).toBe(96)
+    expect(survivalRate(120, 7)).toBe(94.2)
+    expect(belowSurvivalStandard(96)).toBe(false)
+    expect(belowSurvivalStandard(94.2)).toBe(true)
+    expect(belowSurvivalStandard(95)).toBe(false)
+    expect(() => survivalRate(0, 0)).toThrow()
+    expect(() => survivalRate(10, 11)).toThrow()
+  })
+
+  it('kiểm tra bảo hành 15 ngày/lần đến hết thời hạn bảo hành', () => {
+    expect(warrantyEnd(d('2027-04-20'), 90)).toEqual(d('2027-07-19'))
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [])).toEqual(d('2027-05-05'))
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [d('2027-05-04')])).toEqual(d('2027-05-19'))
+    expect(nextWarrantyCheck(d('2027-04-20'), 90, [d('2027-07-10')])).toBeNull()
+    expect(nextWarrantyCheck(d('2027-04-20'), null, [])).toBeNull()
+    expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-05'))).toBe(false)
+    expect(warrantyCheckOverdue(d('2027-04-20'), 90, [], d('2027-05-06'))).toBe(true)
+  })
+})

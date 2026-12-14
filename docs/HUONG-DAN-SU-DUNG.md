@@ -69,6 +69,13 @@ Giai đoạn đầu chưa có PGĐ và nhân viên kinh doanh: các bước ghi 
 
 Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng dòng báo giá: A cây xanh, vật tư; B nhân công; C máy, vận chuyển; D chi phí khác. Báo giá lập trước khi có chức năng này đều nằm ở nhóm A: mở báo giá, chọn lại nhóm cho đúng trước khi in dự toán. Báo giá đã duyệt muốn đổi nhóm thì tạo bản sửa đổi.
 
+## Theo dõi tiến độ công trình (QT-KT-01)
+
+- Menu "Tiến độ công trình" liệt kê công trình đang thực hiện, đang bảo hành; cột "Cần xử lý" báo bước quá hạn, quá hạn kiểm tra bảo hành, tỷ lệ cây sống dưới 95%.
+- Trong hợp đồng, thẻ "Tiến độ công trình": mở "Cập nhật bước" để nhập ngày dự kiến, ngày hoàn thành, số hồ sơ của từng bước trong 10 bước.
+- "+ Báo cáo tiến độ": ghi nội dung trong ngày, phần trăm hoàn thành lũy kế, đường dẫn ảnh (bước 5).
+- Sau khi bấm "Ghi nhận nghiệm thu / giao xong", phần mềm tính thời hạn bảo hành và lịch kiểm tra 15 ngày/lần. Mỗi lần kiểm tra nhập số cây kiểm tra, số cây bất thường, thời hạn thay thế; in biên bản BM-KD-07 để hai bên ký.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).
