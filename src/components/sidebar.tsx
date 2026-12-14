@@ -27,7 +27,7 @@ import {
   Users,
   Wallet,
   X,
-  type LucideIcon, HardHat, FileSpreadsheet, Gavel } from 'lucide-react'
+  type LucideIcon, HardHat, FileSpreadsheet, Gavel, IdCard } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { logout } from '@/lib/session-actions'
 
@@ -36,7 +36,7 @@ type NavGroup = { title: string; items: NavItem[] }
 
 export type NavCounts = { tasks: number; quotes: number; contracts: number; overdue: number; brokerage: number }
 
-export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }: { user: { name: string; title: string }; counts: NavCounts; isDirector: boolean; showBrokerage: boolean; showControl: boolean }) {
+export function Sidebar({ user, counts, isDirector, showBrokerage, showControl, showHr }: { user: { name: string; title: string }; counts: NavCounts; isDirector: boolean; showBrokerage: boolean; showControl: boolean; showHr: boolean }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -71,6 +71,10 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       ],
     },
     {
+      title: 'Nhân sự',
+      items: [{ href: '/nhan-su', label: 'Nhân sự, hợp đồng LĐ', icon: IdCard, hidden: !showHr }],
+    },
+    {
       title: 'Danh mục & Thiết lập',
       items: [
         { href: '/danh-muc/hang-hoa', label: 'Hàng hóa - dịch vụ', icon: Package },
@@ -82,7 +86,6 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
   ]
 
   const later = [
-    { label: 'Hành chính nhân sự', icon: UserCog, phase: 'GĐ 2' },
     { label: 'Sản xuất & Kho', icon: Factory, phase: 'GĐ 3' },
     { label: 'Tài chính & Kế toán', icon: Calculator, phase: 'GĐ 3' },
     { label: 'Công việc & Đào tạo', icon: GraduationCap, phase: 'GĐ 3' },
@@ -102,7 +105,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
         </div>
       </div>
       <div className="flex-1 overflow-y-auto px-3 pb-4">
-        {groups.map((g) => {
+        {groups.filter((g) => g.items.some((i) => !i.hidden)).map((g) => {
           const isCollapsed = collapsed[g.title]
           return (
             <div key={g.title} className="mb-2">

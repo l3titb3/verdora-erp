@@ -90,4 +90,13 @@ export const can = {
   decideTenders: (u: U) => is(u, 'GIAM_DOC'),
   /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
   viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Hồ sơ nhân viên, hợp đồng lao động, tiền lương: Giám đốc, Chủ tịch HĐTV (lương Ban Giám đốc do HĐTV chấp thuận), Phòng HCKT */
+  viewHr: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Lập hồ sơ nhân viên, soạn hợp đồng lao động: Phòng HCKT (02.1), Giám đốc */
+  manageHr: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /**
+   * Ghi nhận ký hợp đồng lao động: người ký phía Công ty. Hợp đồng với Giám đốc: Chủ tịch HĐTV ký theo nghị quyết HĐTV
+   * (Điều lệ Điều 12.2.đ); hợp đồng khác: Giám đốc
+   */
+  signLabor: (u: U, signer: 'GIAM_DOC' | 'CHU_TICH_HDTV') => (signer === 'CHU_TICH_HDTV' ? u.isChairman : is(u, 'GIAM_DOC')),
 }

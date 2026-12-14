@@ -37,6 +37,7 @@ export default async function CompanyPage() {
         ['Dự phòng bảo hành cây', `${c.warrantyReservePct}% doanh thu có cam kết bảo hành (Quy chế tài chính Điều 11.3)`],
         ['Lập Bảng quyết toán trong', `${c.settlementDays} ngày sau nghiệm thu (05.1 Điều 4.3)`],
         ['Bảo hành: kiểm tra định kỳ, tỷ lệ cây sống tối thiểu', `${c.warrantyCheckDays} ngày/lần, ${c.minSurvivalRate}% (QT-KT-01 bước 9)`],
+        ['Nhắc trước hạn hợp đồng lao động, kỳ xét nâng bậc', `${c.laborWarnDays} ngày (02.4 Điều 3c khoản 4)`],
       ]}
     />
   )
@@ -108,6 +109,10 @@ export default async function CompanyPage() {
             <Field label="Tỷ lệ cây sống tối thiểu (%)" hint="QT-KT-01 bước 9"><Input name="minSurvivalRate" defaultValue={c.minSurvivalRate} inputMode="decimal" /></Field>
           </div>
           <p className="mt-2 text-xs text-muted">Công trình đã chốt quyết toán giữ tỷ lệ chi phí chung, dự phòng bảo hành tại ngày chốt.</p>
+          <h3 className="mb-3 mt-6 text-sm font-bold">Nhân sự</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Nhắc trước hạn HĐLĐ, kỳ nâng bậc (ngày)" hint="02.4 Điều 3c khoản 4: trước khi hết hạn 30 ngày"><Input name="laborWarnDays" defaultValue={c.laborWarnDays} inputMode="numeric" /></Field>
+          </div>
           <div className="mt-4">
             <Checkbox name="demoData" label="Đang dùng dữ liệu mẫu (hiện dải cảnh báo trên mọi trang)" defaultChecked={c.demoData} />
           </div>

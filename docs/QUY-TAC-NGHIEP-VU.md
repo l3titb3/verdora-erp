@@ -222,6 +222,27 @@ Mã: `src/lib/rules/tender.ts`. Màn hình: Theo dõi đấu thầu (`/dau-thau`
 - Gói thầu vốn nhà nước, dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng trên Phiếu đánh giá (03.6 QT-KD-01 mục 3 khoản 2); không ký hợp đồng môi giới, không chi cho bên môi giới ngoài Công ty (03.12).
 - Thời hạn 02 ngày (bước 2) và 01 ngày (bước 5) tính theo ngày lịch vì quy trình không ghi "ngày làm việc".
 
+## 8f. Nhân sự, hợp đồng lao động (02.4, 02.6; BLLĐ; Điều lệ)
+
+Mã: `src/lib/rules/labor.ts`; số liệu thang lương, Lương chức danh: `prisma/data/luong-02-4.ts` (nạp bằng migration `20261214200000_nhan_su_hop_dong_lao_dong`). Màn hình: Nhân sự (`/nhan-su`), Thang lương, chức danh (`/nhan-su/thang-luong`).
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Thang lương | 13 nhóm B1 - D5, mức từng bậc chép nguyên văn Phụ lục 01 (LTT vùng II 5.080.000 đồng); kiểm thử đối chiếu bậc 1 D5 = LTT, B1 = 200%, mức tăng mỗi bậc | 02.4 Điều 3a, Phụ lục 01 |
+| Lương chức danh | 24 chức danh, hệ số, Lương chức danh, mã thang lương; kiểm thử Lương chức danh = hệ số x 5.080.000 làm tròn nghìn | 02.4 Điều 3b |
+| Lương trên hợp đồng | Mức của bậc trong nhóm của chức danh; thử việc 85% | 02.4 Điều 3a khoản 2, Điều 4.2; Điều 26 BLLĐ |
+| Loại văn bản, số | Thử việc HĐ-NS-02 (HĐTHV-VDR), HĐLĐ xác định / không xác định thời hạn HĐ-NS-01 (HĐLĐ-VDR, chung một dãy số), theo công trình HĐ-NS-01A (HĐLĐ-CT-VDR), phụ lục HĐ-NS-05 (PLHĐLĐ-VDR) | 02.6 |
+| Thời hạn | Xác định thời hạn, theo công trình: không quá 36 tháng. Thử việc: 180 / 60 / 30 ngày / 06 ngày làm việc theo công việc; chỉ thử việc 01 lần với một công việc | Điều 20, 25 BLLĐ |
+| Số lần ký xác định thời hạn | Đã ký 02 hợp đồng xác định thời hạn (gồm theo công trình) thì không soạn, không ký được hợp đồng xác định thời hạn thứ ba | Khoản 2 Điều 20 BLLĐ; 02.4 Điều 3c khoản 4, Điều 7a khoản 1 |
+| Trùng thời gian | Không ký hai hợp đồng cùng thời gian với một người | |
+| Người ký phía Công ty | Giám đốc: Chủ tịch HĐTV ghi nhận ký, bắt buộc số nghị quyết HĐTV. Phó Giám đốc là thành viên hoặc người có liên quan: Giám đốc ký, bắt buộc số nghị quyết HĐTV. Chức danh khác: Giám đốc | Điều lệ Điều 12.2.đ, 14.2.e; 02.4 Điều 3c khoản 4 |
+| Cảnh báo | Còn từ số ngày tại Thiết lập (ban đầu 30) đến khi hết hạn: nhắc thông báo bằng văn bản trước 15 ngày. Hết hạn chưa ký mới: hạn 30 ngày; quá 30 ngày thì hợp đồng đã ký trở thành không xác định thời hạn. Đang thử việc, hết thử việc. Kỳ xét nâng bậc 24 / 36 tháng | Điều 20, 27, 45 BLLĐ; 02.4 Điều 3c khoản 4, Điều 4.3 |
+| Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập hồ sơ, soạn hợp đồng: Giám đốc, Kế toán (Phòng HCKT). Nhân viên kinh doanh không xem | 02.1; 02.4 Điều 3b khoản 2 |
+
+- Hồ sơ nhân viên không lưu số định danh cá nhân, nơi cư trú, số tài khoản (Luật Bảo vệ dữ liệu cá nhân 91/2025, hồ sơ 08.1 dòng 12). Các thông tin này ghi trên hợp đồng giấy.
+- Ngoại lệ của khoản 2 Điều 20 (giám đốc doanh nghiệp có vốn nhà nước, người lao động cao tuổi, lao động nước ngoài, thành viên ban lãnh đạo công đoàn) chưa áp dụng cho Công ty nên phần mềm không có lựa chọn bỏ qua.
+- Chưa in mẫu hợp đồng từ phần mềm; hợp đồng giấy lập theo mẫu 02.6.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

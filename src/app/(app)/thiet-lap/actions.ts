@@ -102,6 +102,7 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
     settlementDays: num(fd, 'settlementDays'),
     minSurvivalRate: num(fd, 'minSurvivalRate'),
     warrantyCheckDays: num(fd, 'warrantyCheckDays'),
+    laborWarnDays: num(fd, 'laborWarnDays'),
   }
   if (Object.values(numbers).some((v) => v === null || v < 0)) return { error: 'Tham số phải là số không âm' }
   for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap, numbers.hdtvContractPct, numbers.overrunReportPct, numbers.warrantyReservePct]) {
@@ -142,6 +143,7 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
       settlementDays: Math.round(numbers.settlementDays!),
       minSurvivalRate: numbers.minSurvivalRate!,
       warrantyCheckDays: Math.round(numbers.warrantyCheckDays!),
+      laborWarnDays: Math.round(numbers.laborWarnDays!),
       demoData: fd.get('demoData') === 'on',
     },
   })

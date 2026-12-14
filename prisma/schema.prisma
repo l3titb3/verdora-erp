@@ -78,6 +78,9 @@ model User {
   tendersCreated     Tender[]         @relation("TenderCreator")
   tendersAssessed    Tender[]         @relation("TenderAssessor")
   tendersDecided     Tender[]         @relation("TenderDecider")
+  employee           Employee?        @relation("EmployeeUser")
+  laborCreated       LaborContract[]  @relation("LaborCreator")
+  laborSigned        LaborContract[]  @relation("LaborSigner")
 }
 
 model Session {
@@ -162,6 +165,8 @@ model CompanySetting {
   minSurvivalRate        Float @default(95)
   /// QT-KT-01 bước 9: kiểm tra bảo hành định kỳ (ngày/lần)
   warrantyCheckDays      Int   @default(15)
+  /// Cảnh báo trước ngày hết hạn hợp đồng lao động, kỳ xét nâng bậc (ngày); 02.4 Điều 3c khoản 4: "Trước khi hết hạn 30 ngày"
+  laborWarnDays          Int   @default(30)
   /// Đang chứa dữ liệu mẫu để chạy thử
   demoData          Boolean  @default(false)
   updatedAt         DateTime @updatedAt
@@ -1080,4 +1085,103 @@ model Tender {
 
   @@index([status])
   @@index([closingAt])
+}
+
+/// Nhóm thang lương, bảng lương (Quy chế tiền lương 02.4 Điều 3a, Phụ lục 01). steps: mức lương từng bậc (đồng/tháng)
+model PayGrade {
+  code      String        @id
+  name      String
+  steps     Float[]
+  positions JobPosition[]
+}
+
+/// Chức danh và Lương chức danh (Quy chế tiền lương 02.4 Điều 3b)
+model JobPosition {
+  id          String   @id
+  /// BGD, KD, KT, KV, HCKT
+  department  String
+  name        String
+  coefficient Float
+  /// Lương chức danh của vị trí (đồng/tháng)
+  titleSalary Float
+  gradeCode   String
+  grade       PayGrade @relation(fields: [gradeCode], references: [code])
+  sortOrder   Int
+  active      Boolean  @default(true)
+  employees   Employee[]
+  contracts   LaborContract[]
+}
+
+/// Hồ sơ nhân viên. Chỉ lưu thông tin cần cho quản lý lao động, tiền lương; không lưu số định danh, nơi cư trú (Luật Bảo vệ dữ liệu cá nhân 91/2025)
+model Employee {
+  id              String          @id @default(cuid())
+  /// NV-0001
+  code            String          @unique
+  fullName        String
+  /// NAM, NU
+  gender          String?
+  birthDate       DateTime?
+  phone           String?
+  positionId      String
+  position        JobPosition     @relation(fields: [positionId], references: [id])
+  /// Tài khoản đăng nhập phần mềm (nếu có)
+  userId          String?         @unique
+  user            User?           @relation("EmployeeUser", fields: [userId], references: [id])
+  /// Là thành viên công ty hoặc người có liên quan của thành viên (02.4 Điều 3c khoản 4; Luật Doanh nghiệp Điều 4.23)
+  relatedToMember Boolean         @default(false)
+  startDate       DateTime
+  /// Ngày nghỉ việc (chấm dứt hợp đồng cuối cùng)
+  leftDate        DateTime?
+  note            String?
+  contracts       LaborContract[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+/// Hợp đồng thử việc, hợp đồng lao động, phụ lục (bộ mẫu 02.6). Lương HĐLĐ theo thang lương (02.4 Điều 3a)
+model LaborContract {
+  id               String         @id @default(cuid())
+  number           String         @unique
+  year             Int
+  seq              Int
+  employeeId       String
+  employee         Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  /// THU_VIEC, XAC_DINH, KHONG_XAC_DINH, CONG_TRINH, PHU_LUC
+  kind             String
+  /// Phụ lục: hợp đồng được sửa đổi, bổ sung
+  parentId         String?
+  parent           LaborContract?  @relation("LaborAddendum", fields: [parentId], references: [id])
+  addenda          LaborContract[] @relation("LaborAddendum")
+  /// Thử việc: QUAN_LY_DN, CAO_DANG, TRUNG_CAP, KHAC (Điều 25 BLLĐ)
+  probationLevel   String?
+  positionId       String
+  position         JobPosition    @relation(fields: [positionId], references: [id])
+  gradeCode        String
+  step             Int
+  /// Lương theo hợp đồng (đồng/tháng); thử việc 85%
+  salary           Float
+  /// Phụ cấp lương tính đóng BHXH (02.4 Điều 5; mặc định không áp dụng)
+  allowance        Float          @default(0)
+  /// Hợp đồng theo công trình: mã công trình
+  projectCode      String?
+  /// Ngày bắt đầu; phụ lục: ngày có hiệu lực
+  startDate        DateTime
+  endDate          DateTime?
+  /// Số nghị quyết, quyết định HĐTV (hợp đồng với Giám đốc; Phó Giám đốc là người có liên quan)
+  hdtvResolution   String?
+  /// NHAP, DA_KY, CHAM_DUT
+  status           String         @default("NHAP")
+  signedAt         DateTime?
+  signedById       String?
+  signedBy         User?          @relation("LaborSigner", fields: [signedById], references: [id])
+  terminatedAt     DateTime?
+  /// HET_HAN, THOA_THUAN, NLD_DON_PHUONG, NSDLD_DON_PHUONG, THU_VIEC_KHONG_DAT, KHAC
+  terminationReason String?
+  note             String?
+  createdById      String
+  createdBy        User           @relation("LaborCreator", fields: [createdById], references: [id])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([employeeId])
 }
