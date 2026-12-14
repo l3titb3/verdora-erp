@@ -166,7 +166,7 @@ Mã: `src/lib/rules/settlement.ts`. Số tiền chưa VAT, theo cột của mô 
 | LNĐG đã thu tính điểm | LNĐG x tỷ lệ tiền đã thu (chưa VAT) trên doanh thu; hợp đồng không đạt biên sàn: 0 | 05.1 Điều 7.3 ("không đạt biên sàn: không tính điểm"); 05.3 |
 
 - Tiền đã thu đổi về chưa VAT theo tỷ lệ giá trị trước thuế / tổng giá trị hợp đồng.
-- Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Phần mềm theo 01.3; chờ Giám đốc xác nhận (mục 9).
+- Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Giám đốc quyết định 14/12/2026: theo 01.3, chỉ tính khi có cam kết bảo hành.
 
 ## 8c. Báo cáo tuần, tháng (01.1, 01.2)
 
@@ -231,4 +231,4 @@ Mã: `src/lib/rules/tender.ts`. Màn hình: Theo dõi đấu thầu (`/dau-thau`
 6. **Ngưỡng mã công trình bán buôn.** 05.1 Điều 4.1 cấp mã cho bán buôn từ 20 triệu; Điều 5.2 và QC-KD-01 Điều 4 dùng "đơn lớn từ 50 triệu". Phần mềm: cấp mã từ 20 triệu (chưa VAT); biên LNĐG sàn và chi phí môi giới chỉ áp dụng từ 50 triệu.
 7. **Biên mục tiêu, sàn, mức chi môi giới** cho vật tư nông nghiệp, biển hiệu - in ấn, thiết kế chưa có trong QT-KD-01, 05.1, QC-KD-01. Khi ban hành, Giám đốc nhập tại Danh mục > Mảng kinh doanh.
 8. **Cách chia phần còn lại sau đợt 1** chi môi giới: theo tỷ lệ tiền thu thêm trên phần giá trị hợp đồng còn lại sau tiền cọc (giữ như phần mềm Lâm Mộc Thảo).
-9. **Phạm vi dự phòng bảo hành 3%.** 01.3 chỉ tính cho doanh thu thi công, bán cây có cam kết bảo hành; mô hình 05.3 tính cho mọi công trình. Phần mềm đang theo 01.3.
+9. **Phạm vi dự phòng bảo hành 3%.** Đã quyết định 14/12/2026: theo 01.3, chỉ tính cho doanh thu thi công, bán cây có cam kết bảo hành. Mô hình Excel 05.3 (tính cho mọi công trình) cần sửa cho thống nhất khi cập nhật hồ sơ.
