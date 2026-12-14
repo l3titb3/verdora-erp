@@ -26,7 +26,7 @@ async function newEmployee(kt: Page, name: string, position: string) {
   return kt.url()
 }
 
-test('KPI cá nhân: lập phiếu theo bộ mẫu, Giám đốc giao, chấm, duyệt; phiếu Giám đốc do Chủ tịch HĐTV; điểm sang bảng lương', async ({ browser }) => {
+test('KPI cá nhân cấp phòng: lập phiếu theo bộ mẫu, Giám đốc giao, chấm, duyệt; chưa lập phiếu Ban điều hành; điểm sang bảng lương', async ({ browser }) => {
   const nv = await as(browser, USERS.nv)
   await nv.goto('/kpi')
   await expect(nv.getByRole('heading', { level: 1 })).toContainText('Chào')
@@ -105,28 +105,16 @@ test('KPI cá nhân: lập phiếu theo bộ mẫu, Giám đốc giao, chấm, d
   await expect(gd.getByRole('heading', { name: 'PHIẾU GIAO VÀ ĐÁNH GIÁ KPI CÁ NHÂN THÁNG 05/2027' })).toBeVisible()
   await expect(gd.getByText('GIÁM ĐỐC DUYỆT', { exact: true })).toBeVisible()
 
-  // Phiếu của Giám đốc: Giám đốc không tự giao; Chủ tịch HĐTV giao, duyệt. Bộ 07 chỉ tiêu có 01 chỉ tiêu 5%: chỉ cảnh báo
+  // KPI cấp Ban điều hành xây dựng sau (quyết định 14/12/2026): Giám đốc không có phiếu, không lập được phiếu
   await kt.goto('/kpi?thang=2027-05')
-  await kt.getByRole('link', { name: GD }).click()
-  await expect(kt.getByRole('heading', { level: 1 })).toHaveText(`Phiếu KPI tháng 05/2027: ${GD}`)
-  const gdSheetUrl = kt.url()
-  await expect(kt.getByText(/Có 7 chỉ tiêu; quy chế quy định mỗi vị trí từ 04 đến 06 chỉ tiêu/)).toBeVisible()
-  const plans = ['1.000.000.000', '100.000.000', '50.000.000', '0,05', '2']
-  for (let i = 0; i < plans.length; i++) await kt.getByLabel(`Kế hoạch ${i + 1}`, { exact: true }).fill(plans[i])
-  await kt.getByRole('button', { name: 'Lưu chỉ tiêu' }).click()
-  await expect(kt.getByLabel('Kế hoạch 5', { exact: true })).toHaveValue('2')
-  await gd.goto(gdSheetUrl)
-  await expect(gd.getByRole('button', { name: 'Giao chỉ tiêu' })).toHaveCount(0)
-  const ct = await as(browser, USERS.ct)
-  await ct.goto(gdSheetUrl)
-  await ct.getByRole('button', { name: 'Giao chỉ tiêu' }).click()
-  await expect(ct.getByText('Đã giao, chờ chấm', { exact: true })).toBeVisible()
-  await kt.goto(gdSheetUrl)
-  const actuals = kt.locator('input[name^="actual-"]')
-  for (const [i, v] of ['1.000.000.000', '100.000.000', '50.000.000', '0,05', '2', '1', '1'].entries()) await actuals.nth(i).fill(v)
-  await kt.getByRole('button', { name: 'Lưu kết quả' }).click()
-  await expect(kt.getByRole('row').filter({ hasText: 'Tổng' }).last()).toContainText('100')
+  const gdRow = kt.getByRole('row').filter({ hasText: GD })
+  await expect(gdRow).toContainText('KPI cấp Ban điều hành xây dựng sau')
+  await expect(gdRow.getByRole('button', { name: 'Lập phiếu' })).toHaveCount(0)
+  await expect(kt.getByRole('link', { name: GD })).toHaveCount(0)
+  await kt.goto('/kpi/bo-chi-tieu')
+  await expect(kt.getByText('Chưa áp dụng', { exact: true })).toHaveCount(3)
 
+  const ct = await as(browser, USERS.ct)
   // Bảng lương tháng 05/2027: chốt công, KPI Công ty, lập bảng lương; điểm nhân viên lấy từ phiếu đã duyệt
   await kt.goto('/cham-cong?thang=2027-05')
   await kt.getByRole('button', { name: 'Điền công theo lịch' }).click()
@@ -151,16 +139,26 @@ test('KPI cá nhân: lập phiếu theo bộ mẫu, Giám đốc giao, chấm, d
   const inputRow = kt.getByRole('row').filter({ hasText: NV }).filter({ hasText: 'Theo phiếu KPI đã duyệt' })
   await expect(inputRow).toContainText('101,3')
 
-  // Phiếu Giám đốc chưa duyệt thì chưa duyệt được bảng lương
+  // Giám đốc mở lại kết quả phiếu nhân viên: còn phiếu chưa duyệt thì chưa duyệt được bảng lương
+  await gd.goto(sheetUrl)
+  await gd.getByLabel(/^Lý do/).fill('Bổ sung bằng chứng hợp đồng')
+  await gd.getByRole('button', { name: 'Mở lại kết quả' }).click()
+  await expect(gd.getByText('Đã giao, chờ chấm', { exact: true })).toBeVisible()
+  // Kế toán tính lại sau khi phiếu thay đổi
+  await kt.reload()
+  await expect(kt.getByText(/Phiếu KPI cá nhân thay đổi sau lần tính gần nhất/).first()).toBeVisible()
+  await kt.getByRole('button', { name: 'Tính lại', exact: true }).click()
+  await expect(kt.getByText(/Phiếu KPI cá nhân thay đổi sau lần tính gần nhất/)).toHaveCount(0)
   await gd.goto('/bang-luong?thang=2027-05')
+  await expect(gd.getByText(/còn \d+ phiếu chưa duyệt/)).toBeVisible()
   await gd.getByRole('button', { name: 'Duyệt bảng lương' }).click()
-  await expect(gd.locator('p[role="alert"]')).toContainText(`Phiếu KPI cá nhân chưa duyệt`)
-  await expect(gd.locator('p[role="alert"]')).toContainText(GD)
+  await expect(gd.locator('p[role="alert"]')).toContainText('Phiếu KPI cá nhân chưa duyệt')
+  await expect(gd.locator('p[role="alert"]')).toContainText(NV)
 
-  // Chủ tịch HĐTV duyệt kết quả phiếu Giám đốc; bảng lương phải tính lại
-  await ct.goto(gdSheetUrl)
-  await ct.getByRole('button', { name: 'Duyệt kết quả' }).click()
-  await expect(ct.getByText(/^100 · A - Hoàn thành tốt/)).toBeVisible()
+  // Duyệt lại phiếu; bảng lương phải tính lại
+  await gd.goto(sheetUrl)
+  await gd.getByRole('button', { name: 'Duyệt kết quả' }).click()
+  await expect(gd.getByText(/^101,3 · A - Hoàn thành tốt · hệ số 1$/)).toBeVisible()
   await kt.reload()
   await expect(kt.getByText(/Phiếu KPI cá nhân thay đổi sau lần tính gần nhất/).first()).toBeVisible()
 })

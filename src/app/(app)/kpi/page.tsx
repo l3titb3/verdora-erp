@@ -12,7 +12,7 @@ import { assignedLate, kpiGrade, POOR_CONSECUTIVE, POOR_MONTHS, POOR_WINDOW, poo
 import { personalCoef } from '@/lib/rules/payroll'
 import { employeesInMonth } from '@/lib/queries/attendance'
 import { getPayrollPolicy } from '@/lib/queries/payroll'
-import { KPI_STATUS } from '@/lib/queries/kpi'
+import { BOARD_KPI_ENABLED, BOARD_KPI_NOTE, KPI_STATUS, kpiApplies, usableTemplate } from '@/lib/queries/kpi'
 import { createKpiSheet, createKpiSheetsForMonth } from './actions'
 
 export const metadata = { title: 'KPI cá nhân' }
@@ -31,19 +31,19 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
   const [employees, sheets, templates, policy, history] = await Promise.all([
     employeesInMonth(p.year, p.month),
     prisma.kpiSheet.findMany({ where: { month: key }, include: { template: { select: { code: true, name: true } } } }),
-    prisma.kpiTemplate.findMany({ orderBy: { sortOrder: 'asc' } }),
+    prisma.kpiTemplate.findMany({ orderBy: { sortOrder: 'asc' }, include: { positions: { select: { department: true } } } }),
     getPayrollPolicy(),
     prisma.kpiSheet.findMany({ where: { status: 'DA_DUYET', month: { lte: key } }, select: { employeeId: true, month: true, grade: true } }),
   ])
   const byEmployee = new Map(sheets.map((s) => [s.employeeId, s]))
   const hr = can.manageHr(user)
-  const templateOptions = templates.map((t) => ({ value: t.code, label: `${t.code} - ${t.name}` }))
-  const missingDefault = employees.filter((e) => !byEmployee.has(e.id) && e.position.kpiTemplateCode).length
+  const templateOptions = templates.filter(usableTemplate).map((t) => ({ value: t.code, label: `${t.code} - ${t.name}` }))
+  const missingDefault = employees.filter((e) => !byEmployee.has(e.id) && e.position.kpiTemplateCode && kpiApplies(e.position)).length
   return (
     <>
       <PageHeader
         title="KPI cá nhân"
-        description="Trình tự (02.5 Điều 12): giao chỉ tiêu trước ngày 05; cá nhân tự chấm ngày 01 tháng sau; quản lý trực tiếp chấm ngày 02; Phòng HCKT kiểm tra ngày 03; Giám đốc duyệt, công bố ngày 04. Phiếu KPI của Giám đốc do Chủ tịch HĐTV giao và duyệt."
+        description={`Trình tự (02.5 Điều 12): giao chỉ tiêu trước ngày 05; cá nhân tự chấm ngày 01 tháng sau; quản lý trực tiếp chấm ngày 02; Phòng HCKT kiểm tra ngày 03; Giám đốc duyệt, công bố ngày 04.${BOARD_KPI_ENABLED ? ' Phiếu KPI của Giám đốc do Chủ tịch HĐTV giao và duyệt.' : ` ${BOARD_KPI_NOTE} (Giám đốc, Phó Giám đốc chưa lập phiếu; điểm KPI Giám đốc trên bảng lương do Chủ tịch HĐTV nhập).`}`}
         actions={<ButtonLink href="/kpi/bo-chi-tieu" variant="secondary">Bộ chỉ tiêu mẫu</ButtonLink>}
       />
       <div className="mb-4 flex items-center justify-end gap-3 text-sm">
@@ -95,6 +95,8 @@ export default async function KpiPage({ searchParams }: { searchParams: Promise<
                     <Td className="text-sm">
                       {s ? (
                         s.template ? `${s.template.code} - ${s.template.name}` : 'Tự xây dựng'
+                      ) : !kpiApplies(e.position) ? (
+                        <span className="text-muted">{BOARD_KPI_NOTE}</span>
                       ) : hr ? (
                         <ActionForm action={createKpiSheet.bind(null, key)} submitLabel="Lập phiếu" size="sm" variant="secondary" inline>
                           <input type="hidden" name="employeeId" value={e.id} />

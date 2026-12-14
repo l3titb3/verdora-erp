@@ -300,6 +300,7 @@ Mã: `src/lib/rules/kpi.ts` (hàm thuần, kiểm thử `tests/kpi.test.ts` đ�
 
 | Quy tắc | Phần mềm | Căn cứ |
 |---|---|---|
+| Phạm vi | Giám đốc quyết định 14/12/2026: hiện chỉ xây dựng KPI cấp phòng; KPI cấp Ban điều hành (Giám đốc, Phó Giám đốc; bộ KPI_01, KPI_02, KPI_05) xây dựng sau. Phần mềm không lập phiếu cho vị trí thuộc Ban Giám đốc, các bộ này ghi "Chưa áp dụng". Điểm KPI Giám đốc trên bảng lương do Chủ tịch HĐTV nhập. Luồng phiếu Giám đốc (Chủ tịch HĐTV giao, duyệt) và Phó Giám đốc (70/30) giữ sẵn trong mã, bật bằng hằng số `BOARD_KPI_ENABLED` khi ban hành | Quyết định của Giám đốc 14/12/2026; 02.5 Điều 6.1 |
 | Bộ chỉ tiêu mẫu | 12 bộ KPI_01 đến KPI_12 nạp nguyên văn từ sheet "Bo chi tieu" (tên, loại, trọng số). Vị trí gán bộ mặc định: GĐ KPI_01; PGĐ KD KPI_02; NV KD dự án KPI_03; NV Marketing KPI_04; PGĐ KT KPI_05; Giám sát KPI_06; Tổ trưởng KPI_07; KTV, công nhân chăm sóc, lao động phổ thông KPI_08; Thủ kho KPI_09; Lái xe KPI_10; Kế toán tổng hợp KPI_11; HC-NS KPI_12. Vị trí khác lập phiếu tự xây dựng | 02.5 Chương III; 02.9 |
 | Trình tự | Phòng HCKT lập phiếu, nhập kế hoạch → Giám đốc giao chỉ tiêu → Phòng HCKT nhập thực hiện, bằng chứng, kỷ luật, sự cố an toàn → Giám đốc duyệt, công bố. Phiếu của Giám đốc do Chủ tịch HĐTV giao, duyệt. Giao sau ngày 05 thì ghi chú | 02.5 Điều 2.4, 6a, 12 |
 | Kiểm tra khi giao | Chặn: tổng trọng số khác 100%, trọng số không dương, chỉ tiêu Cao/Thấp chưa có kế hoạch. Cảnh báo (người giao quyết định): số chỉ tiêu ngoài 04 đến 06, chỉ tiêu dưới 10%, định tính trên 30% | 02.5 Điều 2.2, 2.3 |
@@ -311,8 +312,8 @@ Mã: `src/lib/rules/kpi.ts` (hàm thuần, kiểm thử `tests/kpi.test.ts` đ�
 | Liên kết bảng lương | Phiếu đã duyệt: điểm và cờ kỷ luật (gồm sự cố an toàn) chuyển sang bảng lương khi tính lại, không sửa tay tại bảng lương. Còn phiếu chưa duyệt thì không duyệt được bảng lương; phiếu thay đổi sau lần tính thì phải tính lại. Bảng lương đã duyệt thì không duyệt, mở lại phiếu của tháng | 02.4 Điều 7.4, 11.3 |
 | Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập, soạn chỉ tiêu, nhập kết quả: Giám đốc, Kế toán. Giao, duyệt, mở lại (ghi lý do): Giám đốc; phiếu Giám đốc: Chủ tịch HĐTV | 02.5 Điều 6a, 12 |
 
-- Bộ chỉ tiêu Giám đốc (02.5 Điều 6, KPI_01) có 07 chỉ tiêu, 01 chỉ tiêu 5%; bộ KPI_08 có định tính 50%. Hai bộ này khác nguyên tắc Điều 2.2, 2.3 nên phần mềm chỉ cảnh báo, không chặn. Chờ Giám đốc quyết định sửa quy chế hay giữ.
-- 02.5 Điều 6 ghi bộ chỉ tiêu Giám đốc dùng đánh giá theo quý, năm; 02.9 có phiếu KPI_01 tháng và dùng điểm tháng để tính điểm Phó Giám đốc. Phần mềm cho lập phiếu Giám đốc theo tháng (không bắt buộc); không lập thì Chủ tịch HĐTV nhập điểm tại bảng lương như trước.
+- Bộ KPI_08 (kỹ thuật viên, công nhân chăm sóc, lao động phổ thông) có định tính 50%, khác Điều 2.3 (tối đa 30%): phần mềm chỉ cảnh báo, không chặn. Chờ Giám đốc quyết định sửa bộ chỉ tiêu hay giữ.
+- Bộ chỉ tiêu Giám đốc (KPI_01: 07 chỉ tiêu, 01 chỉ tiêu 5%) và việc đánh giá Giám đốc theo tháng hay quý, năm (02.5 Điều 6) để lại khi xây dựng KPI cấp Ban điều hành.
 - Chưa có đánh giá quý, năm (02.5 Điều 13) và bước cá nhân tự chấm trên phần mềm; Phòng HCKT nhập kết quả sau khi quản lý trực tiếp chấm trên giấy.
 
 ## 9. Điểm còn chờ quyết định

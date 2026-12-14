@@ -2,9 +2,9 @@ import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
-import { Card, PageHeader, Table, Td, Th } from '@/components/ui'
+import { Badge, Card, PageHeader, Table, Td, Th } from '@/components/ui'
 import { KPI_KIND_LABEL } from '@/lib/rules/kpi'
-import { asKind } from '@/lib/queries/kpi'
+import { asKind, BOARD_KPI_NOTE, usableTemplate } from '@/lib/queries/kpi'
 
 export const metadata = { title: 'Bộ chỉ tiêu KPI mẫu' }
 
@@ -14,7 +14,7 @@ export default async function KpiTemplatesPage() {
   if (!can.viewHr(user)) redirect('/')
   const templates = await prisma.kpiTemplate.findMany({
     orderBy: { sortOrder: 'asc' },
-    include: { items: { orderBy: { sortOrder: 'asc' } }, positions: { select: { id: true, name: true }, orderBy: { id: 'asc' } } },
+    include: { items: { orderBy: { sortOrder: 'asc' } }, positions: { select: { id: true, name: true, department: true }, orderBy: { id: 'asc' } } },
   })
   return (
     <>
@@ -25,9 +25,10 @@ export default async function KpiTemplatesPage() {
       />
       <div className="space-y-6">
         {templates.map((t) => (
-          <Card key={t.code} title={`${t.code} - ${t.name}`}>
+          <Card key={t.code} title={`${t.code} - ${t.name}`} badge={usableTemplate(t) ? undefined : <Badge tone="amber">Chưa áp dụng</Badge>}>
             <p className="mb-3 text-sm text-muted">
               Vị trí áp dụng mặc định: {t.positions.length ? t.positions.map((p) => p.name).join(', ') : 'chưa gán'}
+              {!usableTemplate(t) && `. ${BOARD_KPI_NOTE}.`}
             </p>
             <Table>
               <thead>
