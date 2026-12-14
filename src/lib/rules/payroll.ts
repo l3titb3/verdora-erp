@@ -373,6 +373,7 @@ export const PAYROLL_POLICY_GROUPS = {
   phucap: 'Tiền ăn giữa ca, hỗ trợ (02.4 Điều 6)',
   bh: 'Bảo hiểm bắt buộc, KPCĐ (%, 02.4 Điều 10)',
   thue: 'Thuế TNCN (đồng/tháng, %)',
+  congnhat: 'Công nhật, khoán (02.4 Điều 7.9, 7a)',
 } as const
 
 /** Tham số tính lương Giám đốc được sửa: nhóm, nhãn, phạm vi hợp lệ; money: làm tròn đồng */
@@ -408,4 +409,7 @@ export const PAYROLL_POLICY_FIELDS = {
   dependentDeduction: { group: 'thue', min: 0, label: 'Giảm trừ người phụ thuộc', money: true },
   shortTermTaxPct: { group: 'thue', min: 0, max: 100, label: 'Tỷ lệ khấu trừ hợp đồng dưới 03 tháng' },
   shortTermTaxThreshold: { group: 'thue', min: 0, label: 'Ngưỡng khấu trừ hợp đồng dưới 03 tháng', money: true },
+  minHourlyWage: { group: 'congnhat', min: 1, label: 'Lương tối thiểu giờ vùng', money: true },
+  casualPayPeriodDays: { group: 'congnhat', min: 1, max: 31, label: 'Kỳ trả công nhật tối đa (ngày)', int: true },
+  cashPayLimit: { group: 'congnhat', min: 0, label: 'Khoản chi từ mức này phải chuyển khoản (NĐ 320/2025 Điều 9)', money: true },
 } as const

@@ -343,6 +343,28 @@ Cách phần mềm hiểu quy chế ở những điểm 05.1 chưa ghi rõ (ch�
 - Khoản chi quỹ, thưởng đội tính thuế TNCN cùng lương: Kế toán ghi vào "Thưởng khác" của bảng lương tháng chi trả (Điều 9d.2); phần mềm chưa tự chuyển.
 - Phần mỗi người làm tròn đến đồng như Excel 05.3; tổng có thể lệch quỹ vài đồng.
 
+## 8k. Công nhật, khoán việc (02.4 Điều 7.9, 7a; 02.6 Mẫu HĐ-NS-01A, HĐ-NS-03; BLLĐ; NĐ 253/2026, NĐ 320/2025)
+
+Mã: `src/lib/rules/casual.ts` (hàm thuần, kiểm thử `tests/casual.test.ts`), `src/lib/queries/casual.ts`. Màn hình: Công nhật, khoán (`/cong-nhat`, `/cong-nhat/nguoi-lam`, `/cong-nhat/moi`, `/cong-nhat/[id]`), bản in `/in/cong-nhat/[id]`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Hình thức | Công nhật: hợp đồng lao động dưới 01 tháng, Công ty chấm công, trả theo ngày công. Khoán việc: hợp đồng dịch vụ, thanh toán theo khối lượng nghiệm thu, không chấm công, không điều hành (phiếu khoán luôn nhắc điều này). Tổ đội, nhà thầu phụ có tư cách kinh doanh dùng hợp đồng giao khoán 03.8, ghi chi phí công trình như khoản chi thông thường | 02.4 Điều 7a.1; 02.6; Điều 13 BLLĐ |
+| Hồ sơ người làm | Chỉ họ tên, điện thoại, đã có mã số thuế (có/không), năm nộp bản cam kết. Không lưu số căn cước, địa chỉ, số tài khoản | Quyết định 14/12/2026 (B1) |
+| Đơn giá ngày công | Không thấp hơn lương tối thiểu giờ vùng II x 8 giờ (24.400 x 8 = 195.200 đồng) | 02.4 Điều 7.9, 7a.2 |
+| Kỳ trả | Mỗi phiếu công nhật không quá 15 ngày; số ngày công không vượt số ngày của kỳ; chỉ lập cho việc đã làm | 02.4 Điều 7a.3 |
+| Từ đủ 01 tháng | Phiếu đủ 01 tháng bị chặn (chuyển sang hồ sơ nhân viên, hợp đồng lao động, đóng bảo hiểm). Các kỳ công nhật liền nhau (cách nhau không quá 01 ngày) của cùng người cộng lại đủ 01 tháng: cảnh báo người duyệt | Luật BHXH 2024 Điều 2; 02.4 Điều 7a.4 |
+| Khoản trả thêm thay bảo hiểm | Công nhật: tiền công x tổng tỷ lệ Công ty đóng BHXH, BHYT, BHTN (17,5% + 3% + 1% = 21,5%), trả cùng kỳ, ghi riêng trên bảng thanh toán | Điều 168.3 BLLĐ; 02.4 Điều 7a.4 (bản sửa 14/12/2026) |
+| Thuế TNCN | Thu nhập của lần chi trả (tiền công + khoản trả thêm) từ 5.000.000 đồng: khấu trừ 10%, trừ người đã nộp bản cam kết cho năm chi trả (chỉ người có mã số thuế). Trang danh sách tổng hợp thuế đã khấu trừ theo tháng chi trả, theo người nhận | NĐ 253/2026 Điều 50.2; 02.4 Điều 7a.5 |
+| Duyệt, chi phí công trình | Phòng HCKT lập; Giám đốc duyệt; phiếu gắn công trình thì ghi chi phí nhân công (tiền công + khoản trả thêm, ngày = ngày kết thúc, số chứng từ = số phiếu, đánh dấu trong/ngoài dự toán). Giám đốc mở lại (ghi lý do) khi chưa chi: xóa khoản chi phí đã ghi. Công trình đã chốt quyết toán: không ghi thêm | 02.4 Điều 7a.6, 11.3; 01.3 Điều 8 |
+| Chi trả | Phòng HCKT ghi ngày chi, hình thức. Khoản thực nhận từ 5.000.000 đồng phải chuyển khoản; tiền mặt dưới mức này phải ghi lý do | 02.4 Điều 7a.3, 11.1; NĐ 320/2025 Điều 9 |
+| Tham số | Lương tối thiểu giờ, kỳ trả tối đa, ngưỡng chuyển khoản nằm ở "Tham số tính lương" (nhóm Công nhật, khoán); tỷ lệ bảo hiểm, tỷ lệ và ngưỡng khấu trừ dùng chung với bảng lương. Phiếu lưu số tiền, tỷ lệ tại thời điểm lập | 02.4 |
+
+Cách phần mềm hiểu ở những điểm chưa ghi rõ (Kế toán dịch vụ, Giám đốc xác nhận):
+- Khoản trả thêm thay bảo hiểm được tính vào thu nhập chịu thuế của lần chi trả (là khoản tiền trả cùng tiền lương).
+- Ngưỡng 5.000.000 đồng xét trên từng phiếu (từng lần chi trả).
+- Trả tiền mặt dưới 5.000.000 đồng vẫn cho phép, kèm lý do; từ 5.000.000 đồng bị chặn.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

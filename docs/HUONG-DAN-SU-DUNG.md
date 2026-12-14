@@ -147,6 +147,15 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - "In bảng chia" để trình ký và lấy chữ ký người nhận (cột Ký nhận). Kế toán ghi khoản chi vào "Thưởng khác" của bảng lương tháng chi trả để khấu trừ thuế TNCN.
 - "Tham số": Giám đốc sửa tỷ lệ khi HĐTV sửa quy chế.
 
+## Công nhật, khoán việc
+
+- Menu "Công nhật, khoán" (Giám đốc, Chủ tịch HĐTV xem; Kế toán, Giám đốc lập). Bấm "Người làm" để thêm người: họ tên, điện thoại, đã có mã số thuế, năm nộp bản cam kết (nếu có). Hợp đồng, giấy tờ, số tài khoản giữ ở hồ sơ giấy.
+- Lập phiếu: bấm "+ Phiếu thanh toán", chọn người làm, hình thức, công trình (nếu có), thời gian, nội dung. Công nhật nhập số ngày công, đơn giá ngày công (mỗi phiếu không quá 15 ngày). Khoán việc nhập khối lượng nghiệm thu, đơn vị, đơn giá khoán. Phần mềm tự tính khoản trả thêm thay bảo hiểm (công nhật), thuế TNCN khấu trừ, số thực nhận.
+- Giám đốc vào "Việc cần làm" hoặc trang phiếu bấm "Duyệt phiếu". Phiếu gắn công trình tự ghi vào chi phí nhân công của công trình. Cần sửa sau khi duyệt: "Mở lại phiếu" (ghi lý do).
+- Kế toán chi xong bấm "Ghi nhận đã chi" (ngày chi, chuyển khoản hoặc tiền mặt). "In bảng thanh toán" để trình ký và lấy chữ ký người nhận.
+- Cuối tháng xem bảng "Tổng hợp thuế TNCN đã khấu trừ" ở trang danh sách để kê khai thuế, cấp chứng từ khấu trừ.
+- Người làm liên tục từ đủ 01 tháng: lập hồ sơ nhân viên, hợp đồng lao động ở mục Nhân sự, không lập phiếu công nhật.
+
 ## Bảng lương
 
 - Menu "Bảng lương" (Giám đốc, Chủ tịch HĐTV, Kế toán). Mặc định mở tháng trước.

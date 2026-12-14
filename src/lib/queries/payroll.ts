@@ -12,9 +12,11 @@ import {
   type AttendanceCode,
   type OvertimeKind,
 } from '../rules/attendance'
+import type { CasualPolicy } from '../rules/casual'
 import { PAY_DAYS_METHODS, payDays, type LineInput, type PayDaysMethod, type PayrollPolicy } from '../rules/payroll'
 
-export async function getPayrollPolicy(): Promise<PayrollPolicy & { updatedAt: Date }> {
+/** Tham số tiền lương; gồm cả tham số công nhật, khoán (02.4 Điều 7.9, 7a) dùng ở src/lib/queries/casual.ts */
+export async function getPayrollPolicy(): Promise<PayrollPolicy & Pick<CasualPolicy, 'minHourlyWage' | 'cashPayLimit' | 'casualPayPeriodDays'> & { updatedAt: Date }> {
   const p = await prisma.payrollPolicy.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} })
   const method = (PAY_DAYS_METHODS as readonly string[]).includes(p.payDaysMethod) ? (p.payDaysMethod as PayDaysMethod) : 'TRU_NGAY_NGHI'
   return { ...p, payDaysMethod: method }
