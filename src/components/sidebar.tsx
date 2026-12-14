@@ -27,7 +27,7 @@ import {
   Users,
   Wallet,
   X,
-  type LucideIcon, HardHat, FileSpreadsheet } from 'lucide-react'
+  type LucideIcon, HardHat, FileSpreadsheet, Gavel } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { logout } from '@/lib/session-actions'
 
@@ -55,6 +55,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       items: [
         { href: '/khach-hang', label: 'Khách hàng', icon: Users },
         { href: '/co-hoi', label: 'Cơ hội bán hàng', icon: Target },
+        { href: '/dau-thau', label: 'Theo dõi đấu thầu', icon: Gavel },
       ],
     },
     {

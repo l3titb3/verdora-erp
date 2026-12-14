@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { prisma } from '../db'
 import type { SessionUser } from '../auth'
-import { contractScope, customerScope, opportunityScope, quoteScope, retailScope } from '../permissions'
+import { contractScope, customerScope, opportunityScope, quoteScope, retailScope, tenderScope } from '../permissions'
 
 /** Lấy bản ghi trong phạm vi người dùng được xem; ngoài phạm vi trả về 404 */
 export async function visibleCustomer(user: SessionUser, id: string) {
@@ -56,4 +56,10 @@ export async function visibleRetailOrder(user: SessionUser, id: string) {
   const o = await prisma.retailOrder.findFirst({ where: { AND: [{ id }, retailScope(user)] } })
   if (!o) notFound()
   return o
+}
+
+export async function visibleTender(user: SessionUser, id: string) {
+  const t = await prisma.tender.findFirst({ where: { AND: [{ id }, tenderScope(user)] } })
+  if (!t) notFound()
+  return t
 }

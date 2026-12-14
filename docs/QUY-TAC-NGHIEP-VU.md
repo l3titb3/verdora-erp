@@ -166,7 +166,7 @@ Mã: `src/lib/rules/settlement.ts`. Số tiền chưa VAT, theo cột của mô 
 | LNĐG đã thu tính điểm | LNĐG x tỷ lệ tiền đã thu (chưa VAT) trên doanh thu; hợp đồng không đạt biên sàn: 0 | 05.1 Điều 7.3 ("không đạt biên sàn: không tính điểm"); 05.3 |
 
 - Tiền đã thu đổi về chưa VAT theo tỷ lệ giá trị trước thuế / tổng giá trị hợp đồng.
-- Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Phần mềm theo 01.3; chờ Giám đốc xác nhận (mục 9).
+- Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Giám đốc quyết định 14/12/2026: theo 01.3, chỉ tính khi có cam kết bảo hành.
 
 ## 8c. Báo cáo tuần, tháng (01.1, 01.2)
 
@@ -204,6 +204,23 @@ Mã: `src/lib/rules/retail.ts`. Thời hạn bảo hành và ngưỡng đơn t�
 - Điều 5.2 không ghi mốc tính 07 ngày hoàn tiền; phần mềm tính từ ngày khách báo (cách tính chặt hơn).
 - Dự phòng bảo hành 3% doanh thu bán lẻ (Điều 9.1), phiếu nhập cây thu hồi, dưỡng 14 ngày (Điều 9.2) do kế toán và kho theo dõi ngoài phần mềm.
 
+## 8e. Theo dõi đấu thầu (QT-KD-02, hồ sơ 03.6)
+
+Mã: `src/lib/rules/tender.ts`. Màn hình: Theo dõi đấu thầu (`/dau-thau`), in Phiếu đánh giá gói thầu (`/in/danh-gia-goi-thau/[id]`).
+
+| Bước | Phần mềm | Thẩm quyền |
+|---|---|---|
+| 1. Theo dõi thông báo mời thầu | Sổ theo dõi gói thầu: tên gói, bên mời thầu, chủ đầu tư, hình thức, mảng, số thông báo, giá gói thầu, ngày phát hành HSMT, thời điểm đóng thầu (giờ Việt Nam), đánh dấu vốn nhà nước, dịch vụ công ích | Phòng KD, Giám đốc |
+| 2. Đánh giá sơ bộ | Phiếu đánh giá 08 tiêu chí nguyên văn mục 4 (Đạt / Không, ghi chú). Cảnh báo quá hạn khi qua 02 ngày lịch từ ngày phát hành HSMT mà chưa có quyết định | PGĐ Kinh doanh, PGĐ Kỹ thuật - Thi công; chưa bổ nhiệm thì Giám đốc |
+| 3. Quyết định tham dự (Go/No go) | Giám đốc chọn tham dự hoặc không. Có tiêu chí không đạt mà vẫn tham dự thì phải ghi lý do. Sau khi quyết định, phiếu đánh giá khóa | Giám đốc |
+| 4, 5. Nghiên cứu HSMT, lập hồ sơ dự thầu | Cảnh báo từ ngày trước ngày đóng thầu (hoàn thành trước hạn đóng thầu tối thiểu 01 ngày) | Phòng KD, Phòng KT-TC |
+| 6, 7. Bảo lãnh dự thầu, giá dự thầu, nộp hồ sơ | Ghi giá dự thầu đã phê duyệt, thời điểm nộp (không sau giờ đóng thầu), số biên nhận nộp thầu, bảo lãnh dự thầu | Giám đốc |
+| 8 - 10. Kết quả, hợp đồng, lưu hồ sơ | Trúng thầu, không trúng thầu hoặc gói thầu bị hủy; nhà thầu và giá trúng thầu; bảo lãnh thực hiện hợp đồng; gắn hợp đồng đã lập; rút kinh nghiệm. Gói không trúng vẫn lưu | Phòng KD, Giám đốc |
+
+- Ký hợp đồng trúng thầu đi theo phân quyền hợp đồng ở mục 3 (vượt hạn mức của Giám đốc: Chủ tịch HĐTV phê duyệt trước khi ký).
+- Gói thầu vốn nhà nước, dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng trên Phiếu đánh giá (03.6 QT-KD-01 mục 3 khoản 2); không ký hợp đồng môi giới, không chi cho bên môi giới ngoài Công ty (03.12).
+- Thời hạn 02 ngày (bước 2) và 01 ngày (bước 5) tính theo ngày lịch vì quy trình không ghi "ngày làm việc".
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.
@@ -214,4 +231,4 @@ Mã: `src/lib/rules/retail.ts`. Thời hạn bảo hành và ngưỡng đơn t�
 6. **Ngưỡng mã công trình bán buôn.** 05.1 Điều 4.1 cấp mã cho bán buôn từ 20 triệu; Điều 5.2 và QC-KD-01 Điều 4 dùng "đơn lớn từ 50 triệu". Phần mềm: cấp mã từ 20 triệu (chưa VAT); biên LNĐG sàn và chi phí môi giới chỉ áp dụng từ 50 triệu.
 7. **Biên mục tiêu, sàn, mức chi môi giới** cho vật tư nông nghiệp, biển hiệu - in ấn, thiết kế chưa có trong QT-KD-01, 05.1, QC-KD-01. Khi ban hành, Giám đốc nhập tại Danh mục > Mảng kinh doanh.
 8. **Cách chia phần còn lại sau đợt 1** chi môi giới: theo tỷ lệ tiền thu thêm trên phần giá trị hợp đồng còn lại sau tiền cọc (giữ như phần mềm Lâm Mộc Thảo).
-9. **Phạm vi dự phòng bảo hành 3%.** 01.3 chỉ tính cho doanh thu thi công, bán cây có cam kết bảo hành; mô hình 05.3 tính cho mọi công trình. Phần mềm đang theo 01.3.
+9. **Phạm vi dự phòng bảo hành 3%.** Đã quyết định 14/12/2026: theo 01.3, chỉ tính cho doanh thu thi công, bán cây có cam kết bảo hành. Mô hình Excel 05.3 (tính cho mọi công trình) cần sửa cho thống nhất khi cập nhật hồ sơ.

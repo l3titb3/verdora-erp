@@ -99,6 +99,15 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - "Ghi kết luận xử lý": giao bù, thay cây, hoàn tiền hoặc không thuộc bảo hành, kèm nguyên nhân, số cây, giá trị. Hoàn tiền và xử lý ngoài Chính sách chờ Giám đốc duyệt.
 - Báo cáo tháng có trang "Bán lẻ, bảo hành cây" (Điều 9.3).
 
+## Theo dõi đấu thầu (QT-KD-02)
+
+- Menu "Theo dõi đấu thầu" > "+ Gói thầu": Phòng Kinh doanh ghi gói thầu ngay khi phát hiện trên Hệ thống mạng đấu thầu quốc gia, báo đấu thầu, thư mời thầu. Ghi ngày phát hành HSMT và thời điểm đóng thầu để phần mềm nhắc hạn.
+- Mở gói thầu, điền Phiếu đánh giá 08 tiêu chí (Đạt / Không, ghi chú) trong 02 ngày từ khi phát hành HSMT. Chưa bổ nhiệm PGĐ thì Giám đốc đánh giá.
+- Giám đốc bấm "Quyết định tham dự" hoặc "Quyết định không tham dự". Có tiêu chí không đạt mà vẫn tham dự thì ghi lý do. Bấm "In Phiếu đánh giá" để in phiếu có ô Tham dự / Không tham dự và chỗ ký Giám đốc.
+- Nộp hồ sơ xong, Giám đốc ghi giá dự thầu đã phê duyệt, thời điểm nộp, số biên nhận nộp thầu, bảo lãnh dự thầu.
+- Có kết quả: ghi trúng thầu, không trúng thầu hoặc gói thầu bị hủy, nhà thầu và giá trúng thầu, bảo lãnh thực hiện hợp đồng, gắn hợp đồng đã lập ở mục Hợp đồng, ghi rút kinh nghiệm.
+- Danh sách mặc định chỉ hiện gói đang theo dõi, đã quyết định tham dự, đã nộp; chọn "Tất cả" để xem cả gói đã có kết quả.
+
 ## Ghi số tiền
 
 Gõ số không cần dấu chấm (1250000) hoặc có dấu chấm theo kiểu Việt Nam (1.250.000). Số lượng lẻ dùng dấu phẩy (2,5).
