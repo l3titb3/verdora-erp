@@ -40,65 +40,68 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  sessions           Session[]
-  ownedCustomers     Customer[]    @relation("CustomerOwner")
-  ownedOpportunities Opportunity[] @relation("OpportunityOwner")
-  ownedContracts     Contract[]    @relation("ContractOwner")
-  ownedReceivables   Receivable[]  @relation("ReceivableOwner")
-  assignedActivities Activity[]    @relation("ActivityAssignee")
-  createdQuotes      Quote[]       @relation("QuoteCreator")
-  approvedQuotes     Quote[]       @relation("QuoteApprover")
-  reviewedContracts  Contract[]    @relation("ContractReviewer")
-  approvedContracts  Contract[]    @relation("ContractApprover")
-  proposedContracts  Contract[]    @relation("ContractProposer")
-  salesRoles         Contract[]    @relation("ContractSalesRole")
-  techRoles          Contract[]    @relation("ContractTechRole")
-  opsRoles           Contract[]    @relation("ContractOpsRole")
-  rolesAssigned      Contract[]    @relation("ContractRolesAssigner")
-  brokerages         BrokerRegistration[] @relation("BrokerUser")
-  brokerConfirms     BrokerRegistration[] @relation("BrokerConfirmer")
+  sessions             Session[]
+  ownedCustomers       Customer[]           @relation("CustomerOwner")
+  ownedOpportunities   Opportunity[]        @relation("OpportunityOwner")
+  ownedContracts       Contract[]           @relation("ContractOwner")
+  ownedReceivables     Receivable[]         @relation("ReceivableOwner")
+  assignedActivities   Activity[]           @relation("ActivityAssignee")
+  createdQuotes        Quote[]              @relation("QuoteCreator")
+  approvedQuotes       Quote[]              @relation("QuoteApprover")
+  reviewedContracts    Contract[]           @relation("ContractReviewer")
+  approvedContracts    Contract[]           @relation("ContractApprover")
+  proposedContracts    Contract[]           @relation("ContractProposer")
+  salesRoles           Contract[]           @relation("ContractSalesRole")
+  techRoles            Contract[]           @relation("ContractTechRole")
+  opsRoles             Contract[]           @relation("ContractOpsRole")
+  rolesAssigned        Contract[]           @relation("ContractRolesAssigner")
+  brokerages           BrokerRegistration[] @relation("BrokerUser")
+  brokerConfirms       BrokerRegistration[] @relation("BrokerConfirmer")
   brokerChairApprovals BrokerRegistration[] @relation("BrokerChairApprover")
-  payoutRequests     BrokerPayout[] @relation("PayoutRequester")
-  payoutApprovals    BrokerPayout[] @relation("PayoutApprover")
-  surveys            Survey[]
-  auditLogs          AuditLog[]
-  projectSteps       ProjectStep[]    @relation("ProjectStepDoneBy")
-  progressReports    ProgressReport[] @relation("ProgressReportCreator")
-  warrantyChecks     WarrantyCheck[]  @relation("WarrantyCheckCreator")
-  budgetsCreated     ProjectBudget[]  @relation("BudgetCreator")
-  budgetsApproved    ProjectBudget[]  @relation("BudgetApprover")
-  budgetsSettled     ProjectBudget[]  @relation("BudgetSettler")
-  costsCreated       ProjectCost[]    @relation("CostCreator")
-  costsApproved      ProjectCost[]    @relation("CostApprover")
-  retailSold         RetailOrder[]    @relation("RetailSeller")
-  retailCreated      RetailOrder[]    @relation("RetailCreator")
-  retailClaims       RetailClaim[]    @relation("RetailClaimCreator")
-  retailClaimsDecided RetailClaim[]   @relation("RetailClaimDecider")
-  tendersOwned       Tender[]         @relation("TenderOwner")
-  tendersCreated     Tender[]         @relation("TenderCreator")
-  tendersAssessed    Tender[]         @relation("TenderAssessor")
-  tendersDecided     Tender[]         @relation("TenderDecider")
-  employee           Employee?        @relation("EmployeeUser")
-  laborCreated       LaborContract[]  @relation("LaborCreator")
-  laborSigned        LaborContract[]  @relation("LaborSigner")
-  attendanceUpdated  Attendance[]     @relation("AttendanceUpdater")
-  timesheetsClosed   TimesheetMonth[] @relation("TimesheetCloser")
-  leavesCreated      LeaveRequest[]   @relation("LeaveCreator")
-  leavesDecided      LeaveRequest[]   @relation("LeaveDecider")
-  overtimeCreated    Overtime[]       @relation("OvertimeCreator")
-  overtimeDecided    Overtime[]       @relation("OvertimeDecider")
-  kpiCreated         CompanyKpiMonth[] @relation("KpiCreator")
-  kpiConfirmed       CompanyKpiMonth[] @relation("KpiConfirmer")
-  payrollsCreated    Payroll[]        @relation("PayrollCreator")
-  payrollsApproved   Payroll[]        @relation("PayrollApprover")
-  kpiSheetsCreated   KpiSheet[]       @relation("KpiSheetCreator")
-  kpiSheetsAssigned  KpiSheet[]       @relation("KpiSheetAssigner")
-  kpiSheetsApproved  KpiSheet[]       @relation("KpiSheetApprover")
-  teamBonusCreated   TeamBonus[]      @relation("TeamBonusCreator")
-  teamBonusApproved  TeamBonus[]      @relation("TeamBonusApprover")
-  fundsCreated       QuarterFund[]    @relation("FundCreator")
-  fundsProposed      QuarterFund[]    @relation("FundProposer")
-  fundsApproved      QuarterFund[]    @relation("FundApprover")
+  payoutRequests       BrokerPayout[]       @relation("PayoutRequester")
+  payoutApprovals      BrokerPayout[]       @relation("PayoutApprover")
+  surveys              Survey[]
+  auditLogs            AuditLog[]
+  projectSteps         ProjectStep[]        @relation("ProjectStepDoneBy")
+  progressReports      ProgressReport[]     @relation("ProgressReportCreator")
+  warrantyChecks       WarrantyCheck[]      @relation("WarrantyCheckCreator")
+  budgetsCreated       ProjectBudget[]      @relation("BudgetCreator")
+  budgetsApproved      ProjectBudget[]      @relation("BudgetApprover")
+  budgetsSettled       ProjectBudget[]      @relation("BudgetSettler")
+  costsCreated         ProjectCost[]        @relation("CostCreator")
+  costsApproved        ProjectCost[]        @relation("CostApprover")
+  retailSold           RetailOrder[]        @relation("RetailSeller")
+  retailCreated        RetailOrder[]        @relation("RetailCreator")
+  retailClaims         RetailClaim[]        @relation("RetailClaimCreator")
+  retailClaimsDecided  RetailClaim[]        @relation("RetailClaimDecider")
+  tendersOwned         Tender[]             @relation("TenderOwner")
+  tendersCreated       Tender[]             @relation("TenderCreator")
+  tendersAssessed      Tender[]             @relation("TenderAssessor")
+  tendersDecided       Tender[]             @relation("TenderDecider")
+  employee             Employee?            @relation("EmployeeUser")
+  laborCreated         LaborContract[]      @relation("LaborCreator")
+  laborSigned          LaborContract[]      @relation("LaborSigner")
+  attendanceUpdated    Attendance[]         @relation("AttendanceUpdater")
+  timesheetsClosed     TimesheetMonth[]     @relation("TimesheetCloser")
+  leavesCreated        LeaveRequest[]       @relation("LeaveCreator")
+  leavesDecided        LeaveRequest[]       @relation("LeaveDecider")
+  overtimeCreated      Overtime[]           @relation("OvertimeCreator")
+  overtimeDecided      Overtime[]           @relation("OvertimeDecider")
+  kpiCreated           CompanyKpiMonth[]    @relation("KpiCreator")
+  kpiConfirmed         CompanyKpiMonth[]    @relation("KpiConfirmer")
+  payrollsCreated      Payroll[]            @relation("PayrollCreator")
+  payrollsApproved     Payroll[]            @relation("PayrollApprover")
+  kpiSheetsCreated     KpiSheet[]           @relation("KpiSheetCreator")
+  kpiSheetsAssigned    KpiSheet[]           @relation("KpiSheetAssigner")
+  kpiSheetsApproved    KpiSheet[]           @relation("KpiSheetApprover")
+  teamBonusCreated     TeamBonus[]          @relation("TeamBonusCreator")
+  teamBonusApproved    TeamBonus[]          @relation("TeamBonusApprover")
+  fundsCreated         QuarterFund[]        @relation("FundCreator")
+  fundsProposed        QuarterFund[]        @relation("FundProposer")
+  fundsApproved        QuarterFund[]        @relation("FundApprover")
+  casualCreated        CasualPayment[]      @relation("CasualCreator")
+  casualApproved       CasualPayment[]      @relation("CasualApprover")
+  casualPaid           CasualPayment[]      @relation("CasualPayer")
 }
 
 model Session {
@@ -114,80 +117,80 @@ model Session {
 
 /// Thông tin doanh nghiệp và tham số chung (một dòng duy nhất, id = 1)
 model CompanySetting {
-  id                Int      @id @default(1)
-  name              String
-  shortName         String
-  taxCode           String
-  address           String
-  phone             String
-  email             String
-  bankAccount       String?
-  bankName          String?
+  id                      Int      @id @default(1)
+  name                    String
+  shortName               String
+  taxCode                 String
+  address                 String
+  phone                   String
+  email                   String
+  bankAccount             String?
+  bankName                String?
   /// Tên tiếng nước ngoài theo GCN ĐKDN
-  englishName       String?
-  legalRep          String
-  legalRepTitle     String
-  director          String
+  englishName             String?
+  legalRep                String
+  legalRepTitle           String
+  director                String
   /// Chủ tịch Hội đồng thành viên
-  chairman          String?
+  chairman                String?
   /// Thuế suất GTGT mặc định khi lập báo giá (%). Kế toán xác nhận theo từng mặt hàng, thời kỳ.
-  defaultVatRate    Float    @default(8)
+  defaultVatRate          Float    @default(8)
   /// PGĐ Kinh doanh (khi được bổ nhiệm) duyệt báo giá đạt sàn dưới mức này (QT-KD-01 bước 5), tính trên tổng gồm VAT
-  quoteGdThreshold  Float    @default(50000000)
+  quoteGdThreshold        Float    @default(50000000)
   /// PGĐ Kinh doanh (khi được bổ nhiệm) ký HĐ mua bán, cho thuê cây, chăm sóc dưới mức này theo giấy ủy quyền của Giám đốc (QT-KD-01 bước 7)
-  pgdSignLimit      Float    @default(100000000)
+  pgdSignLimit            Float    @default(100000000)
   /// Giám đốc ký hợp đồng dưới mức này; từ mức này Giám đốc ký sau khi Chủ tịch HĐTV phê duyệt (QT-KD-01 bước 7)
-  gdSignLimit       Float    @default(250000000)
+  gdSignLimit             Float    @default(250000000)
   /// Tổng giá trị tài sản theo báo cáo tài chính gần nhất (Điều lệ Điều 12.2.d). Chưa có BCTC: tạm lấy vốn điều lệ
-  totalAssets       Float    @default(1000000000)
+  totalAssets             Float    @default(1000000000)
   /// Hợp đồng từ tỷ lệ này của tổng tài sản phải được HĐTV thông qua (Điều lệ Điều 12.2.d)
-  hdtvContractPct   Float    @default(50)
+  hdtvContractPct         Float    @default(50)
   /// Hạn mức cho nợ PGĐ Kinh doanh được duyệt cho một khách hàng tổ chức
-  pgdCreditLimit    Float    @default(30000000)
+  pgdCreditLimit          Float    @default(30000000)
   /// Ngưỡng tỷ lệ nợ quá hạn trên 30 ngày (Quy chế phân bổ lợi nhuận Điều 9 khoản 1, điều kiện trích Quỹ hiệu quả quý)
-  overdueRatioLimit Float    @default(15)
-  quoteValidDays    Int      @default(15)
+  overdueRatioLimit       Float    @default(15)
+  quoteValidDays          Int      @default(15)
   /// Dòng giới thiệu in dưới tên công ty trên chứng từ
-  slogan            String?
+  slogan                  String?
   /// Chi phí chung phân bổ (CPC), % doanh thu, Giám đốc công bố đầu năm (Quy chế 05.1 Điều 3; năm 2027: 14%)
-  overheadRate      Float    @default(14)
+  overheadRate            Float    @default(14)
   /// Tồn quỹ tiền mặt cuối ngày tối đa (Quy chế tài chính Điều 12; QĐ 10/2026/QĐ-VDR)
-  cashFundLimit     Float    @default(5000000)
+  cashFundLimit           Float    @default(5000000)
   /// QC-KD-02 Điều 1.2: đơn của tổ chức từ mức này (chưa VAT) ký hợp đồng 03.1, không bán lẻ
-  retailOrderMax    Float    @default(50000000)
+  retailOrderMax          Float    @default(50000000)
   /// QC-KD-02 Điều 6.1: bảo hành cây bóng mát, cây cảnh lớn (ngày)
-  retailWarrantyLargeDays Int @default(90)
+  retailWarrantyLargeDays Int      @default(90)
   /// QC-KD-02 Điều 6.1: bảo hành cây bụi, cây trang trí, cây để bàn, cây nội thất, thảm cỏ (ngày)
-  retailWarrantySmallDays Int @default(30)
+  retailWarrantySmallDays Int      @default(30)
   /// QC-KD-01 Điều 5.3: mức chi môi giới được giảm nhưng không thấp hơn tỷ lệ này (%)
-  brokerMinRate     Float    @default(2)
+  brokerMinRate           Float    @default(2)
   /// QC-KD-01 Điều 5.1: thời hạn bảo lưu đăng ký khách hàng (ngày)
-  brokerReserveDays Int      @default(90)
+  brokerReserveDays       Int      @default(90)
   /// QC-KD-01 Điều 6.1: đợt 1 chi tỷ lệ này của khoản chi (%)...
-  brokerFirstPct    Float    @default(40)
+  brokerFirstPct          Float    @default(40)
   /// ...và không vượt tỷ lệ này của số tiền đặt cọc đã nhận (%)
-  brokerDepositCap  Float    @default(20)
+  brokerDepositCap        Float    @default(20)
   /// QC-KD-01 Điều 8.1: hợp đồng môi giới với bên ngoài có khoản chi dự kiến từ mức này cần CT HĐTV chấp thuận
-  brokerChairLimit  Float    @default(50000000)
+  brokerChairLimit        Float    @default(50000000)
   /// QT-KT-01 mục 4: Chỉ huy công trình không mua ngoài dự toán quá mức này/lần khi chưa có phê duyệt của Giám đốc
-  offBudgetApprovalLimit Float @default(2000000)
+  offBudgetApprovalLimit  Float    @default(2000000)
   /// Quy chế tài chính 01.3 Điều 8: chi ngoài dự toán từ mức này/lần phải có tờ trình, báo cáo CT HĐTV
-  offBudgetChairReport   Float @default(10000000)
+  offBudgetChairReport    Float    @default(10000000)
   /// QT-KT-01 mục 4: tổng chi vượt dự toán từ tỷ lệ này (%) phải báo cáo Giám đốc bằng văn bản; 05.1 Điều 7.3
-  overrunReportPct       Float @default(5)
+  overrunReportPct        Float    @default(5)
   /// Quy chế tài chính 01.3 Điều 11.3: dự phòng bảo hành cây (% doanh thu có cam kết bảo hành)
-  warrantyReservePct     Float @default(3)
+  warrantyReservePct      Float    @default(3)
   /// 05.1 Điều 4.3; QT-KT-01 bước 8: lập Bảng quyết toán trong số ngày này sau nghiệm thu
-  settlementDays         Int   @default(10)
+  settlementDays          Int      @default(10)
   /// QT-KT-01 bước 9: tỷ lệ cây sống tối thiểu (%)
-  minSurvivalRate        Float @default(95)
+  minSurvivalRate         Float    @default(95)
   /// QT-KT-01 bước 9: kiểm tra bảo hành định kỳ (ngày/lần)
-  warrantyCheckDays      Int   @default(15)
+  warrantyCheckDays       Int      @default(15)
   /// Cảnh báo trước ngày hết hạn hợp đồng lao động, kỳ xét nâng bậc (ngày); 02.4 Điều 3c khoản 4: "Trước khi hết hạn 30 ngày"
-  laborWarnDays          Int   @default(30)
+  laborWarnDays           Int      @default(30)
   /// Đang chứa dữ liệu mẫu để chạy thử
-  demoData          Boolean  @default(false)
-  updatedAt         DateTime @updatedAt
+  demoData                Boolean  @default(false)
+  updatedAt               DateTime @updatedAt
 }
 
 /// Mảng kinh doanh: biên lợi nhuận gộp mục tiêu (QT-KD-01 mục 3), tham số phân bổ lợi nhuận (Quy chế 05.1)
@@ -256,43 +259,43 @@ enum CustomerStatus {
 }
 
 model Customer {
-  id              String         @id @default(cuid())
-  code            String         @unique
-  name            String
-  type            CustomerType
-  status          CustomerStatus @default(TIEM_NANG)
+  id               String         @id @default(cuid())
+  code             String         @unique
+  name             String
+  type             CustomerType
+  status           CustomerStatus @default(TIEM_NANG)
   /// Phân khúc: khách sạn, resort, tòa nhà văn phòng...
-  industry        String?
+  industry         String?
   /// Kênh tiếp nhận: Zalo, fanpage, giới thiệu...
-  source          String?
+  source           String?
   /// Nguồn khách theo Kế hoạch kinh doanh 2027 (N1 - N4)
-  sourceGroup     String?
-  area            String?
+  sourceGroup      String?
+  area             String?
   /// Khu vực theo Kế hoạch kinh doanh 2027 (R1 - R4)
-  region          String?
+  region           String?
   /// Tên viết tắt dùng trong số hợp đồng .../VDR-[viết tắt đối tác] (Quy chế văn thư 06.1)
-  shortName       String?
+  shortName        String?
   /// Thành viên, Giám đốc hoặc người có liên quan của họ: giao dịch phải được HĐTV chấp thuận (Quy chế tài chính Điều 8)
-  relatedParty    Boolean        @default(false)
+  relatedParty     Boolean        @default(false)
   relatedPartyNote String?
-  address         String?
-  taxCode         String?
-  legalRep        String?
-  contactName     String?
-  contactTitle    String?
-  contactPhone    String?
-  contactEmail    String?
+  address          String?
+  taxCode          String?
+  legalRep         String?
+  contactName      String?
+  contactTitle     String?
+  contactPhone     String?
+  contactEmail     String?
   /// Người nhận hóa đơn, email nhận hóa đơn điện tử
-  invoiceInfo     String?
-  ownerId         String?
-  owner           User?          @relation("CustomerOwner", fields: [ownerId], references: [id])
+  invoiceInfo      String?
+  ownerId          String?
+  owner            User?          @relation("CustomerOwner", fields: [ownerId], references: [id])
   /// Hạn mức nợ (0 = không cho nợ). Khách lẻ thanh toán 100% khi giao (Điều 6 Quy chế tài chính)
-  creditLimit     Float          @default(0)
-  paymentTermDays Int            @default(0)
-  note            String?
-  createdById     String
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  creditLimit      Float          @default(0)
+  paymentTermDays  Int            @default(0)
+  note             String?
+  createdById      String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
 
   opportunities Opportunity[]
   quotes        Quote[]
@@ -362,42 +365,42 @@ enum BrokerKind {
 
 /// BM-KD-13 Phiếu đăng ký khách hàng - người mang công trình về (QC-KD-01 Điều 5.1)
 model BrokerRegistration {
-  id                   String      @id @default(cuid())
-  opportunityId        String      @unique
-  opportunity          Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
-  kind                 BrokerKind
+  id                String      @id @default(cuid())
+  opportunityId     String      @unique
+  opportunity       Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  kind              BrokerKind
   /// Người mang về là người dùng nội bộ
-  userId               String?
-  user                 User?       @relation("BrokerUser", fields: [userId], references: [id])
+  userId            String?
+  user              User?       @relation("BrokerUser", fields: [userId], references: [id])
   /// Họ tên, chức danh / tổ chức, cá nhân bên ngoài
-  name                 String
+  name              String
   /// Bên ngoài là tổ chức, hộ kinh doanh (xuất hóa đơn) hay cá nhân (khấu trừ thuế TNCN)
-  externalOrg          Boolean     @default(false)
+  externalOrg       Boolean     @default(false)
   /// Số định danh / mã số thuế (người bên ngoài)
-  idNumber             String?
+  idNumber          String?
   /// Số hợp đồng dịch vụ môi giới (bên ngoài, ký trước khi giới thiệu)
-  agreementNo          String?
+  agreementNo       String?
   /// Tài khoản nhận chuyển khoản (đứng tên người nhận), ngân hàng
-  bankAccount          String?
+  bankAccount       String?
   /// Xác nhận người mang về không thuộc đối tượng tại Điều 3 QC-KD-01
-  attested             Boolean     @default(false)
+  attested          Boolean     @default(false)
   /// Chia hoa hồng nếu nhiều người cùng mang về
-  shareNote            String?
-  registeredAt         DateTime
+  shareNote         String?
+  registeredAt      DateTime
   /// Hết hạn bảo lưu (90 ngày)
-  expiresAt            DateTime
+  expiresAt         DateTime
   /// Giám đốc xác nhận phiếu đăng ký
-  confirmedById        String?
-  confirmedBy          User?       @relation("BrokerConfirmer", fields: [confirmedById], references: [id])
-  confirmedAt          DateTime?
+  confirmedById     String?
+  confirmedBy       User?       @relation("BrokerConfirmer", fields: [confirmedById], references: [id])
+  confirmedAt       DateTime?
   /// CT HĐTV chấp thuận hợp đồng môi giới bên ngoài có khoản chi dự kiến từ 50 triệu đồng
-  chairApprovedById    String?
-  chairApprovedBy      User?       @relation("BrokerChairApprover", fields: [chairApprovedById], references: [id])
-  chairApprovedAt      DateTime?
-  note                 String?
-  createdById          String
-  createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
+  chairApprovedById String?
+  chairApprovedBy   User?       @relation("BrokerChairApprover", fields: [chairApprovedById], references: [id])
+  chairApprovedAt   DateTime?
+  note              String?
+  createdById       String
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 
   contracts Contract[]
 }
@@ -478,59 +481,59 @@ enum QuoteStatus {
 
 /// BM-KD-02 Báo giá
 model Quote {
-  id               String       @id @default(cuid())
-  number           String       @unique
-  year             Int
-  seq              Int
-  customerId       String
-  customer         Customer     @relation(fields: [customerId], references: [id])
-  opportunityId    String?
-  opportunity      Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
-  segmentId        String
-  segment          Segment      @relation(fields: [segmentId], references: [id])
-  title            String?
-  quoteDate        DateTime
-  validUntil       DateTime
-  status           QuoteStatus  @default(NHAP)
-  vatRate          Float
-  includesShipping Boolean      @default(false)
-  includesInstall  Boolean      @default(false)
-  warrantyDays     Int?
-  paymentTerms     String?
-  executionDays    Int?
-  contactName      String?
-  contactPhone     String?
-  note             String?
-  subtotal         Float        @default(0)
-  vatAmount        Float        @default(0)
-  total            Float        @default(0)
-  costTotal        Float        @default(0)
+  id                 String       @id @default(cuid())
+  number             String       @unique
+  year               Int
+  seq                Int
+  customerId         String
+  customer           Customer     @relation(fields: [customerId], references: [id])
+  opportunityId      String?
+  opportunity        Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  segmentId          String
+  segment            Segment      @relation(fields: [segmentId], references: [id])
+  title              String?
+  quoteDate          DateTime
+  validUntil         DateTime
+  status             QuoteStatus  @default(NHAP)
+  vatRate            Float
+  includesShipping   Boolean      @default(false)
+  includesInstall    Boolean      @default(false)
+  warrantyDays       Int?
+  paymentTerms       String?
+  executionDays      Int?
+  contactName        String?
+  contactPhone       String?
+  note               String?
+  subtotal           Float        @default(0)
+  vatAmount          Float        @default(0)
+  total              Float        @default(0)
+  costTotal          Float        @default(0)
   /// Biên LN gộp (%) = (tiền hàng - giá vốn) / tiền hàng
-  grossMargin      Float        @default(0)
+  grossMargin        Float        @default(0)
   /// Tái ký với khách hàng cũ (mức chi môi giới tái ký)
-  isRenewal        Boolean      @default(false)
+  isRenewal          Boolean      @default(false)
   /// Mức chi môi giới áp dụng (%) và khoản chi, tính vào dự toán (QC-KD-01 Điều 5.3)
-  brokerRate       Float        @default(0)
-  brokerFee        Float        @default(0)
+  brokerRate         Float        @default(0)
+  brokerFee          Float        @default(0)
   /// Biên LN gộp sau chi phí môi giới (%)
-  marginAfterBroker Float       @default(0)
+  marginAfterBroker  Float        @default(0)
   /// Biên LNĐG (%) = biên sau môi giới - chi phí chung; null khi mảng không có biên LNĐG sàn
   contributionMargin Float?
   /// Cấp phê duyệt tính theo QT-KD-01 bước 5
-  approvalLevel    Role?
-  approvalReasons  String[]
-  submittedAt      DateTime?
-  approvedById     String?
-  approvedBy       User?        @relation("QuoteApprover", fields: [approvedById], references: [id])
-  approvedAt       DateTime?
-  rejectedReason   String?
-  sentAt           DateTime?
-  closedAt         DateTime?
-  lostReason       String?
-  createdById      String
-  createdBy        User         @relation("QuoteCreator", fields: [createdById], references: [id])
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  approvalLevel      Role?
+  approvalReasons    String[]
+  submittedAt        DateTime?
+  approvedById       String?
+  approvedBy         User?        @relation("QuoteApprover", fields: [approvedById], references: [id])
+  approvedAt         DateTime?
+  rejectedReason     String?
+  sentAt             DateTime?
+  closedAt           DateTime?
+  lostReason         String?
+  createdById        String
+  createdBy          User         @relation("QuoteCreator", fields: [createdById], references: [id])
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
   lines    QuoteLine[]
   contract Contract?
@@ -589,75 +592,75 @@ enum SignerLevel {
 }
 
 model Contract {
-  id               String         @id @default(cuid())
-  number           String         @unique
-  year             Int
-  seq              Int
-  type             ContractType
-  title            String
-  customerId       String
-  customer         Customer       @relation(fields: [customerId], references: [id])
-  quoteId          String?        @unique
-  quote            Quote?         @relation(fields: [quoteId], references: [id])
-  segmentId        String
-  segment          Segment        @relation(fields: [segmentId], references: [id])
+  id                   String              @id @default(cuid())
+  number               String              @unique
+  year                 Int
+  seq                  Int
+  type                 ContractType
+  title                String
+  customerId           String
+  customer             Customer            @relation(fields: [customerId], references: [id])
+  quoteId              String?             @unique
+  quote                Quote?              @relation(fields: [quoteId], references: [id])
+  segmentId            String
+  segment              Segment             @relation(fields: [segmentId], references: [id])
   /// Giá trị chưa VAT
-  value            Float
-  vatRate          Float
-  vatAmount        Float
-  total            Float
-  signDate         DateTime?
-  startDate        DateTime?
-  endDate          DateTime?
-  paymentTermDays  Int            @default(15)
-  advancePercent   Float          @default(0)
-  retentionPercent Float          @default(0)
-  warrantyDays     Int?
-  projectCode      String?        @unique
-  ownerId          String?
-  owner            User?          @relation("ContractOwner", fields: [ownerId], references: [id])
-  signerLevel      SignerLevel
-  status           ContractStatus @default(SOAN_THAO)
+  value                Float
+  vatRate              Float
+  vatAmount            Float
+  total                Float
+  signDate             DateTime?
+  startDate            DateTime?
+  endDate              DateTime?
+  paymentTermDays      Int                 @default(15)
+  advancePercent       Float               @default(0)
+  retentionPercent     Float               @default(0)
+  warrantyDays         Int?
+  projectCode          String?             @unique
+  ownerId              String?
+  owner                User?               @relation("ContractOwner", fields: [ownerId], references: [id])
+  signerLevel          SignerLevel
+  status               ContractStatus      @default(SOAN_THAO)
   /// Phòng HCKT rà soát hình thức (KS)
-  reviewedById     String?
-  reviewedBy       User?          @relation("ContractReviewer", fields: [reviewedById], references: [id])
-  reviewedAt       DateTime?
+  reviewedById         String?
+  reviewedBy           User?               @relation("ContractReviewer", fields: [reviewedById], references: [id])
+  reviewedAt           DateTime?
   /// Hợp đồng từ 250 triệu hoặc cần HĐTV thông qua: Giám đốc đề xuất trước khi CT HĐTV phê duyệt
-  proposedById     String?
-  proposedBy       User?          @relation("ContractProposer", fields: [proposedById], references: [id])
-  proposedAt       DateTime?
-  approvedById     String?
-  approvedBy       User?          @relation("ContractApprover", fields: [approvedById], references: [id])
-  approvedAt       DateTime?
+  proposedById         String?
+  proposedBy           User?               @relation("ContractProposer", fields: [proposedById], references: [id])
+  proposedAt           DateTime?
+  approvedById         String?
+  approvedBy           User?               @relation("ContractApprover", fields: [approvedById], references: [id])
+  approvedAt           DateTime?
   /// Số, ngày Nghị quyết HĐTV thông qua (cấp HDTV)
-  resolutionNo     String?
-  resolutionDate   DateTime?
+  resolutionNo         String?
+  resolutionDate       DateTime?
   /// Giám đốc chấp thuận triển khai trước khi nhận tạm ứng (QT-KD-01 bước 8)
-  advanceWaived    Boolean        @default(false)
+  advanceWaived        Boolean             @default(false)
   /// Chi phí môi giới, phát triển khách hàng (QC-KD-01): tính trên giá trị chưa VAT
   brokerRegistrationId String?
   brokerRegistration   BrokerRegistration? @relation(fields: [brokerRegistrationId], references: [id])
-  brokerRate       Float          @default(0)
-  brokerFee        Float          @default(0)
+  brokerRate           Float               @default(0)
+  brokerFee            Float               @default(0)
   /// Phiếu giao vai trò khi cấp mã công trình (Quy chế 05.1 Điều 4.2)
-  salesRoleId      String?
-  salesRole        User?          @relation("ContractSalesRole", fields: [salesRoleId], references: [id])
-  techRoleId       String?
-  techRole         User?          @relation("ContractTechRole", fields: [techRoleId], references: [id])
-  opsRoleId        String?
-  opsRole          User?          @relation("ContractOpsRole", fields: [opsRoleId], references: [id])
-  rolesAssignedById String?
-  rolesAssignedBy  User?          @relation("ContractRolesAssigner", fields: [rolesAssignedById], references: [id])
-  rolesAssignedAt  DateTime?
+  salesRoleId          String?
+  salesRole            User?               @relation("ContractSalesRole", fields: [salesRoleId], references: [id])
+  techRoleId           String?
+  techRole             User?               @relation("ContractTechRole", fields: [techRoleId], references: [id])
+  opsRoleId            String?
+  opsRole              User?               @relation("ContractOpsRole", fields: [opsRoleId], references: [id])
+  rolesAssignedById    String?
+  rolesAssignedBy      User?               @relation("ContractRolesAssigner", fields: [rolesAssignedById], references: [id])
+  rolesAssignedAt      DateTime?
   /// Vai trò chịu trách nhiệm (KD, KT, DH) khi chi vượt dự toán từ 5% hoặc có khiếu nại chất lượng có căn cứ: điểm giảm 50% (05.1 Điều 7.3)
-  penaltyRole      String?
-  penaltyNote      String?
-  completedAt      DateTime?
-  liquidatedAt     DateTime?
-  note             String?
-  createdById      String
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  penaltyRole          String?
+  penaltyNote          String?
+  completedAt          DateTime?
+  liquidatedAt         DateTime?
+  note                 String?
+  createdById          String
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
 
   receivables     Receivable[]
   brokerPayouts   BrokerPayout[]
@@ -669,6 +672,7 @@ model Contract {
   tenders         Tender[]
   teamBonus       TeamBonus?
   fundCredits     QuarterFundContract[]
+  casualPayments  CasualPayment[]
 
   @@unique([type, year, seq])
   @@index([customerId])
@@ -735,58 +739,60 @@ model WarrantyCheck {
 
 /// Dự toán và quyết toán công trình (Quy chế 05.1 Điều 3, Điều 4.3; QT-KT-01 bước 8 và mục 4); cấu trúc theo sheet "Cong trinh" của 05.3
 model ProjectBudget {
-  id              String    @id @default(cuid())
-  contractId      String    @unique
-  contract        Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  id                  String    @id @default(cuid())
+  contractId          String    @unique
+  contract            Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
   /// Dự toán chi phí trực tiếp (chưa VAT): cây, chậu, vật tư; nhân công trực tiếp; thuê máy, vận chuyển; chi phí trực tiếp khác
-  materials       Float     @default(0)
-  labor           Float     @default(0)
-  machinery       Float     @default(0)
-  other           Float     @default(0)
+  materials           Float     @default(0)
+  labor               Float     @default(0)
+  machinery           Float     @default(0)
+  other               Float     @default(0)
   /// Có trích dự phòng bảo hành (Quy chế tài chính 01.3 Điều 11.3: 3% doanh thu thi công, bán cây có cam kết bảo hành)
-  warrantyReserve Boolean   @default(false)
-  note            String?
+  warrantyReserve     Boolean   @default(false)
+  note                String?
   /// NHAP, DA_DUYET (Giám đốc duyệt dự toán và LNĐG kế hoạch)
-  status          String    @default("NHAP")
-  createdById     String
-  createdBy       User      @relation("BudgetCreator", fields: [createdById], references: [id])
-  approvedById    String?
-  approvedBy      User?     @relation("BudgetApprover", fields: [approvedById], references: [id])
-  approvedAt      DateTime?
+  status              String    @default("NHAP")
+  createdById         String
+  createdBy           User      @relation("BudgetCreator", fields: [createdById], references: [id])
+  approvedById        String?
+  approvedBy          User?     @relation("BudgetApprover", fields: [approvedById], references: [id])
+  approvedAt          DateTime?
   /// Quyết toán: doanh thu thuần đã nghiệm thu (chưa VAT), chốt trong 10 ngày sau nghiệm thu
-  settledRevenue  Float?
+  settledRevenue      Float?
   /// Tỷ lệ chi phí chung (% DT) tại thời điểm chốt quyết toán; sửa Thiết lập sau đó không làm đổi kết quả đã chốt
   settledOverheadRate Float?
   /// Tỷ lệ dự phòng bảo hành (% DT) tại thời điểm chốt quyết toán
   settledWarrantyPct  Float?
-  settlementNote  String?
-  settledById     String?
-  settledBy       User?     @relation("BudgetSettler", fields: [settledById], references: [id])
-  settledAt       DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  settlementNote      String?
+  settledById         String?
+  settledBy           User?     @relation("BudgetSettler", fields: [settledById], references: [id])
+  settledAt           DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 }
 
 /// Chi phí thực tế của công trình (chưa VAT). Mua ngoài dự toán trên 2.000.000 đồng/lần chờ Giám đốc duyệt (QT-KT-01 mục 4)
 model ProjectCost {
-  id           String    @id @default(cuid())
-  contractId   String
-  contract     Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  date         DateTime
+  id            String         @id @default(cuid())
+  contractId    String
+  contract      Contract       @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  date          DateTime
   /// VAT_TU, NHAN_CONG, MAY_VC, KHAC
-  category     String
-  description  String
-  amount       Float
-  inBudget     Boolean   @default(true)
-  docRef       String?
+  category      String
+  description   String
+  amount        Float
+  inBudget      Boolean        @default(true)
+  docRef        String?
   /// DA_DUYET, CHO_DUYET, TU_CHOI
-  status       String    @default("DA_DUYET")
-  createdById  String
-  createdBy    User      @relation("CostCreator", fields: [createdById], references: [id])
-  approvedById String?
-  approvedBy   User?     @relation("CostApprover", fields: [approvedById], references: [id])
-  approvedAt   DateTime?
-  createdAt    DateTime  @default(now())
+  status        String         @default("DA_DUYET")
+  createdById   String
+  createdBy     User           @relation("CostCreator", fields: [createdById], references: [id])
+  approvedById  String?
+  approvedBy    User?          @relation("CostApprover", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  /// Chi phí nhân công ghi từ phiếu thanh toán công nhật, khoán (xóa khi mở lại phiếu)
+  casualPayment CasualPayment?
 
   @@index([contractId, date])
 }
@@ -909,36 +915,36 @@ enum RetailChannel {
 
 /// Đơn bán lẻ cho khách cá nhân, hộ gia đình (QC-KD-02); số đơn là số Phiếu bảo hành ...../20...../PBH/VDR (Phụ lục 01)
 model RetailOrder {
-  id              String        @id @default(cuid())
-  number          String        @unique
-  year            Int
-  seq             Int
+  id               String        @id @default(cuid())
+  number           String        @unique
+  year             Int
+  seq              Int
   /// Ngày giao hàng (bảo hành tính từ ngày này)
-  deliveryDate    DateTime
-  channel         RetailChannel
-  customerName    String
-  phone           String
-  address         String?
+  deliveryDate     DateTime
+  channel          RetailChannel
+  customerName     String
+  phone            String
+  address          String?
   /// Khách là tổ chức mua cây Tết, khai trương, quà tặng (Điều 1.2)
-  organization    Boolean       @default(false)
+  organization     Boolean       @default(false)
   /// Đồng ý nhận thông tin khuyến mại (Phụ lục 01; Luật BVDLCN)
-  marketingConsent Boolean      @default(false)
-  paymentMethod   PaymentMethod
-  invoiceNo       String?
-  vatRate         Float
-  subtotal        Float
-  vatAmount       Float
-  total           Float
-  careLight       String?
-  careWater       String?
-  careFertilizer  String?
-  careNote        String?
-  sellerId        String
-  seller          User          @relation("RetailSeller", fields: [sellerId], references: [id])
-  createdById     String
-  createdBy       User          @relation("RetailCreator", fields: [createdById], references: [id])
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  marketingConsent Boolean       @default(false)
+  paymentMethod    PaymentMethod
+  invoiceNo        String?
+  vatRate          Float
+  subtotal         Float
+  vatAmount        Float
+  total            Float
+  careLight        String?
+  careWater        String?
+  careFertilizer   String?
+  careNote         String?
+  sellerId         String
+  seller           User          @relation("RetailSeller", fields: [sellerId], references: [id])
+  createdById      String
+  createdBy        User          @relation("RetailCreator", fields: [createdById], references: [id])
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   lines  RetailLine[]
   claims RetailClaim[]
@@ -994,35 +1000,34 @@ enum RetailClaimResult {
 
 /// Phiếu yêu cầu bảo hành BM-KD-11 / phản ánh lỗi giao hàng (QC-KD-02 Điều 5.2, 6, 7, 8)
 model RetailClaim {
-  id            String            @id @default(cuid())
+  id            String             @id @default(cuid())
   orderId       String
-  order         RetailOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order         RetailOrder        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   lineId        String?
   kind          RetailClaimKind
   /// Thời điểm khách báo
   reportedAt    DateTime
   description   String
   evidence      String?
-  status        RetailClaimStatus @default(CHO_KIEM_TRA)
+  status        RetailClaimStatus  @default(CHO_KIEM_TRA)
   result        RetailClaimResult?
   /// Nguyên nhân (kết luận kiểm tra, BM-KD-07)
   cause         String?
   /// Số cây thay thế, giao bù
-  replacedQty   Float             @default(0)
+  replacedQty   Float              @default(0)
   /// Giá trị cây thay thế, giao bù hoặc số tiền hoàn (đồng)
-  value         Float             @default(0)
+  value         Float              @default(0)
   /// Ngoài chính sách (ngoài thời hạn, hỗ trợ một phần): Giám đốc duyệt (Điều 8.2)
-  outsidePolicy Boolean           @default(false)
+  outsidePolicy Boolean            @default(false)
   resolvedAt    DateTime?
   decidedById   String?
-  decidedBy     User?             @relation("RetailClaimDecider", fields: [decidedById], references: [id])
+  decidedBy     User?              @relation("RetailClaimDecider", fields: [decidedById], references: [id])
   createdById   String
-  createdBy     User              @relation("RetailClaimCreator", fields: [createdById], references: [id])
-  createdAt     DateTime          @default(now())
+  createdBy     User               @relation("RetailClaimCreator", fields: [createdById], references: [id])
+  createdAt     DateTime           @default(now())
 
   @@index([orderId])
 }
-
 
 /// Hình thức lựa chọn nhà thầu (QT-KD-02 mục 1)
 enum TenderMethod {
@@ -1120,28 +1125,28 @@ model PayGrade {
 
 /// Chức danh và Lương chức danh (Quy chế tiền lương 02.4 Điều 3b)
 model JobPosition {
-  id          String   @id
+  id              String          @id
   /// BGD, KD, KT, KV, HCKT
-  department  String
-  name        String
-  coefficient Float
+  department      String
+  name            String
+  coefficient     Float
   /// Lương chức danh của vị trí (đồng/tháng)
-  titleSalary Float
-  gradeCode   String
-  grade       PayGrade @relation(fields: [gradeCode], references: [code])
-  sortOrder   Int
-  active      Boolean  @default(true)
+  titleSalary     Float
+  gradeCode       String
+  grade           PayGrade        @relation(fields: [gradeCode], references: [code])
+  sortOrder       Int
+  active          Boolean         @default(true)
   /// Hỗ trợ điện thoại (đồng/tháng, 02.4 Điều 6): Giám đốc, Phó Giám đốc 500.000; Trưởng phòng 400.000; Nhân viên kinh doanh 300.000
-  phoneAllowance  Float @default(0)
+  phoneAllowance  Float           @default(0)
   /// Hỗ trợ xăng xe đi thị trường (khoán, đồng/tháng, 02.4 Điều 6): Nhân viên kinh doanh, Marketing 600.000
-  fuelAllowance   Float @default(0)
+  fuelAllowance   Float           @default(0)
   /// Được hỗ trợ xăng xe đến công trình ngoài 10 km (02.4 Điều 6: Công nhân, Giám sát)
-  farSiteEligible Boolean @default(false)
+  farSiteEligible Boolean         @default(false)
   /// Bộ chỉ tiêu KPI mẫu mặc định (02.9 sheet "Bo chi tieu")
   kpiTemplateCode String?
-  kpiTemplate     KpiTemplate? @relation(fields: [kpiTemplateCode], references: [code])
-  employees   Employee[]
-  contracts   LaborContract[]
+  kpiTemplate     KpiTemplate?    @relation(fields: [kpiTemplateCode], references: [code])
+  employees       Employee[]
+  contracts       LaborContract[]
 }
 
 /// Hồ sơ nhân viên. Chỉ lưu thông tin cần cho quản lý lao động, tiền lương; không lưu số định danh, nơi cư trú (Luật Bảo vệ dữ liệu cá nhân 91/2025)
@@ -1181,48 +1186,48 @@ model Employee {
 
 /// Hợp đồng thử việc, hợp đồng lao động, phụ lục (bộ mẫu 02.6). Lương HĐLĐ theo thang lương (02.4 Điều 3a)
 model LaborContract {
-  id               String         @id @default(cuid())
-  number           String         @unique
-  year             Int
-  seq              Int
-  employeeId       String
-  employee         Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  id                String          @id @default(cuid())
+  number            String          @unique
+  year              Int
+  seq               Int
+  employeeId        String
+  employee          Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   /// THU_VIEC, XAC_DINH, KHONG_XAC_DINH, CONG_TRINH, PHU_LUC
-  kind             String
+  kind              String
   /// Phụ lục: hợp đồng được sửa đổi, bổ sung
-  parentId         String?
-  parent           LaborContract?  @relation("LaborAddendum", fields: [parentId], references: [id])
-  addenda          LaborContract[] @relation("LaborAddendum")
+  parentId          String?
+  parent            LaborContract?  @relation("LaborAddendum", fields: [parentId], references: [id])
+  addenda           LaborContract[] @relation("LaborAddendum")
   /// Thử việc: QUAN_LY_DN, CAO_DANG, TRUNG_CAP, KHAC (Điều 25 BLLĐ)
-  probationLevel   String?
-  positionId       String
-  position         JobPosition    @relation(fields: [positionId], references: [id])
-  gradeCode        String
-  step             Int
+  probationLevel    String?
+  positionId        String
+  position          JobPosition     @relation(fields: [positionId], references: [id])
+  gradeCode         String
+  step              Int
   /// Lương theo hợp đồng (đồng/tháng); thử việc 85%
-  salary           Float
+  salary            Float
   /// Phụ cấp lương tính đóng BHXH (02.4 Điều 5; mặc định không áp dụng)
-  allowance        Float          @default(0)
+  allowance         Float           @default(0)
   /// Hợp đồng theo công trình: mã công trình
-  projectCode      String?
+  projectCode       String?
   /// Ngày bắt đầu; phụ lục: ngày có hiệu lực
-  startDate        DateTime
-  endDate          DateTime?
+  startDate         DateTime
+  endDate           DateTime?
   /// Số nghị quyết, quyết định HĐTV (hợp đồng với Giám đốc; Phó Giám đốc là người có liên quan)
-  hdtvResolution   String?
+  hdtvResolution    String?
   /// NHAP, DA_KY, CHAM_DUT
-  status           String         @default("NHAP")
-  signedAt         DateTime?
-  signedById       String?
-  signedBy         User?          @relation("LaborSigner", fields: [signedById], references: [id])
-  terminatedAt     DateTime?
+  status            String          @default("NHAP")
+  signedAt          DateTime?
+  signedById        String?
+  signedBy          User?           @relation("LaborSigner", fields: [signedById], references: [id])
+  terminatedAt      DateTime?
   /// HET_HAN, THOA_THUAN, NLD_DON_PHUONG, NSDLD_DON_PHUONG, THU_VIEC_KHONG_DAT, KHAC
   terminationReason String?
-  note             String?
-  createdById      String
-  createdBy        User           @relation("LaborCreator", fields: [createdById], references: [id])
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  note              String?
+  createdById       String
+  createdBy         User            @relation("LaborCreator", fields: [createdById], references: [id])
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@index([employeeId])
 }
@@ -1236,21 +1241,21 @@ model Holiday {
 
 /// Bảng chấm công: một dòng cho một người, một ngày (Mẫu BM-NS-15)
 model Attendance {
-  id          String       @id @default(cuid())
+  id          String        @id @default(cuid())
   employeeId  String
-  employee    Employee     @relation(fields: [employeeId], references: [id])
+  employee    Employee      @relation(fields: [employeeId], references: [id])
   date        DateTime
   /// X, N, P, L, R, K, O, M (src/lib/rules/attendance.ts)
   code        String
   /// Ngày công tại công trình ngoài phạm vi 10 km, đi bằng xe cá nhân (02.4 Điều 6)
-  farSite     Boolean      @default(false)
+  farSite     Boolean       @default(false)
   /// Ghi từ đơn nghỉ đã duyệt
   leaveId     String?
   leave       LeaveRequest? @relation(fields: [leaveId], references: [id], onDelete: SetNull)
   note        String?
   updatedById String
-  updatedBy   User         @relation("AttendanceUpdater", fields: [updatedById], references: [id])
-  updatedAt   DateTime     @updatedAt
+  updatedBy   User          @relation("AttendanceUpdater", fields: [updatedById], references: [id])
+  updatedAt   DateTime      @updatedAt
 
   @@unique([employeeId, date])
   @@index([date])
@@ -1268,30 +1273,30 @@ model TimesheetMonth {
 
 /// Đơn xin nghỉ phép, nghỉ việc riêng (Mẫu BM-NS-08)
 model LeaveRequest {
-  id           String       @id @default(cuid())
-  employeeId   String
-  employee     Employee     @relation(fields: [employeeId], references: [id])
+  id            String       @id @default(cuid())
+  employeeId    String
+  employee      Employee     @relation(fields: [employeeId], references: [id])
   /// PHEP_NAM, VIEC_RIENG, KHONG_LUONG, OM_DAU
-  kind         String
+  kind          String
   /// Lý do nghỉ việc riêng có lương: KET_HON, CON_KET_HON, TANG
-  reason       String?
-  fromDate     DateTime
-  toDate       DateTime
+  reason        String?
+  fromDate      DateTime
+  toDate        DateTime
   /// Số ngày làm việc theo lịch trong khoảng nghỉ
-  days         Float
-  note         String?
+  days          Float
+  note          String?
   /// Cảnh báo đăng ký muộn so với Nội quy Điều 6.3 (ghi lại khi lập đơn)
   noticeWarning String?
   /// CHO_DUYET, DA_DUYET, TU_CHOI, HUY
-  status       String       @default("CHO_DUYET")
-  createdById  String
-  createdBy    User         @relation("LeaveCreator", fields: [createdById], references: [id])
-  decidedById  String?
-  decidedBy    User?        @relation("LeaveDecider", fields: [decidedById], references: [id])
-  decidedAt    DateTime?
-  decisionNote String?
-  attendance   Attendance[]
-  createdAt    DateTime     @default(now())
+  status        String       @default("CHO_DUYET")
+  createdById   String
+  createdBy     User         @relation("LeaveCreator", fields: [createdById], references: [id])
+  decidedById   String?
+  decidedBy     User?        @relation("LeaveDecider", fields: [decidedById], references: [id])
+  decidedAt     DateTime?
+  decisionNote  String?
+  attendance    Attendance[]
+  createdAt     DateTime     @default(now())
 
   @@index([employeeId, fromDate])
 }
@@ -1373,6 +1378,12 @@ model PayrollPolicy {
   taxRates               Float[]  @default([5, 10, 20, 30, 35])
   shortTermTaxPct        Float    @default(10)
   shortTermTaxThreshold  Float    @default(5000000)
+  /// Lương tối thiểu giờ vùng II (đồng/giờ), đơn giá ngày công công nhật không thấp hơn mức này x 8 giờ (02.4 Điều 7.9)
+  minHourlyWage          Float    @default(24400)
+  /// Kỳ trả công nhật tối đa (ngày), 02.4 Điều 7a.3
+  casualPayPeriodDays    Int      @default(15)
+  /// Khoản chi từ mức này phải chuyển khoản mới được tính chi phí được trừ (Nghị định 320/2025/NĐ-CP Điều 9)
+  cashPayLimit           Float    @default(5000000)
   /// Cách tính ngày công tính lương (src/lib/rules/payroll.ts PAY_DAYS_METHODS)
   payDaysMethod          String   @default("TRU_NGAY_NGHI")
   updatedAt              DateTime @updatedAt
@@ -1401,25 +1412,25 @@ model CompanyKpiMonth {
 /// Bảng thanh toán tiền lương tháng (02.4 Điều 11; 02.8 "Bang luong thang")
 model Payroll {
   /// YYYY-MM
-  id             String        @id
+  id            String        @id
   /// NHAP, DA_DUYET
-  status         String        @default("NHAP")
-  kpi            Float
-  zone           Int
-  fundAccrued    Float
-  fundAvailable  Float
-  fundCoef       Float
-  excessFund     Float
-  fundRemaining  Float
-  payDaysMethod  String
-  createdById    String
-  createdBy      User          @relation("PayrollCreator", fields: [createdById], references: [id])
-  approvedById   String?
-  approvedBy     User?         @relation("PayrollApprover", fields: [approvedById], references: [id])
-  approvedAt     DateTime?
-  lines          PayrollLine[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  status        String        @default("NHAP")
+  kpi           Float
+  zone          Int
+  fundAccrued   Float
+  fundAvailable Float
+  fundCoef      Float
+  excessFund    Float
+  fundRemaining Float
+  payDaysMethod String
+  createdById   String
+  createdBy     User          @relation("PayrollCreator", fields: [createdById], references: [id])
+  approvedById  String?
+  approvedBy    User?         @relation("PayrollApprover", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+  lines         PayrollLine[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 }
 
 /// Một dòng bảng lương; lưu đủ số liệu đầu vào và kết quả để in phiếu lương, đối chiếu sau này
@@ -1522,24 +1533,24 @@ model KpiTemplateItem {
 
 /// Phiếu giao và đánh giá KPI cá nhân tháng (02.5 Điều 2.4, Điều 12; 02.9 phiếu KPI_xx)
 model KpiSheet {
-  id             String      @id @default(cuid())
+  id             String       @id @default(cuid())
   /// YYYY-MM
   month          String
   employeeId     String
-  employee       Employee    @relation(fields: [employeeId], references: [id])
+  employee       Employee     @relation(fields: [employeeId], references: [id])
   templateCode   String?
   template       KpiTemplate? @relation(fields: [templateCode], references: [code])
   positionName   String
   /// Phó Giám đốc: điểm = 70% điểm phiếu + 30% điểm KPI Giám đốc (02.5 Điều 6a)
-  boardComposite Boolean     @default(false)
+  boardComposite Boolean      @default(false)
   /// Phiếu của Giám đốc: Chủ tịch HĐTV giao và duyệt (02.5 Điều 6a khoản 1)
-  forDirector    Boolean     @default(false)
+  forDirector    Boolean      @default(false)
   /// NHAP, DA_GIAO, DA_DUYET
-  status         String      @default("NHAP")
+  status         String       @default("NHAP")
   /// Bị xử lý kỷ luật lao động trong tháng (02.5 Điều 5.1)
-  disciplined    Boolean     @default(false)
+  disciplined    Boolean      @default(false)
   /// Chịu trách nhiệm trực tiếp sự cố an toàn lao động do lỗi chủ quan của tổ, đội (02.5 Điều 5.2)
-  safetyIncident Boolean     @default(false)
+  safetyIncident Boolean      @default(false)
   /// Điểm phiếu (tổng điểm các chỉ tiêu)
   ownScore       Float?
   /// Điểm KPI cá nhân dùng tính lương (Phó Giám đốc: điểm tổng hợp)
@@ -1547,16 +1558,16 @@ model KpiSheet {
   grade          String?
   note           String?
   createdById    String
-  createdBy      User        @relation("KpiSheetCreator", fields: [createdById], references: [id])
+  createdBy      User         @relation("KpiSheetCreator", fields: [createdById], references: [id])
   assignedById   String?
-  assignedBy     User?       @relation("KpiSheetAssigner", fields: [assignedById], references: [id])
+  assignedBy     User?        @relation("KpiSheetAssigner", fields: [assignedById], references: [id])
   assignedAt     DateTime?
   approvedById   String?
-  approvedBy     User?       @relation("KpiSheetApprover", fields: [approvedById], references: [id])
+  approvedBy     User?        @relation("KpiSheetApprover", fields: [approvedById], references: [id])
   approvedAt     DateTime?
   items          KpiItem[]
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 
   @@unique([month, employeeId])
 }
@@ -1752,4 +1763,78 @@ model QuarterFundLine {
   payNow      Float
   held        Float
   note        String?
+}
+
+/// Người làm công nhật, khoán việc không thuộc biên chế (02.4 Điều 7.9, 7a; 02.6 Mẫu HĐ-NS-01A, HĐ-NS-03).
+/// Không lưu số căn cước, địa chỉ: hồ sơ giấy do Phòng HCKT giữ.
+model CasualWorker {
+  id             String          @id @default(cuid())
+  fullName       String
+  phone          String?
+  /// Đã có mã số thuế cá nhân (không lưu số)
+  hasTaxCode     Boolean         @default(false)
+  /// Năm đã nộp bản cam kết theo mẫu của cơ quan thuế (không khấu trừ 10% trong năm đó)
+  commitmentYear Int?
+  note           String?
+  active         Boolean         @default(true)
+  payments       CasualPayment[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+/// Phiếu thanh toán tiền công nhật (hợp đồng lao động dưới 01 tháng) hoặc khoán việc (hợp đồng dịch vụ) theo công trình
+model CasualPayment {
+  id            String       @id @default(cuid())
+  /// CN-YYYY-NNNN
+  ref           String       @unique
+  workerId      String
+  worker        CasualWorker @relation(fields: [workerId], references: [id])
+  contractId    String?
+  contract      Contract?    @relation(fields: [contractId], references: [id])
+  /// CONG_NHAT, KHOAN
+  kind          String
+  fromDate      DateTime
+  toDate        DateTime
+  description   String
+  days          Float?
+  dayRate       Float?
+  quantity      Float?
+  unit          String?
+  unitPrice     Float?
+  /// Thuộc dự toán công trình đã duyệt (ghi vào chi phí công trình khi Giám đốc duyệt)
+  inBudget      Boolean      @default(false)
+  /// Có bản cam kết cho năm chi trả tại thời điểm lập phiếu
+  commitment    Boolean      @default(false)
+  gross         Float
+  /// Khoản trả thêm tương đương mức Công ty đóng BHXH, BHYT, BHTN (Điều 168.3 BLLĐ)
+  insurance     Float        @default(0)
+  taxable       Float
+  pit           Float        @default(0)
+  net           Float
+  /// Tỷ lệ áp dụng khi lập phiếu
+  insurancePct  Float        @default(0)
+  taxPct        Float        @default(0)
+  warnings      String[]     @default([])
+  /// NHAP, DA_DUYET, DA_CHI
+  status        String       @default("NHAP")
+  /// CHUYEN_KHOAN, TIEN_MAT
+  payMethod     String?
+  paidAt        DateTime?
+  payNote       String?
+  note          String?
+  projectCostId String?      @unique
+  projectCost   ProjectCost? @relation(fields: [projectCostId], references: [id], onDelete: SetNull)
+  createdById   String
+  createdBy     User         @relation("CasualCreator", fields: [createdById], references: [id])
+  approvedById  String?
+  approvedBy    User?        @relation("CasualApprover", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+  paidById      String?
+  paidBy        User?        @relation("CasualPayer", fields: [paidById], references: [id])
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([workerId, fromDate])
+  @@index([contractId])
+  @@index([status])
 }

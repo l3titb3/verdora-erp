@@ -65,6 +65,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       })
     : []
   const qq = (k: string) => `Quý ${k.slice(6)}/${k.slice(0, 4)}`
+  // Phiếu thanh toán công nhật, khoán chờ Giám đốc duyệt; đã duyệt chờ Phòng HCKT chi (02.4 Điều 7a.3: kỳ trả không quá 15 ngày)
+  const casualToApprove = can.approvePayroll(user) ? await prisma.casualPayment.count({ where: { status: 'NHAP' } }) : 0
+  const casualToPay = can.manageHr(user) ? await prisma.casualPayment.count({ where: { status: 'DA_DUYET' } }) : 0
 
   return (
     <>
@@ -106,6 +109,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                 </Link>
               </li>
             ))}
+          </ul>
+        </Card>
+      )}
+      {casualToApprove + casualToPay > 0 && (
+        <Card title="Tiền công nhật, khoán" className="mb-6">
+          <ul className="space-y-1 text-sm">
+            {casualToApprove > 0 && <li><Link href="/cong-nhat" className="font-semibold text-brand hover:underline">{casualToApprove} phiếu thanh toán chờ Giám đốc duyệt</Link></li>}
+            {casualToPay > 0 && <li><Link href="/cong-nhat" className="font-semibold text-brand hover:underline">{casualToPay} phiếu đã duyệt chờ chi</Link></li>}
           </ul>
         </Card>
       )}
