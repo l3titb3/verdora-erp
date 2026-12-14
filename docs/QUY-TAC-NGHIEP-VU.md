@@ -243,6 +243,28 @@ Mã: `src/lib/rules/labor.ts`; số liệu thang lương, Lương chức danh: `
 - Ngoại lệ của khoản 2 Điều 20 (giám đốc doanh nghiệp có vốn nhà nước, người lao động cao tuổi, lao động nước ngoài, thành viên ban lãnh đạo công đoàn) chưa áp dụng cho Công ty nên phần mềm không có lựa chọn bỏ qua.
 - Chưa in mẫu hợp đồng từ phần mềm; hợp đồng giấy lập theo mẫu 02.6.
 
+## 8g. Chấm công, nghỉ phép, làm thêm giờ (02.3, 02.4, 02.7; BLLĐ; Nghị định 145/2020)
+
+Mã: `src/lib/rules/attendance.ts`. Màn hình: Chấm công, nghỉ phép (`/cham-cong`, `/cham-cong/nghi-phep`, `/cham-cong/lam-them`, `/cham-cong/ngay-le`).
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Ký hiệu chấm công | X đủ công, N nửa công, P phép năm, L lễ tết, R việc riêng có lương, K không lương, O ốm, M nghỉ do mưa bão, lệnh dừng thi công; đánh dấu ngày công trình ngoài 10 km | Mẫu BM-NS-15; Nội quy Điều 6; 02.4 Điều 6 |
+| Lịch làm việc | Thứ Hai - Thứ Bảy, trừ ngày lễ, tết do Kế toán nhập hằng năm; Thứ Bảy của khối văn phòng (làm buổi sáng) vẫn là 01 ngày theo lịch. Chủ nhật, ngày lễ không chấm X: làm việc thì ghi phiếu làm thêm | Nội quy Điều 3, 6 |
+| Phép năm | 12 ngày; đủ 05 năm làm việc thêm 01 ngày; chưa đủ 12 tháng tính theo tỷ lệ số tháng (tháng có từ 50% ngày làm việc theo lịch được tính), làm tròn, phần thập phân từ 0,5 làm tròn lên. Đơn vượt số ngày còn lại bị chặn | Điều 113, 114 BLLĐ; Nghị định 145/2020 Điều 66; Nội quy Điều 6.3 |
+| Đăng ký nghỉ | Trước 03 ngày làm việc; nghỉ từ 03 ngày: trước 07 ngày. Đăng ký muộn chỉ cảnh báo, Giám đốc quyết định | Nội quy Điều 6.3 |
+| Việc riêng có lương | Kết hôn 03 ngày, con kết hôn 01 ngày, tang 03 ngày | Điều 115 BLLĐ; Nội quy Điều 6.4 |
+| Duyệt | Đơn nghỉ, phiếu làm thêm giờ: Giám đốc duyệt (chưa có Trưởng bộ phận, PGĐ). Đơn được duyệt tự ghi ký hiệu nghỉ vào bảng công | Mẫu BM-NS-08, BM-NS-09; Nội quy Điều 4.1 |
+| Giới hạn làm thêm | Người lao động đồng ý; ngày thường không quá 04 giờ (50% của 08 giờ), ngày nghỉ hằng tuần, lễ, tết không quá 12 giờ; 40 giờ/tháng; 200 giờ/năm; tính cả phiếu đang chờ duyệt | Điều 107 BLLĐ; Nghị định 145/2020 Điều 59; Nội quy Điều 4.2 |
+| Tỷ lệ tiền làm thêm | Ban ngày 150% / 200% / 300%; ban đêm 200% (210% nếu đã làm thêm ban ngày cùng ngày) / 270% / 390%; ngày đang nghỉ phép, việc riêng có lương tính như ngày nghỉ có hưởng lương (300%). Căn cứ tính là Lương HĐLĐ / 26 / 08 giờ | Điều 98 BLLĐ; Nghị định 145/2020 Điều 57; 02.4 Điều 7.8 |
+| Chốt công | Giám đốc chốt khi không còn ngày chưa chấm, không còn đơn nghỉ, phiếu làm thêm chờ duyệt trong tháng. Tháng đã chốt không sửa được bảng công, đơn nghỉ, phiếu làm thêm, ngày lễ; mở lại phải ghi lý do | 02.4 Điều 11.3 |
+| Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Chấm công, ghi đơn, phiếu: Giám đốc, Kế toán. Duyệt, chốt: Giám đốc | 02.1; 02.4 Điều 11.3 |
+
+- Ngày công tính lương khi có ngày nghỉ không lương, vắng: chờ Giám đốc chọn cách tính (thẻ quyết định 14/12/2026). Bảng công hiện chỉ đếm số ngày; công thức tính lương làm ở phần bảng lương.
+- Phần mềm không có lịch làm việc ban đêm trong giờ bình thường (Nội quy Điều 3 không có ca đêm); làm việc ban đêm chỉ ghi qua phiếu làm thêm.
+- Nghỉ nửa ngày: chấm N trên bảng công (nửa ngày còn lại tính không lương); đơn nghỉ tính theo ngày.
+- Ngày lễ, tết không nạp sẵn: ngày Tết Âm lịch, ngày liền kề Quốc khánh, ngày nghỉ bù do Nhà nước thông báo hằng năm.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

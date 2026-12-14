@@ -95,6 +95,11 @@ export const can = {
   /** Lập hồ sơ nhân viên, soạn hợp đồng lao động: Phòng HCKT (02.1), Giám đốc */
   manageHr: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
   /**
+   * Duyệt đơn nghỉ, phiếu làm thêm giờ, chốt công tháng: Giám đốc (Nội quy Điều 4.1; Mẫu BM-NS-08, BM-NS-09; 02.4 Điều 11.3
+   * "Phó Giám đốc phụ trách, Trưởng bộ phận chốt công": chưa bổ nhiệm nên Giám đốc trực tiếp đảm nhiệm)
+   */
+  approveTime: (u: U) => is(u, 'GIAM_DOC'),
+  /**
    * Ghi nhận ký hợp đồng lao động: người ký phía Công ty. Hợp đồng với Giám đốc: Chủ tịch HĐTV ký theo nghị quyết HĐTV
    * (Điều lệ Điều 12.2.đ); hợp đồng khác: Giám đốc
    */
