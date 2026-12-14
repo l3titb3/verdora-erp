@@ -3,7 +3,8 @@ import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
 import { activeUsers, visibleContract } from '@/lib/queries/access'
-import { Badge, ButtonLink, Card, DescList, Notice, PageHeader, Table, Td, Th } from '@/components/ui'
+import { Printer } from 'lucide-react'
+import { Badge, ButtonLink, Card, DescList, Notice, PageHeader, Table, Td, Th, buttonClass } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { Checkbox, Field, FormGrid, Input, Select, Textarea } from '@/components/form'
 import { History } from '@/components/history'
@@ -16,10 +17,19 @@ import { salesPointsExcluded } from '@/lib/rules/brokerage'
 import { contractStatusTone } from '@/lib/tones'
 import { cn } from '@/lib/cn'
 import { BrokerageCard } from './brokerage-card'
+import { ProjectCard } from './project-card'
 import { approveContract, assignRoles, cancelContract, completeContract, liquidateContract, proposeContract, returnContract, reviewContract, submitContract, waiveAdvance } from '../actions'
 import { addReceivable } from '../../cong-no/actions'
 
 export const metadata = { title: 'Chi tiết hợp đồng' }
+
+const PRINT_FORMS: Array<[string, string]> = [
+  ['giao-nhan', 'BM-KD-04 Giao nhận'],
+  ['phat-sinh', 'BM-KD-05 Phát sinh'],
+  ['nghiem-thu', 'BM-KD-06 Nghiệm thu'],
+  ['kiem-tra-bao-hanh', 'BM-KD-07 Kiểm tra bảo hành'],
+  ['thanh-ly', 'BM-KD-10 Thanh lý'],
+]
 
 export default async function ContractDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -123,6 +133,20 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
               ]}
             />
           </Card>
+
+          <ProjectCard contractId={id} user={user} />
+
+          {c.status !== 'HUY' && (
+            <Card title="Biểu mẫu in (bộ biểu mẫu VERDORA v5)">
+              <div className="flex flex-wrap gap-2">
+                {PRINT_FORMS.map(([path, label]) => (
+                  <Link key={path} href={`/in/${path}/${id}`} target="_blank" className={buttonClass('secondary', 'sm')}><Printer className="size-4" /> {label}</Link>
+                ))}
+                {c.quoteId && <Link href={`/in/du-toan/${c.quoteId}`} target="_blank" className={buttonClass('secondary', 'sm')}><Printer className="size-4" /> BM-KD-14 Dự toán</Link>}
+              </div>
+              <p className="mt-3 text-xs text-muted">Hạng mục, khối lượng hợp đồng lấy từ báo giá gốc. Khối lượng thực nhận, nghiệm thu, kết quả kiểm tra ghi tại hiện trường.</p>
+            </Card>
+          )}
 
           <Card
             title="Thanh toán, công nợ"

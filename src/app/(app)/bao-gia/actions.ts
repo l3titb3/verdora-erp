@@ -28,6 +28,7 @@ const lineSchema = z.object({
   quantity: z.number().positive('Số lượng phải lớn hơn 0'),
   unitPrice: z.number().min(0, 'Đơn giá không được âm'),
   unitCost: z.number().min(0, 'Giá vốn không được âm'),
+  costGroup: z.enum(['A', 'B', 'C', 'D']).default('A'),
 })
 
 async function readQuote(user: SessionUser, fd: FormData) {

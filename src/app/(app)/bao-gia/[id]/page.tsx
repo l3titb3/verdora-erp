@@ -55,6 +55,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
         actions={
           <>
             <Link href={`/in/bao-gia/${id}`} target="_blank" className={buttonClass('secondary')}><Printer className="size-4" /> In báo giá</Link>
+            <Link href={`/in/du-toan/${id}`} target="_blank" className={buttonClass('secondary')}><Printer className="size-4" /> In dự toán (BM-KD-14)</Link>
             {owner && ['NHAP', 'TU_CHOI'].includes(q.status) && <ButtonLink href={`/bao-gia/${id}/sua`} variant="secondary">Sửa</ButtonLink>}
             {can.sell(user) && ['DA_DUYET', 'DA_GUI', 'THUA', 'TU_CHOI', 'HUY'].includes(q.status) && (
               <ActionForm action={reviseQuote.bind(null, id)} submitLabel="Tạo bản sửa đổi" variant="secondary" inline />

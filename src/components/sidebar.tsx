@@ -27,8 +27,7 @@ import {
   Users,
   Wallet,
   X,
-  type LucideIcon,
-} from 'lucide-react'
+  type LucideIcon, HardHat } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { logout } from '@/lib/session-actions'
 
@@ -62,6 +61,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       items: [
         { href: '/bao-gia', label: 'Báo giá', icon: FileText, count: counts.quotes },
         { href: '/hop-dong', label: 'Hợp đồng', icon: FileSignature, count: counts.contracts },
+        { href: '/cong-trinh', label: 'Tiến độ công trình', icon: HardHat },
         { href: '/cong-no', label: 'Công nợ phải thu', icon: Wallet, count: counts.overdue },
         { href: '/moi-gioi', label: 'Môi giới, phát triển KH', icon: Handshake, count: counts.brokerage, hidden: !showBrokerage },
         { href: '/kiem-soat-tu-duyet', label: 'Kiểm soát tự duyệt', icon: ShieldCheck, hidden: !showControl },
