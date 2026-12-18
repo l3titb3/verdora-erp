@@ -27,7 +27,7 @@ import {
   Users,
   Wallet,
   X,
-  type LucideIcon, HardHat, FileSpreadsheet, Gavel } from 'lucide-react'
+  type LucideIcon, HardHat, FileSpreadsheet, Gavel, Ruler } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { logout } from '@/lib/session-actions'
 
@@ -62,6 +62,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       title: 'Đơn hàng & Hợp đồng',
       items: [
         { href: '/bao-gia', label: 'Báo giá', icon: FileText, count: counts.quotes },
+        { href: '/du-toan', label: 'Dự toán theo định mức', icon: Ruler },
         { href: '/hop-dong', label: 'Hợp đồng', icon: FileSignature, count: counts.contracts },
         { href: '/ban-le', label: 'Bán lẻ, bảo hành cây', icon: Leaf },
         { href: '/cong-trinh', label: 'Tiến độ công trình', icon: HardHat },

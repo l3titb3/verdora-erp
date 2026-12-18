@@ -221,6 +221,25 @@ Mã: `src/lib/rules/tender.ts`. Màn hình: Theo dõi đấu thầu (`/dau-thau`
 - Gói thầu vốn nhà nước, dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng trên Phiếu đánh giá (03.6 QT-KD-01 mục 3 khoản 2); không ký hợp đồng môi giới, không chi cho bên môi giới ngoài Công ty (03.12).
 - Thời hạn 02 ngày (bước 2) và 01 ngày (bước 5) tính theo ngày lịch vì quy trình không ghi "ngày làm việc".
 
+## 8f. Dự toán theo định mức, đơn giá Nhà nước (đặc tả GĐ1, Ken duyệt 18/12/2026)
+
+Mã: `src/lib/rules/estimate.ts` (hàm thuần, kiểm thử `tests/estimate.test.ts` với 18 công tác của file 11.11 KCN Dốc Đá Trắng). Màn hình: Dự toán theo định mức (`/du-toan`), Định mức, bảng giá (`/du-toan/danh-muc`), in (`/in/du-toan-chi-tiet/[id]`), Excel (`/du-toan/[id]/xuat`).
+
+| Nội dung | Quy tắc | Căn cứ |
+|---|---|---|
+| Đơn giá công tác | Σ(hao phí × đơn giá) theo vật liệu, nhân công, máy; thành phần đơn vị "%" (vật liệu khác, máy khác) tính theo tỷ lệ trên tổng các thành phần cùng loại; nhân hệ số điều chỉnh (khác 1 phải ghi căn cứ) | TT 37/2026, TT 38/2026 |
+| Làm tròn | Khối lượng 4 chữ số thập phân; đơn giá, thành tiền làm tròn đến đồng từng dòng; tổng bằng cộng các dòng | Ken duyệt 18/12/2026 |
+| Tổng hợp | T = VL + NC + M; C = T (hoặc NC) × tỷ lệ; TT = T × tỷ lệ; GT = C + TT; TL = (T + GT) × tỷ lệ; GXDTT = T + GT + TL; GXD = GXDTT + GTGT; LT = GXDTT × tỷ lệ × (1 + GTGT) | TT 36/2026 PL III Bảng 3.8 |
+| Tỷ lệ | Tra Bảng 3.3 đến 3.7 (nạp sẵn 64 dòng); tra theo quy mô tỷ đồng, vượt mọi ngưỡng lấy cột "trên". Nhập tay phải ghi căn cứ | TT 36/2026 PL III |
+| Dữ liệu đầu vào | Chỉ định mức, bảng giá Giám đốc đã duyệt mới dùng được; bảng đã duyệt bị khóa. Giá chụp vào dòng khi thêm; đổi bảng giá ở thông tin chung thì chụp lại giá các dòng định mức | Đặc tả GĐ1 |
+| Cảnh báo | Bảng giá thử nghiệm; bảng giá vật liệu cũ hơn `estimatePriceStaleMonths` tháng; văn bản mức xác minh B, C; báo giá quá hạn; thiếu giá; định mức tham khảo (QĐ 38/QĐ-BXD) | Đặc tả GĐ1 mục 6 |
+| Quyền | Lập: Giám đốc, PGĐ Kỹ thuật - Thi công, NV kinh doanh (NV chỉ thấy dự toán mình lập). Nhập định mức, bảng giá, tỷ lệ: Giám đốc, PGĐ Kỹ thuật - Thi công. Duyệt: Giám đốc. Kế toán, Chủ tịch HĐTV xem | Ken duyệt 18/12/2026 |
+| Số hiệu | DT-VDR-YYYY-NNN, đánh số lại mỗi năm; sửa bản đã duyệt thì tạo phiên bản mới cùng số (lần 2, 3...) | Ken duyệt 18/12/2026 |
+| Dùng dự toán | Lập báo giá nháp (nhóm A VL, B NC, C máy theo đơn giá trực tiếp; nhóm D chi phí gián tiếp, TNCT, nhà tạm chưa thuế; người lập chỉnh giá bán theo QT-KD-01). Đổ VL, NC, máy vào dự toán công trình của hợp đồng, Giám đốc duyệt lại tại hợp đồng | Đặc tả GĐ1 mục 7 |
+
+- Khoản nhà tạm: bản công bố Phụ lục III ghi "GXDTT x Tỷ lệ x TGTGT"; phần mềm tính GXDTT × tỷ lệ × (1 + thuế suất GTGT). Kế toán đối chiếu bản gốc.
+- Chưa nạp hao phí định mức chính thức của TT 38/2026 (cần file phụ lục các chương) và bảng giá nhân công theo QĐ 646/QĐ-SXD (cần phụ lục). Nhập qua màn hình Định mức, bảng giá; Giám đốc đối chiếu bản gốc rồi duyệt.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

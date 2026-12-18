@@ -1,0 +1,293 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
+import type { PriceTableKind, ResourceKind, VerifyLevel } from '@prisma/client'
+import { prisma } from '@/lib/db'
+import { requireUser } from '@/lib/auth'
+import { can } from '@/lib/permissions'
+import { audit } from '@/lib/audit'
+import { bool, num, str, type ActionState } from '@/lib/action'
+import { parseDateOnly } from '@/lib/rules/dates'
+import { roundVnd } from '@/lib/rules/money'
+import { parseComponentLines, parseDecimal } from '@/lib/rules/estimate'
+
+const NO_RIGHT = 'Chỉ Giám đốc, PGĐ Kỹ thuật - Thi công nhập định mức, bảng giá'
+const KINDS: ResourceKind[] = ['VL', 'NC', 'MAY']
+const TABLE_KINDS: PriceTableKind[] = ['NHAN_CONG', 'CA_MAY', 'VAT_LIEU', 'BAO_GIA']
+const TABLE_RESOURCE_KIND: Record<PriceTableKind, ResourceKind> = { NHAN_CONG: 'NC', CA_MAY: 'MAY', VAT_LIEU: 'VL', BAO_GIA: 'VL' }
+
+function splitRow(line: string): string[] {
+  return line.split(/\t|\|/).map((p) => p.trim())
+}
+
+function refresh(path?: string) {
+  revalidatePath('/du-toan/danh-muc')
+  if (path) revalidatePath(path)
+}
+
+/** Văn bản căn cứ: thêm hoặc sửa */
+export async function saveLegalBasis(id: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const code = str(fd, 'code')
+  const title = str(fd, 'title')
+  const verify = str(fd, 'verify') as VerifyLevel | null
+  if (!code || !title) return { error: 'Nhập số hiệu và trích yếu văn bản' }
+  if (!verify || !['A', 'B', 'C'].includes(verify)) return { error: 'Chọn mức xác minh' }
+  const data = {
+    code,
+    title,
+    issuer: str(fd, 'issuer'),
+    issuedDate: parseDateOnly(str(fd, 'issuedDate')),
+    effectiveDate: parseDateOnly(str(fd, 'effectiveDate')),
+    expiredDate: parseDateOnly(str(fd, 'expiredDate')),
+    url: str(fd, 'url'),
+    verify,
+    note: str(fd, 'note'),
+  }
+  const dup = await prisma.legalBasis.findFirst({ where: { code, ...(id ? { id: { not: id } } : {}) } })
+  if (dup) return { error: 'Số hiệu văn bản đã có' }
+  await prisma.$transaction(async (tx) => {
+    const lb = id ? await tx.legalBasis.update({ where: { id }, data }) : await tx.legalBasis.create({ data })
+    await audit(tx, { userId: user.id, action: id ? 'SUA' : 'TAO', entity: 'LegalBasis', entityId: lb.id, detail: code })
+  })
+  refresh()
+  return { ok: id ? 'Đã lưu văn bản' : 'Đã thêm văn bản' }
+}
+
+/** Tài nguyên dán từ bảng: mỗi dòng "mã | tên | đơn vị | loại (VL, NC, MAY)"; mã đã có thì cập nhật tên, đơn vị */
+export async function saveResources(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const text = str(fd, 'rows') ?? ''
+  const rows: Array<{ code: string; name: string; unit: string; kind: ResourceKind }> = []
+  const errors: string[] = []
+  text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .forEach((line, i) => {
+      const [code, name, unit, kindRaw] = splitRow(line)
+      const kind = (kindRaw ?? '').toUpperCase() as ResourceKind
+      if (!code || !name || !unit || !KINDS.includes(kind)) errors.push(`Dòng ${i + 1}: cần "mã | tên | đơn vị | VL/NC/MAY"`)
+      else rows.push({ code, name, unit, kind })
+    })
+  if (errors.length) return { error: errors.slice(0, 3).join('; ') }
+  if (!rows.length) return { error: 'Chưa có dòng nào' }
+  const existing = await prisma.costResource.findMany({ where: { code: { in: rows.map((r) => r.code) } } })
+  const conflict = existing.find((e) => rows.some((r) => r.code === e.code && r.kind !== e.kind))
+  if (conflict) return { error: `Mã ${conflict.code} đã có với loại ${conflict.kind}` }
+  await prisma.$transaction(async (tx) => {
+    for (const r of rows) await tx.costResource.upsert({ where: { code: r.code }, create: r, update: { name: r.name, unit: r.unit } })
+    await audit(tx, { userId: user.id, action: 'NHAP_TAI_NGUYEN', entity: 'CostResource', entityId: '-', detail: `${rows.length} dòng` })
+  })
+  refresh()
+  return { ok: `Đã lưu ${rows.length} tài nguyên` }
+}
+
+async function readNormComponents(text: string) {
+  const parsed = parseComponentLines(text)
+  if (parsed.errors.length) return { error: parsed.errors.slice(0, 3).join('; ') }
+  if (!parsed.rows.length) return { error: 'Nhập hao phí: mỗi dòng "mã tài nguyên | hao phí"' }
+  const codes = [...new Set(parsed.rows.map((r) => r.code))]
+  if (codes.length !== parsed.rows.length) return { error: 'Một mã tài nguyên xuất hiện hai lần' }
+  const resources = await prisma.costResource.findMany({ where: { code: { in: codes } } })
+  const missing = codes.filter((c) => !resources.some((r) => r.code === c))
+  if (missing.length) return { error: `Chưa có tài nguyên: ${missing.join(', ')}. Thêm ở thẻ Tài nguyên trước.` }
+  return { components: parsed.rows.map((r, i) => ({ resourceId: resources.find((x) => x.code === r.code)!.id, quantity: r.qty, sortOrder: i })) }
+}
+
+/** Mã định mức: nhập nguyên văn hao phí theo phụ lục gốc; Giám đốc duyệt sau khi đối chiếu */
+export async function createNorm(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const normSetId = str(fd, 'normSetId')
+  const code = str(fd, 'code')
+  const name = str(fd, 'name')
+  const unit = str(fd, 'unit')
+  if (!normSetId || !code || !name || !unit) return { error: 'Nhập đủ bộ định mức, mã hiệu, tên công tác, đơn vị' }
+  if (await prisma.norm.findUnique({ where: { normSetId_code: { normSetId, code } } })) return { error: `Mã ${code} đã có trong bộ định mức này` }
+  const c = await readNormComponents(str(fd, 'components') ?? '')
+  if (!c.components) return { error: c.error }
+  const norm = await prisma.$transaction(async (tx) => {
+    const n = await tx.norm.create({ data: { normSetId, code, name, unit, note: str(fd, 'note'), enteredById: user.id, components: { create: c.components } } })
+    await audit(tx, { userId: user.id, action: 'TAO', entity: 'Norm', entityId: n.id, detail: code })
+    return n
+  })
+  refresh()
+  redirect(`/du-toan/danh-muc/dinh-muc/${norm.id}`)
+}
+
+export async function updateNorm(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const norm = await prisma.norm.findUnique({ where: { id } })
+  if (!norm) return { error: 'Mã định mức không tồn tại' }
+  if (norm.status === 'DA_DUYET') return { error: 'Định mức đã duyệt bị khóa' }
+  const name = str(fd, 'name')
+  const unit = str(fd, 'unit')
+  if (!name || !unit) return { error: 'Nhập tên công tác, đơn vị' }
+  const c = await readNormComponents(str(fd, 'components') ?? '')
+  if (!c.components) return { error: c.error }
+  await prisma.$transaction(async (tx) => {
+    await tx.normComponent.deleteMany({ where: { normId: id } })
+    await tx.norm.update({ where: { id }, data: { name, unit, note: str(fd, 'note'), enteredById: user.id, components: { create: c.components } } })
+    await audit(tx, { userId: user.id, action: 'SUA', entity: 'Norm', entityId: id, detail: norm.code })
+  })
+  refresh(`/du-toan/danh-muc/dinh-muc/${id}`)
+  return { ok: 'Đã lưu định mức' }
+}
+
+export async function approveNorm(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveEstimate(user)) return { error: 'Chỉ Giám đốc duyệt định mức' }
+  const norm = await prisma.norm.findUnique({ where: { id }, include: { _count: { select: { components: true } } } })
+  if (!norm) return { error: 'Mã định mức không tồn tại' }
+  if (norm.status === 'DA_DUYET') return { error: 'Định mức đã duyệt' }
+  if (!norm._count.components) return { error: 'Định mức chưa có hao phí' }
+  await prisma.$transaction(async (tx) => {
+    await tx.norm.update({ where: { id }, data: { status: 'DA_DUYET', approvedById: user.id, approvedAt: new Date() } })
+    await audit(tx, { userId: user.id, action: 'DUYET', entity: 'Norm', entityId: id, detail: norm.enteredById === user.id ? `${norm.code}: tự nhập, tự duyệt` : norm.code })
+  })
+  refresh(`/du-toan/danh-muc/dinh-muc/${id}`)
+  return { ok: norm.enteredById === user.id ? 'Đã duyệt (người nhập đồng thời là người duyệt, đã ghi lịch sử)' : 'Đã duyệt định mức' }
+}
+
+export async function deleteNorm(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const norm = await prisma.norm.findUnique({ where: { id }, include: { _count: { select: { lines: true } } } })
+  if (!norm) return { error: 'Mã định mức không tồn tại' }
+  if (norm.status === 'DA_DUYET') return { error: 'Định mức đã duyệt không xóa được' }
+  if (norm._count.lines) return { error: 'Định mức đã dùng trong dự toán' }
+  await prisma.$transaction(async (tx) => {
+    await tx.norm.delete({ where: { id } })
+    await audit(tx, { userId: user.id, action: 'XOA', entity: 'Norm', entityId: id, detail: norm.code })
+  })
+  refresh()
+  redirect('/du-toan/danh-muc?tab=dinh-muc')
+}
+
+export async function createPriceTable(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const name = str(fd, 'name')
+  const kind = str(fd, 'kind') as PriceTableKind | null
+  const effectiveDate = parseDateOnly(str(fd, 'effectiveDate'))
+  if (!name) return { error: 'Nhập tên bảng giá' }
+  if (!kind || !TABLE_KINDS.includes(kind)) return { error: 'Chọn loại bảng giá' }
+  if (!effectiveDate) return { error: 'Chọn ngày áp dụng (ngày công bố hoặc ngày báo giá)' }
+  const supplier = str(fd, 'supplier')
+  if (kind === 'BAO_GIA' && !supplier) return { error: 'Báo giá nhà cung cấp cần tên nhà cung cấp' }
+  const legalBasisId = str(fd, 'legalBasisId')
+  if (kind !== 'BAO_GIA' && !legalBasisId && !bool(fd, 'isTest')) return { error: 'Bảng giá nhân công, ca máy, vật liệu cần văn bản công bố làm căn cứ' }
+  const t = await prisma.$transaction(async (tx) => {
+    const t = await tx.priceTable.create({
+      data: {
+        name,
+        kind,
+        region: str(fd, 'region'),
+        legalBasisId,
+        supplier,
+        quoteRef: str(fd, 'quoteRef'),
+        quoteDate: parseDateOnly(str(fd, 'quoteDate')),
+        effectiveDate,
+        validUntil: parseDateOnly(str(fd, 'validUntil')),
+        includes: str(fd, 'includes'),
+        isTest: bool(fd, 'isTest'),
+        note: str(fd, 'note'),
+        createdById: user.id,
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'TAO', entity: 'PriceTable', entityId: t.id, detail: name })
+    return t
+  })
+  refresh()
+  redirect(`/du-toan/danh-muc/bang-gia/${t.id}`)
+}
+
+/**
+ * Dán giá: bảng nhân công, ca máy, vật liệu mỗi dòng "mã | giá" (mã đã có ở danh mục tài nguyên).
+ * Báo giá nhà cung cấp mỗi dòng "mã | tên | đơn vị | giá"; mã chưa có thì thêm vào tài nguyên loại vật liệu.
+ */
+export async function savePriceItems(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const t = await prisma.priceTable.findUnique({ where: { id } })
+  if (!t) return { error: 'Bảng giá không tồn tại' }
+  if (t.status === 'DA_DUYET') return { error: 'Bảng giá đã duyệt bị khóa; lập bảng mới' }
+  const resourceKind = TABLE_RESOURCE_KIND[t.kind]
+  const rows: Array<{ code: string; name?: string; unit?: string; price: number }> = []
+  const errors: string[] = []
+  ;(str(fd, 'rows') ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .forEach((line, i) => {
+      const parts = splitRow(line).filter((p) => p !== '')
+      const price = parseDecimal(parts[parts.length - 1] ?? '')
+      if (t.kind === 'BAO_GIA' ? parts.length < 4 : parts.length < 2) errors.push(`Dòng ${i + 1}: cần ${t.kind === 'BAO_GIA' ? '"mã | tên | đơn vị | giá"' : '"mã | giá"'}`)
+      else if (price === null || price < 0) errors.push(`Dòng ${i + 1}: giá không hợp lệ`)
+      else rows.push(t.kind === 'BAO_GIA' ? { code: parts[0], name: parts[1], unit: parts[2], price: roundVnd(price) } : { code: parts[0], price: roundVnd(price) })
+    })
+  if (errors.length) return { error: errors.slice(0, 3).join('; ') }
+  if (!rows.length) return { error: 'Chưa có dòng nào' }
+  const resources = await prisma.costResource.findMany({ where: { code: { in: rows.map((r) => r.code) } } })
+  for (const r of rows) {
+    const res = resources.find((x) => x.code === r.code)
+    if (!res && t.kind !== 'BAO_GIA') return { error: `Chưa có tài nguyên ${r.code}` }
+    if (res && res.kind !== resourceKind) return { error: `Tài nguyên ${r.code} là loại ${res.kind}, không thuộc bảng giá này` }
+  }
+  await prisma.$transaction(async (tx) => {
+    for (const r of rows) {
+      const res = r.name && r.unit ? await tx.costResource.upsert({ where: { code: r.code }, create: { code: r.code, name: r.name, unit: r.unit, kind: 'VL' }, update: {} }) : resources.find((x) => x.code === r.code)!
+      await tx.priceItem.upsert({ where: { priceTableId_resourceId: { priceTableId: id, resourceId: res.id } }, create: { priceTableId: id, resourceId: res.id, price: r.price }, update: { price: r.price } })
+    }
+    await audit(tx, { userId: user.id, action: 'NHAP_GIA', entity: 'PriceTable', entityId: id, detail: `${rows.length} dòng` })
+  })
+  refresh(`/du-toan/danh-muc/bang-gia/${id}`)
+  return { ok: `Đã lưu ${rows.length} dòng giá` }
+}
+
+export async function deletePriceItem(itemId: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const item = await prisma.priceItem.findUnique({ where: { id: itemId }, include: { priceTable: true } })
+  if (!item) return { error: 'Dòng giá không tồn tại' }
+  if (item.priceTable.status === 'DA_DUYET') return { error: 'Bảng giá đã duyệt bị khóa' }
+  await prisma.priceItem.delete({ where: { id: itemId } })
+  refresh(`/du-toan/danh-muc/bang-gia/${item.priceTableId}`)
+  return { ok: 'Đã xóa dòng giá' }
+}
+
+export async function approvePriceTable(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveEstimate(user)) return { error: 'Chỉ Giám đốc duyệt bảng giá' }
+  const t = await prisma.priceTable.findUnique({ where: { id }, include: { _count: { select: { items: true } } } })
+  if (!t) return { error: 'Bảng giá không tồn tại' }
+  if (t.status === 'DA_DUYET') return { error: 'Bảng giá đã duyệt' }
+  if (!t._count.items) return { error: 'Bảng giá chưa có dòng giá' }
+  await prisma.$transaction(async (tx) => {
+    await tx.priceTable.update({ where: { id }, data: { status: 'DA_DUYET', approvedById: user.id, approvedAt: new Date() } })
+    await audit(tx, { userId: user.id, action: 'DUYET', entity: 'PriceTable', entityId: id, detail: t.createdById === user.id ? `${t.name}: tự lập, tự duyệt` : t.name })
+  })
+  refresh(`/du-toan/danh-muc/bang-gia/${id}`)
+  return { ok: 'Đã duyệt bảng giá' }
+}
+
+/** Sửa tỷ lệ chi phí khi Bộ Xây dựng sửa đổi Phụ lục III; ghi lịch sử */
+export async function updateCostRate(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const rate = num(fd, 'rate')
+  if (rate === null || rate < 0 || rate > 100) return { error: 'Tỷ lệ từ 0 đến 100%' }
+  const r = await prisma.costRate.findUnique({ where: { id } })
+  if (!r) return { error: 'Dòng tỷ lệ không tồn tại' }
+  await prisma.$transaction(async (tx) => {
+    await tx.costRate.update({ where: { id }, data: { rate } })
+    await audit(tx, { userId: user.id, action: 'SUA_TY_LE', entity: 'CostRate', entityId: id, detail: `${r.kind} ${r.category} ${r.upToBillion ?? 'trên'}: ${r.rate} -> ${rate}` })
+  })
+  refresh()
+  return { ok: 'Đã lưu' }
+}

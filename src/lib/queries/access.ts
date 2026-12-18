@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { prisma } from '../db'
 import type { SessionUser } from '../auth'
-import { contractScope, customerScope, opportunityScope, quoteScope, retailScope, tenderScope } from '../permissions'
+import { contractScope, customerScope, estimateScope, opportunityScope, quoteScope, retailScope, tenderScope } from '../permissions'
 
 /** Lấy bản ghi trong phạm vi người dùng được xem; ngoài phạm vi trả về 404 */
 export async function visibleCustomer(user: SessionUser, id: string) {
@@ -62,4 +62,10 @@ export async function visibleTender(user: SessionUser, id: string) {
   const t = await prisma.tender.findFirst({ where: { AND: [{ id }, tenderScope(user)] } })
   if (!t) notFound()
   return t
+}
+
+export async function visibleEstimate(user: SessionUser, id: string) {
+  const e = await prisma.estimate.findFirst({ where: { AND: [{ id }, estimateScope(user)] } })
+  if (!e) notFound()
+  return e
 }
