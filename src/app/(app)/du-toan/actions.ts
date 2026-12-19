@@ -187,7 +187,7 @@ function readCoefficients(fd: FormData): { k?: { vl: number; nc: number; m: numb
   const vl = num(fd, 'kVl') ?? 1
   const nc = num(fd, 'kNc') ?? 1
   const m = num(fd, 'kM') ?? 1
-  if ([vl, nc, m].some((v) => v <= 0 || v > 10)) return { error: 'Hệ số điều chỉnh phải lớn hơn 0' }
+  if ([vl, nc, m].some((v) => v <= 0 || v > 10)) return { error: 'Hệ số điều chỉnh phải lớn hơn 0 và không quá 10' }
   const reason = str(fd, 'adjustReason')
   if ((vl !== 1 || nc !== 1 || m !== 1) && !reason) return { error: 'Có hệ số khác 1 thì ghi căn cứ điều chỉnh' }
   return { k: { vl, nc, m }, reason }
