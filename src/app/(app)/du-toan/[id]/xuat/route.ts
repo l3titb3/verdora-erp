@@ -62,7 +62,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         (l, i) =>
           ({
             cells: [i + 1, l.code, [l.section, l.name, l.source ? `Giá: ${l.source}` : null].filter(Boolean).join(' - '), l.unit, l.quantity, l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM],
-            styles: ['int', 'text', 'text', 'text', 'text', 'money', 'money', 'money', 'money', 'money', 'money'],
+            styles: ['int', 'text', 'text', 'text', 'qty', 'money', 'money', 'money', 'money', 'money', 'money'],
           }) as XlsxRow,
       ),
       { kind: 'total', cells: ['', '', 'Cộng', '', '', '', '', '', totals.vl, totals.nc, totals.m], styles: ['text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'money', 'money', 'money'] },
@@ -74,7 +74,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     rows: [
       ...head,
       { kind: 'header', cells: ['Loại', 'Mã', 'Tên', 'ĐVT', 'Khối lượng', 'Đơn giá', 'Thành tiền'] },
-      ...materials.map((m) => ({ cells: [KIND_LABEL[m.kind], m.code, m.name, m.unit, m.quantity, m.price, m.amount], styles: ['text', 'text', 'text', 'text', 'text', 'money', 'money'] }) as XlsxRow),
+      ...materials.map((m) => ({ cells: [KIND_LABEL[m.kind], m.code, m.name, m.unit, m.quantity, m.price, m.amount], styles: ['text', 'text', 'text', 'text', 'qty', 'money', 'money'] }) as XlsxRow),
     ],
   }
   const file = buildXlsx([sum, detail, mat], { title: `Dự toán ${label}`, creator: company.name })

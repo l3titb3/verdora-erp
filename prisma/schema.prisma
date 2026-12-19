@@ -706,6 +706,9 @@ model ProjectBudget {
   id              String    @id @default(cuid())
   contractId      String    @unique
   contract        Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  /// Dự toán định mức đã đổ vào (giai đoạn 3: so sánh theo dòng công tác)
+  estimateId      String?
+  estimate        Estimate? @relation("BudgetEstimate", fields: [estimateId], references: [id], onDelete: SetNull)
   /// Dự toán chi phí trực tiếp (chưa VAT): cây, chậu, vật tư; nhân công trực tiếp; thuê máy, vận chuyển; chi phí trực tiếp khác
   materials       Float     @default(0)
   labor           Float     @default(0)
@@ -733,25 +736,30 @@ model ProjectBudget {
 
 /// Chi phí thực tế của công trình (chưa VAT). Mua ngoài dự toán trên 2.000.000 đồng/lần chờ Giám đốc duyệt (QT-KT-01 mục 4)
 model ProjectCost {
-  id           String    @id @default(cuid())
-  contractId   String
-  contract     Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
-  date         DateTime
+  id             String        @id @default(cuid())
+  contractId     String
+  contract       Contract      @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  date           DateTime
   /// VAT_TU, NHAN_CONG, MAY_VC, KHAC
-  category     String
-  description  String
-  amount       Float
-  inBudget     Boolean   @default(true)
-  docRef       String?
+  category       String
+  description    String
+  amount         Float
+  inBudget       Boolean       @default(true)
+  docRef         String?
+  /// Gắn vào dòng công tác của dự toán định mức (không bắt buộc) và khối lượng thực tế theo đơn vị của dòng
+  estimateLineId String?
+  estimateLine   EstimateLine? @relation(fields: [estimateLineId], references: [id], onDelete: SetNull)
+  quantity       Float?
   /// DA_DUYET, CHO_DUYET, TU_CHOI
-  status       String    @default("DA_DUYET")
-  createdById  String
-  createdBy    User      @relation("CostCreator", fields: [createdById], references: [id])
-  approvedById String?
-  approvedBy   User?     @relation("CostApprover", fields: [approvedById], references: [id])
-  approvedAt   DateTime?
-  createdAt    DateTime  @default(now())
+  status         String        @default("DA_DUYET")
+  createdById    String
+  createdBy      User          @relation("CostCreator", fields: [createdById], references: [id])
+  approvedById   String?
+  approvedBy     User?         @relation("CostApprover", fields: [approvedById], references: [id])
+  approvedAt     DateTime?
+  createdAt      DateTime      @default(now())
 
+  @@index([estimateLineId])
   @@index([contractId, date])
 }
 
@@ -1254,29 +1262,30 @@ model CostRate {
 
 /// Dự toán lập theo định mức, đơn giá. Số DT-VDR-YYYY-NNN. Sửa bản đã duyệt thì tạo phiên bản mới
 model Estimate {
-  id              String         @id @default(cuid())
+  id              String          @id @default(cuid())
+  budgets         ProjectBudget[] @relation("BudgetEstimate")
   number          String
   year            Int
   seq             Int
-  version         Int            @default(1)
-  previousId      String?        @unique
-  previous        Estimate?      @relation("EstimateVersion", fields: [previousId], references: [id])
-  next            Estimate?      @relation("EstimateVersion")
+  version         Int             @default(1)
+  previousId      String?         @unique
+  previous        Estimate?       @relation("EstimateVersion", fields: [previousId], references: [id])
+  next            Estimate?       @relation("EstimateVersion")
   title           String
   item            String?
   location        String?
   region          String?
   estimateDate    DateTime
   opportunityId   String?
-  opportunity     Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  opportunity     Opportunity?    @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
   contractId      String?
-  contract        Contract?      @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  contract        Contract?       @relation(fields: [contractId], references: [id], onDelete: SetNull)
   laborTableId    String?
-  laborTable      PriceTable?    @relation("EstimateLaborTable", fields: [laborTableId], references: [id])
+  laborTable      PriceTable?     @relation("EstimateLaborTable", fields: [laborTableId], references: [id])
   machineTableId  String?
-  machineTable    PriceTable?    @relation("EstimateMachineTable", fields: [machineTableId], references: [id])
+  machineTable    PriceTable?     @relation("EstimateMachineTable", fields: [machineTableId], references: [id])
   materialTableId String?
-  materialTable   PriceTable?    @relation("EstimateMaterialTable", fields: [materialTableId], references: [id])
+  materialTable   PriceTable?     @relation("EstimateMaterialTable", fields: [materialTableId], references: [id])
   /// Loại công trình để tra tỷ lệ (Phụ lục III TT 36/2026)
   workCategory    String?
   /// Loại công trình tra Bảng 3.7 (nhà tạm): "Công trình xây dựng theo tuyến" hoặc "Công trình xây dựng còn lại"
@@ -1284,25 +1293,25 @@ model Estimate {
   /// Quy mô dùng tra bảng tỷ lệ (tỷ đồng); để trống thì lấy số của chính dự toán
   scaleBillion    Float?
   /// Chi phí chung: T (theo chi phí trực tiếp) hoặc NC (theo chi phí nhân công, thi công hoàn toàn thủ công)
-  overheadBase    String         @default("T")
-  overheadRate    Float          @default(0)
-  undefinedRate   Float          @default(0)
-  profitRate      Float          @default(0)
-  campRate        Float          @default(0)
+  overheadBase    String          @default("T")
+  overheadRate    Float           @default(0)
+  undefinedRate   Float           @default(0)
+  profitRate      Float           @default(0)
+  campRate        Float           @default(0)
   vatRate         Float
   /// Ghi chú nguồn tỷ lệ đã chọn (bảng, cột)
   rateNote        String?
   note            String?
   /// NHAP, CHO_DUYET, DA_DUYET, THAY_THE (đã có phiên bản mới)
-  status          String         @default("NHAP")
+  status          String          @default("NHAP")
   createdById     String
-  createdBy       User           @relation("EstimateCreator", fields: [createdById], references: [id])
+  createdBy       User            @relation("EstimateCreator", fields: [createdById], references: [id])
   approvedById    String?
-  approvedBy      User?          @relation("EstimateApprover", fields: [approvedById], references: [id])
+  approvedBy      User?           @relation("EstimateApprover", fields: [approvedById], references: [id])
   approvedAt      DateTime?
   quoteId         String?
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
   lines           EstimateLine[]
 
   @@unique([year, seq, version])
@@ -1347,4 +1356,5 @@ model EstimateLine {
   amountVl     Float            @default(0)
   amountNc     Float            @default(0)
   amountM      Float            @default(0)
+  projectCosts ProjectCost[]
 }

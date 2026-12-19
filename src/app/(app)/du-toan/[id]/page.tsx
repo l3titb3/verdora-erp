@@ -20,6 +20,8 @@ import {
   approveEstimate,
   createQuoteFromEstimate,
   deleteLine,
+  importLines,
+  linkEstimate,
   newVersion,
   pushToBudget,
   returnEstimate,
@@ -40,6 +42,10 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
   const [e, company] = await Promise.all([loadEstimate(id), getCompany()])
   const { totals, lines, materials, warnings } = summarizeEstimate(e, company.estimatePriceStaleMonths)
   const canEdit = e.status === 'NHAP' && can.estimate(user) && can.editEstimate(user, base)
+  const canLink = (e.status === 'CHO_DUYET' || e.status === 'DA_DUYET') && can.estimate(user) && can.editEstimate(user, base)
+  const linkedContract = e.contract ?? (e.quoteId ? await prisma.contract.findFirst({ where: { quoteId: e.quoteId, status: { not: 'HUY' } }, select: { id: true, number: true, title: true, projectCode: true } }) : null)
+  const budget = linkedContract ? await prisma.projectBudget.findUnique({ where: { contractId: linkedContract.id }, select: { estimateId: true } }) : null
+  const linkOpts = canLink ? await estimateFormOptions(user) : null
   const [opts, norms, quoteItems] = canEdit
     ? await Promise.all([
         estimateFormOptions(user),
@@ -64,6 +70,7 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
             <Badge tone={ESTIMATE_STATUS_TONE[e.status] ?? 'gray'}>{ESTIMATE_STATUS_LABEL[e.status] ?? e.status}</Badge>
             <Link href={`/in/du-toan-chi-tiet/${id}`} className={buttonClass('secondary', 'sm')} target="_blank">In dự toán</Link>
             <a href={`/du-toan/${id}/xuat`} className={buttonClass('secondary', 'sm')}>Xuất Excel</a>
+            <a href={`/du-toan/${id}/word`} className={buttonClass('secondary', 'sm')}>Xuất Word</a>
           </div>
         }
       />
@@ -228,6 +235,21 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
                   <p className="text-sm text-muted">Chưa có báo giá nhà cung cấp đã duyệt.</p>
                 )}
               </Card>
+              <div className="lg:col-span-2">
+                <Card title="Nhập khối lượng từ Excel">
+                  <ActionForm action={importLines.bind(null, id)} submitLabel="Nhập khối lượng" size="sm">
+                    <p className="text-sm text-muted">
+                      Tệp cần một dòng tiêu đề có cột <b>Mã hiệu</b> và <b>Khối lượng</b>; có thể thêm cột Hạng mục, Nội dung, Đơn vị, Diễn giải. Dòng không mã (tên nhóm) được lấy làm hạng mục.
+                      Mã ghép với định mức đã duyệt hoặc mã tài nguyên trong báo giá đã duyệt còn hiệu lực; dòng mã &quot;BG&quot; tìm theo đúng tên hạng mục báo giá.
+                      Có cột Đơn vị thì phải trùng đơn vị định mức. Có một dòng lỗi thì không nhập dòng nào. <a className="text-brand underline" href="/du-toan/mau-nhap-khoi-luong">Tải tệp mẫu</a>
+                    </p>
+                    <div className="grid gap-2 md:grid-cols-2">
+                      <Field label="Tệp Excel (.xlsx, tối đa 4 MB, đọc trang tính đầu tiên)"><Input type="file" name="file" accept=".xlsx" /></Field>
+                      <Field label="Hoặc dán bảng từ Excel (gồm dòng tiêu đề)"><Textarea name="rows" rows={3} /></Field>
+                    </div>
+                  </ActionForm>
+                </Card>
+              </div>
             </div>
           )}
 
@@ -347,6 +369,16 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
             </div>
           </Card>
 
+          {canLink && linkOpts && (
+            <Card title="Liên kết cơ hội, hợp đồng">
+              <ActionForm action={linkEstimate.bind(null, id)} submitLabel="Lưu liên kết" size="sm" variant="secondary">
+                <p className="text-xs text-muted">Không làm thay đổi chi phí nên sửa được cả khi dự toán đã duyệt.</p>
+                <Field label="Cơ hội bán hàng"><Select name="opportunityId" defaultValue={e.opportunityId ?? ''} placeholder="Không gắn" options={linkOpts.opportunities.map((o) => ({ value: o.id, label: o.label }))} /></Field>
+                <Field label="Hợp đồng"><Select name="contractId" defaultValue={e.contractId ?? ''} placeholder="Không gắn" options={linkOpts.contracts.map((o) => ({ value: o.id, label: o.label }))} /></Field>
+              </ActionForm>
+            </Card>
+          )}
+
           {e.status === 'DA_DUYET' && (
             <Card title="Dùng dự toán">
               <div className="space-y-3 text-sm">
@@ -356,14 +388,20 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
                   e.opportunityId ? (
                     <ActionForm action={createQuoteFromEstimate.bind(null, id)} submitLabel="Lập báo giá nháp" variant="secondary" size="sm" confirm="Lập báo giá nháp từ dự toán này?" />
                   ) : (
-                    <p className="text-muted">Gắn cơ hội bán hàng (tạo phiên bản mới) để lập báo giá.</p>
+                    <p className="text-muted">Gắn cơ hội bán hàng để lập báo giá.</p>
                   )
                 ) : null}
-                {e.contract ? (
-                  <ActionForm action={pushToBudget.bind(null, id)} submitLabel={`Đổ chi phí vào dự toán công trình ${e.contract.number}`} variant="secondary" size="sm" confirm="Ghi đè vật liệu, nhân công, máy của dự toán công trình bằng số của dự toán này? Giám đốc duyệt lại tại hợp đồng." />
+                {linkedContract ? (
+                  <>
+                    <ActionForm action={pushToBudget.bind(null, id)} submitLabel={`Đổ chi phí vào dự toán công trình ${linkedContract.number}`} variant="secondary" size="sm" confirm="Ghi đè vật liệu, nhân công, máy của dự toán công trình bằng số của dự toán này? Giám đốc duyệt lại tại hợp đồng." />
+                    {budget?.estimateId === id && linkedContract.projectCode && (
+                      <p><Link className="font-semibold text-brand hover:underline" href={`/cong-trinh/${linkedContract.id}/so-sanh`}>So sánh dự toán với chi phí thực tế</Link></p>
+                    )}
+                  </>
                 ) : (
                   <p className="text-muted">Gắn hợp đồng để đổ chi phí trực tiếp vào dự toán công trình.</p>
                 )}
+                <p><Link className="text-brand hover:underline" href={`/du-toan/${id}/bu-gia`}>Tính bù chênh lệch giá vật liệu</Link></p>
               </div>
             </Card>
           )}

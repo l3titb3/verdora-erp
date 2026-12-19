@@ -1,5 +1,6 @@
 import type { OpportunityStage } from '@prisma/client'
 import Link from 'next/link'
+import { EstimateLinksCard } from '@/components/estimate-links'
 import { Printer } from 'lucide-react'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
@@ -230,6 +231,8 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
               </Table>
             )}
           </Card>
+
+          <EstimateLinksCard user={user} where={{ opportunityId: id }} newHref={`/du-toan/moi?opportunityId=${id}`} />
 
           <Card title="Chăm sóc, trao đổi">
             {o.stage !== 'THUA' && (

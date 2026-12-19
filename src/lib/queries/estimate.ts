@@ -44,7 +44,7 @@ export async function normWithComponents(db: Db, normId: string) {
   })
 }
 
-export function normComponents(norm: NonNullable<Awaited<ReturnType<typeof normWithComponents>>>) {
+export function normComponents(norm: { components: Array<{ quantity: number; resource: { code: string; name: string; unit: string; kind: string } }> }) {
   return norm.components.map((c) => ({ code: c.resource.code, name: c.resource.name, unit: c.resource.unit, kind: c.resource.kind as ComponentKind, qty: c.quantity }))
 }
 
