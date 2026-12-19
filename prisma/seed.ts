@@ -91,7 +91,8 @@ async function seedBase() {
     console.log('Đã có tài khoản người dùng, bỏ qua bước tạo tài khoản.')
     return
   }
-  const fixed = process.env.SEED_PASSWORD
+  // Biến để trống (SEED_PASSWORD= trong .env, hoặc docker-compose truyền chuỗi rỗng) phải coi như không đặt: sinh mật khẩu ngẫu nhiên
+  const fixed = process.env.SEED_PASSWORD?.trim() || null
   console.log('\nTài khoản đăng nhập (đổi mật khẩu ở lần đăng nhập đầu tiên):')
   for (const u of existing.size > 0 ? missing.filter((m) => m.role === 'NV_KINH_DOANH') : missing) {
     const password = fixed ?? randomBytes(6).toString('base64url')

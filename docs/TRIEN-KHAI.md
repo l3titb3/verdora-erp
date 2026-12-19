@@ -64,6 +64,24 @@ docker compose run --rm --build tools            # áp dụng migration mới (n
 docker compose up -d --build app
 ```
 
+## Chạy trên một máy Windows (dùng thử)
+
+Đang dùng tại máy của Giám đốc từ 19/12/2026: Node.js 22 LTS, PostgreSQL 16 (dịch vụ Windows, chỉ nghe trên máy), mã nguồn ở `D:\VERDORA\verdora-erp`. Phần mềm chỉ mở được trên chính máy đó khi máy bật; người dùng khác chưa truy cập được.
+
+- Mở phần mềm: lối tắt "Phan mem VERDORA" trên Desktop (chạy `npm start`, mở http://localhost:3000). Đóng cửa sổ lệnh là tắt phần mềm.
+- Sao lưu: `SAO-LUU.bat` trong thư mục phần mềm, ghi vào `backups\`. Chưa chạy theo lịch: chạy tay, chép thêm ra ổ ngoài.
+- Cập nhật phiên bản (mở PowerShell trong thư mục phần mềm, tắt phần mềm trước):
+
+```powershell
+.\SAO-LUU.bat
+git pull
+npm ci                 # tự chạy prisma generate
+npm run db:deploy      # áp dụng migration mới, thấy "All migrations have been successfully applied"
+npm run build
+```
+
+Sau đó mở lại phần mềm bằng lối tắt.
+
 ## Cách 2: Dịch vụ đám mây có sẵn
 
 Chạy ứng dụng trên một nền tảng hỗ trợ Next.js và PostgreSQL có quản lý (ví dụ Vercel kèm Neon hoặc Supabase). Đặt biến môi trường `DATABASE_URL`, chạy `npx prisma migrate deploy` và `npm run db:seed` một lần từ máy quản trị. Ít việc vận hành hơn nhưng dữ liệu lưu ở nước ngoài; cân nhắc quy định bảo vệ dữ liệu cá nhân trước khi chọn.
