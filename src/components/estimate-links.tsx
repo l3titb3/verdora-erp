@@ -29,7 +29,7 @@ export async function EstimateLinksCard({ user, where, newHref }: { user: Sessio
   const items = await listEstimates(user, where)
   if (!items.length && !can.estimate(user)) return null
   return (
-    <Card title="Dự toán theo định mức" badge={newHref && can.estimate(user) ? <Link className={buttonClass('secondary', 'sm')} href={newHref}>Lập dự toán</Link> : undefined}>
+    <Card title="Dự toán theo định mức" badge={newHref && can.estimate(user) ? <Link className={buttonClass('secondary', 'sm')} href={newHref}>Lập dự toán định mức</Link> : undefined}>
       {items.length ? (
         <Table>
           <thead>

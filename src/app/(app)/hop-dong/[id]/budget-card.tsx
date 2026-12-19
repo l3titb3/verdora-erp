@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import Link from 'next/link'
 import type { SessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can } from '@/lib/permissions'
@@ -43,8 +44,14 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
       where: { id: contractId },
       include: {
         segment: { select: { contributionFloor: true } },
-        budget: { include: { approvedBy: { select: { name: true } }, settledBy: { select: { name: true } } } },
-        costs: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], include: { createdBy: { select: { name: true } }, approvedBy: { select: { name: true } } } },
+        budget: {
+          include: {
+            approvedBy: { select: { name: true } },
+            settledBy: { select: { name: true } },
+            estimate: { select: { id: true, number: true, version: true, lines: { orderBy: { sortOrder: 'asc' }, select: { id: true, code: true, name: true, unit: true, section: true } } } },
+          },
+        },
+        costs: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], include: { createdBy: { select: { name: true } }, approvedBy: { select: { name: true } }, estimateLine: { select: { code: true, name: true, unit: true } } } },
         quote: { include: { lines: true } },
         receivables: { select: { paidAmount: true } },
       },
@@ -96,6 +103,7 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
       }
     >
       <div className="space-y-3">
+        <p className="text-sm"><Link className="font-semibold text-brand hover:underline" href={`/cong-trinh/${contractId}/so-sanh`}>So sánh dự toán với chi phí thực tế, lãi lỗ công trình</Link></p>
         {!b && <Notice>Người phụ trách Kỹ thuật lập dự toán trước khi triển khai; Giám đốc duyệt dự toán và lợi nhuận đóng góp kế hoạch. Số mặc định bên dưới lấy từ giá vốn báo giá.</Notice>}
         {overrun !== null && mustReportOverrun(budgetSpend, actualSpend) && (
           <Notice tone="red">Tổng chi vượt dự toán {formatPercent(overrun)} (từ {OVERRUN_REPORT_PERCENT}%): Chỉ huy công trình báo cáo Giám đốc bằng văn bản kèm lý do và phương án (QT-KT-01 mục 4). Điểm vai trò chịu trách nhiệm giảm 50% (05.1 Điều 7.3).</Notice>
@@ -171,6 +179,11 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
                       {COST_CATEGORY_LABEL[x.category as CostCategory]} · {x.inBudget ? 'Trong dự toán' : 'Ngoài dự toán'}{x.docRef ? ` · ${x.docRef}` : ''} · {x.createdBy.name}
                       {costNeedsChairReport(x) && ' · Từ 10 triệu: tờ trình, báo cáo CT HĐTV'}
                     </div>
+                    {x.estimateLine && (
+                      <div className="text-xs text-muted">
+                        Dòng dự toán: {x.estimateLine.code} - {x.estimateLine.name}{x.quantity !== null ? ` · KL thực tế ${x.quantity.toLocaleString('vi-VN', { maximumFractionDigits: 4 })} ${x.estimateLine.unit}` : ''}
+                      </div>
+                    )}
                   </Td>
                   <Td className="num text-right">{formatVnd(x.amount)}</Td>
                   <Td>
@@ -199,6 +212,14 @@ export async function BudgetCard({ contractId, user }: { contractId: string; use
                 <Field label="Nội dung chi" className="sm:col-span-2" required><Input name="description" required /></Field>
                 <Field label="Số tiền chưa VAT (đồng)" required><Input name="amount" inputMode="numeric" required /></Field>
                 <Field label="Số chứng từ, hóa đơn"><Input name="docRef" /></Field>
+                {b?.estimate && b.estimate.lines.length > 0 && (
+                  <>
+                    <Field label={`Dòng công tác (dự toán ${b.estimate.number}${b.estimate.version > 1 ? ` lần ${b.estimate.version}` : ''}), không bắt buộc`}>
+                      <Select name="estimateLineId" placeholder="Không gắn" options={b.estimate.lines.map((l, i) => ({ value: l.id, label: `${i + 1}. ${l.code} - ${l.name} (${l.unit})${l.section ? ` · ${l.section}` : ''}` }))} />
+                    </Field>
+                    <Field label="Khối lượng thực tế (theo đơn vị của dòng)"><Input name="quantity" inputMode="decimal" /></Field>
+                  </>
+                )}
                 <div className="sm:col-span-2">
                   {b?.status === 'DA_DUYET'
                     ? <Checkbox name="inBudget" label="Khoản chi nằm trong dự toán đã duyệt" defaultChecked />

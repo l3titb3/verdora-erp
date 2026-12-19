@@ -240,6 +240,23 @@ Mã: `src/lib/rules/estimate.ts` (hàm thuần, kiểm thử `tests/estimate.tes
 - Khoản nhà tạm: bản công bố Phụ lục III ghi "GXDTT x Tỷ lệ x TGTGT"; phần mềm tính GXDTT × tỷ lệ × (1 + thuế suất GTGT). Kế toán đối chiếu bản gốc.
 - Chưa nạp hao phí định mức chính thức của TT 38/2026 (cần file phụ lục các chương) và bảng giá nhân công theo QĐ 646/QĐ-SXD (cần phụ lục). Nhập qua màn hình Định mức, bảng giá; Giám đốc đối chiếu bản gốc rồi duyệt.
 
+## 8g. Dự toán giai đoạn 2, 3: nhập Excel, xuất Word, liên kết, bù giá, so sánh thực tế, lãi lỗ
+
+Mã: `src/lib/rules/estimate-import.ts`, `src/lib/rules/price-adjustment.ts`, `src/lib/rules/project-variance.ts` (kiểm thử `tests/estimate-import.test.ts`, `tests/price-adjustment.test.ts`, `tests/project-variance.test.ts`); truy vấn `src/lib/queries/project-comparison.ts`. Màn hình: Nhập khối lượng (trang dự toán, mẫu `/du-toan/mau-nhap-khoi-luong`), Word (`/du-toan/[id]/word`), Bù giá (`/du-toan/[id]/bu-gia`), So sánh dự toán với thực tế (`/cong-trinh/[id]/so-sanh`), Lãi lỗ công trình (`/cong-trinh/lai-lo`).
+
+| Nội dung | Quy tắc | Căn cứ |
+|---|---|---|
+| Nhập khối lượng | File .xlsx (đến 4 MB, sheet đầu) hoặc dán bảng. Tìm dòng tiêu đề có "Mã hiệu" và "Khối lượng" trong 40 dòng đầu; dòng không mã là tên hạng mục. Mã khớp định mức đã duyệt (trùng mã giữa các bộ hoặc lệch đơn vị thì báo lỗi), sau đó khớp mã vật tư trong báo giá còn hiệu lực tại ngày lập (mã "BG" khớp đúng tên). Số dạng "1.234" bị coi là không rõ, phải sửa. Có lỗi thì không nhập dòng nào. Tối đa 500 dòng | Đặc tả GĐ1, không tự đoán số |
+| Xuất Word | Trang dọc: tổng hợp theo Bảng 3.8, bằng chữ, ghi chú, ký. Trang ngang: chi tiết theo hạng mục, tổng hợp vật liệu, ký. Lề theo chuẩn trình bày văn bản công ty | TT 36/2026 PL III; chuẩn trình bày 11/12/2026 |
+| Liên kết | Dự toán gắn cơ hội, hợp đồng (khi chờ duyệt hoặc đã duyệt). Đã lập báo giá thì không đổi cơ hội; đã đổ vào dự toán công trình thì không đổi hợp đồng. Lập hợp đồng từ báo giá thì dự toán của báo giá tự gắn hợp đồng. Trang báo giá so sánh giá bán với T và GXDTT | Đặc tả GĐ1 mục 7 |
+| Bù giá vật liệu | Chênh lệch = khối lượng vật liệu tổng hợp × (giá bảng mới − giá trong dự toán), làm tròn từng dòng; liệt kê riêng vật liệu không có trong bảng mới và vật liệu chưa có giá cũ. Chỉ dùng bảng giá vật liệu đã duyệt. Kết quả chưa VAT, chỉ để tham khảo khi điều chỉnh giá hợp đồng | TT 36/2026 (phương pháp bù giá); hợp đồng cụ thể quyết định có được điều chỉnh hay không |
+| Gắn chi phí thực tế | Khi ghi chi phí công trình có thể chọn dòng công tác của dự toán đã đổ vào dự toán công trình và nhập khối lượng thực tế (không bắt buộc). Dự toán phiên bản mới thì chi phí đã gắn chuyển sang dòng cùng thứ tự, cùng mã; không có thì bỏ gắn | Chờ Ken chọn mức chi tiết |
+| So sánh | Theo khoản mục (vật tư, nhân công, máy, khác): thực tế so với dự toán công trình đã duyệt, chưa có thì so với dự toán định mức. Theo dòng: dòng có gắn chi phí; chi phí chưa gắn ghi riêng | QT-KT-01 mục 4 |
+| Lãi lỗ | Cùng công thức thẻ dự toán công trình: doanh thu, chi phí theo nhóm, dự phòng bảo hành 3%, chi phí môi giới, chi phí chung theo tỷ lệ công ty, so với sàn đóng góp của mảng. Kế hoạch theo dự toán đã duyệt, thực hiện theo chi phí đã ghi; chi phí chờ duyệt và vượt dự toán từ 5% được đánh dấu | 05.1 Điều 3, 5; QT-KT-01 mục 4 |
+
+- Cước vận chuyển vật liệu đến công trình chưa tính tự động: chờ căn cứ (cự ly, loại xe, đơn giá cước).
+- Máy chủ cần chạy `npm run db:deploy` để áp migration `20261219080000_du_toan_so_sanh_thuc_te`.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

@@ -12,6 +12,7 @@ import {
   type ComponentKind,
   type PriceLookup,
 } from '../rules/estimate'
+import { priceAdjustment } from '../rules/price-adjustment'
 
 type Db = Prisma.TransactionClient | typeof prisma
 
@@ -159,4 +160,22 @@ export async function estimateFormOptions(user: SessionUser) {
     opportunities: opportunities.map((o) => ({ id: o.id, label: `${o.code} - ${o.title} (${o.customer.name})` })),
     contracts: contracts.map((c) => ({ id: c.id, label: `${c.number} - ${c.title}` })),
   }
+}
+
+/** Bảng bù giá vật liệu của dự toán theo một bảng giá vật liệu mới đã duyệt (null khi bảng không hợp lệ) */
+export async function estimateAdjustment(e: LoadedEstimate, staleMonths: number, tableId: string | undefined) {
+  const tables = await prisma.priceTable.findMany({
+    where: { kind: 'VAT_LIEU', status: 'DA_DUYET' },
+    orderBy: { effectiveDate: 'desc' },
+    select: { id: true, name: true, effectiveDate: true, isTest: true, legalBasis: { select: { code: true } } },
+  })
+  const table = tables.find((t) => t.id === tableId) ?? null
+  if (!table) return { tables, table: null, result: null }
+  const items = await prisma.priceItem.findMany({ where: { priceTableId: table.id }, select: { price: true, resource: { select: { code: true } } } })
+  const { materials } = summarizeEstimate(e, staleMonths)
+  const result = priceAdjustment(
+    materials.filter((m) => m.kind === 'VL'),
+    new Map(items.map((i) => [i.resource.code, i.price])),
+  )
+  return { tables, table, result }
 }

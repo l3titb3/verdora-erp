@@ -6,6 +6,7 @@ import { buildXlsx } from '@/lib/xlsx'
 export async function GET() {
   const user = await getCurrentUser()
   if (!user) return new Response('Chưa đăng nhập', { status: 401 })
+  if (user.mustChangePassword) return new Response('Cần đổi mật khẩu trước', { status: 403 })
   if (!can.estimate(user)) return new Response('Không có quyền', { status: 403 })
   const file = buildXlsx(
     [

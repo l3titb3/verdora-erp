@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
   ShieldCheck,
+  TrendingUp,
   Building2,
   Calculator,
   ChevronDown,
@@ -66,6 +67,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
         { href: '/hop-dong', label: 'Hợp đồng', icon: FileSignature, count: counts.contracts },
         { href: '/ban-le', label: 'Bán lẻ, bảo hành cây', icon: Leaf },
         { href: '/cong-trinh', label: 'Tiến độ công trình', icon: HardHat },
+        { href: '/cong-trinh/lai-lo', label: 'Lãi lỗ công trình', icon: TrendingUp },
         { href: '/cong-no', label: 'Công nợ phải thu', icon: Wallet, count: counts.overdue },
         { href: '/moi-gioi', label: 'Môi giới, phát triển KH', icon: Handshake, count: counts.brokerage, hidden: !showBrokerage },
         { href: '/kiem-soat-tu-duyet', label: 'Kiểm soát tự duyệt', icon: ShieldCheck, hidden: !showControl },
@@ -89,7 +91,10 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
     { label: 'Công việc & Đào tạo', icon: GraduationCap, phase: 'GĐ 3' },
   ]
 
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'))
+  const matches = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'))
+  const hrefs = groups.flatMap((g) => g.items.map((i) => i.href))
+  // Mục có đường dẫn dài hơn cùng khớp (ví dụ /cong-trinh/lai-lo) thì mục cha không sáng
+  const isActive = (href: string) => matches(href) && !hrefs.some((h) => h.length > href.length && h.startsWith(href + '/') && matches(h))
 
   const nav = (
     <nav className="flex h-full flex-col">
