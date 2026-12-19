@@ -1,0 +1,135 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+import { DOC_DA_TRANG_LINES } from '../tests/fixtures/doc-da-trang'
+
+const PASSWORD = 'Kiem-thu-2026'
+const USERS = { gd: 'giamdoc@verdora.local', nv: 'kinhdoanh@verdora.local', kt: 'ketoan@verdora.local' }
+
+async function as(browser: Browser, email: string): Promise<Page> {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  page.on('dialog', (d) => d.accept())
+  await page.goto('/dang-nhap')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mật khẩu').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Chào')
+  return page
+}
+
+const vnd = (n: number) => n.toLocaleString('vi-VN')
+const KIND_TO_TABLE = { NC: 'NHAN_CONG', MAY: 'CA_MAY', VL: 'VAT_LIEU' } as const
+
+test('dự toán theo định mức: nhập định mức, bảng giá thử nghiệm, lập, tra tỷ lệ TT 36, duyệt, in, xuất Excel', async ({ browser }) => {
+  // Hai công tác của bộ đối chiếu Dốc Đá Trắng (file 11.11), có thành phần "Vật liệu khác %"
+  const picked = DOC_DA_TRANG_LINES.filter((l) => ['AB.25123', 'AF.11213'].includes(l.code))
+  expect(picked).toHaveLength(2)
+  const comps = new Map<string, (typeof picked)[number]['components'][number]>()
+  for (const l of picked) for (const c of l.components) comps.set(c.code, c)
+
+  const gd = await as(browser, USERS.gd)
+
+  // 1. Tài nguyên
+  await gd.goto('/du-toan/danh-muc?tab=tai-nguyen')
+  await gd.getByLabel(/^Mỗi dòng: mã \| tên \| đơn vị/).fill([...comps.values()].map((c) => `${c.code} | ${c.name} | ${c.unit} | ${c.kind}`).join('\n'))
+  await gd.getByRole('button', { name: 'Lưu tài nguyên' }).click()
+  await expect(gd.getByText(`Đã lưu ${comps.size} tài nguyên`)).toBeVisible()
+
+  // 2. Ba bảng giá thử nghiệm (nhân công, ca máy, vật liệu), Giám đốc duyệt
+  for (const kind of ['NC', 'MAY', 'VL'] as const) {
+    await gd.goto('/du-toan/danh-muc?tab=bang-gia')
+    await gd.getByLabel(/^Tên bảng/).fill(`Thử nghiệm 11.11 - ${kind}`)
+    await gd.getByLabel(/^Loại/).selectOption(KIND_TO_TABLE[kind])
+    await gd.getByLabel(/^Ngày áp dụng/).fill('2026-11-11')
+    await gd.getByLabel('Bảng giá thử nghiệm (chỉ để kiểm tra phần mềm)').check()
+    await gd.getByRole('button', { name: 'Lập bảng giá' }).click()
+    await expect(gd.getByRole('heading', { level: 1 })).toHaveText(`Thử nghiệm 11.11 - ${kind}`)
+    const rows = [...comps.values()].filter((c) => c.kind === kind && c.price !== null)
+    await gd.getByLabel(/^Mỗi dòng: mã tài nguyên \| giá/).fill(rows.map((c) => `${c.code} | ${String(c.price).replace('.', ',')}`).join('\n'))
+    await gd.getByRole('button', { name: 'Lưu giá' }).click()
+    await expect(gd.getByText(`Đã lưu ${rows.length} dòng giá`)).toBeVisible()
+    await gd.getByRole('button', { name: 'Duyệt bảng giá' }).click()
+    await expect(gd.getByText('Đã duyệt', { exact: true }).first()).toBeVisible()
+  }
+
+  // 3. Mã định mức (hao phí theo file đối chiếu), Giám đốc duyệt
+  for (const l of picked) {
+    await gd.goto('/du-toan/danh-muc?tab=dinh-muc')
+    await gd.getByLabel(/^Bộ định mức/).selectOption({ label: 'TT38-2026-PL2 - Định mức dự toán xây dựng công trình (Phụ lục II TT 38/2026/TT-BXD)' })
+    await gd.getByLabel(/^Mã hiệu/).fill(l.code)
+    await gd.getByLabel(/^Tên công tác/).fill(l.name)
+    await gd.getByLabel(/^Đơn vị định mức/).fill(l.unit)
+    await gd.getByLabel(/^Hao phí: mỗi dòng/).fill(l.components.map((c) => `${c.code} | ${String(c.qty).replace('.', ',')}`).join('\n'))
+    await gd.getByRole('button', { name: 'Lưu định mức' }).click()
+    await expect(gd.getByRole('heading', { level: 1 })).toContainText(l.code)
+    await gd.getByRole('button', { name: /^Duyệt/ }).click()
+    await expect(gd.getByText(/Đã duyệt/).first()).toBeVisible()
+  }
+
+  // 4. Lập dự toán, chọn 3 bảng giá
+  await gd.goto('/du-toan/moi')
+  await gd.getByLabel(/^Tên công trình/).fill('KCN Dốc Đá Trắng - kiểm thử phần mềm')
+  await gd.getByLabel(/^Bảng giá nhân công/).selectOption({ index: 1 })
+  await gd.getByLabel(/^Bảng giá ca máy/).selectOption({ index: 1 })
+  await gd.getByLabel(/^Bảng giá vật liệu/).selectOption({ index: 1 })
+  await gd.getByRole('button', { name: 'Lưu và thêm công tác' }).click()
+  await expect(gd.getByRole('heading', { level: 1 })).toHaveText(/Dự toán DT-VDR-\d{4}-001/)
+  const url = gd.url()
+
+  const addForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Thêm công tác' }) })
+  for (const l of picked) {
+    await addForm.getByLabel(/^Mã định mức/).selectOption({ label: `${l.code} - ${l.name} (${l.unit}) · TT38-2026-PL2` })
+    await addForm.getByLabel(/^Khối lượng/).fill(String(l.quantity).replace('.', ','))
+    await addForm.getByRole('button', { name: 'Thêm công tác' }).click()
+    await expect(gd.getByText(`Đã thêm ${l.code}`, { exact: true })).toBeVisible()
+    // Đơn giá trên phần mềm khớp số tính độc lập từ file 11.11
+    const row = gd.locator('tr').filter({ hasText: l.name }).first()
+    for (const v of [l.expectedUnit.vl, l.expectedUnit.nc, l.expectedUnit.m]) await expect(row).toContainText(vnd(v))
+    await expect(row).toContainText(vnd(l.expectedAmount.vl + l.expectedAmount.nc + l.expectedAmount.m))
+  }
+  await expect(gd.getByText(/Dự toán dùng bảng giá thử nghiệm/)).toBeVisible()
+
+  // 5. Trình duyệt khi chưa có tỷ lệ bị chặn; tra tỷ lệ theo TT 36/2026 (Hạ tầng kỹ thuật, quy mô ≤ 40 tỷ: 5,5%)
+  await gd.getByRole('button', { name: 'Trình Giám đốc duyệt' }).click()
+  await expect(gd.getByText('Chưa chọn tỷ lệ chi phí chung, thu nhập chịu thuế tính trước').last()).toBeVisible()
+  await gd.getByLabel(/^Loại công trình \(Bảng 3.3/).selectOption('Hạ tầng kỹ thuật')
+  await gd.getByRole('button', { name: 'Tra theo TT 36/2026' }).click()
+  await expect(gd.getByText('Đã tra tỷ lệ theo TT 36/2026')).toBeVisible()
+  const direct = picked.reduce((s, l) => s + l.expectedAmount.vl + l.expectedAmount.nc + l.expectedAmount.m, 0)
+  await expect(gd.locator('tr').filter({ hasText: 'Chi phí trực tiếp (T)' })).toContainText(vnd(direct))
+  await expect(gd.locator('tr').filter({ hasText: 'Chi phí chung (C)' })).toContainText(vnd(Math.round(direct * 0.055)))
+
+  await gd.getByRole('button', { name: 'Trình Giám đốc duyệt' }).click()
+  await expect(gd.getByText('Chờ duyệt', { exact: true }).first()).toBeVisible()
+  await gd.getByRole('button', { name: 'Duyệt dự toán' }).click()
+  await expect(gd.getByText('Đã duyệt', { exact: true }).first()).toBeVisible()
+
+  // 6. Bản in và file Excel
+  const id = url.split('/').pop()
+  await gd.goto(`/in/du-toan-chi-tiet/${id}`)
+  await expect(gd.getByText('BẢNG TỔNG HỢP DỰ TOÁN CHI PHÍ XÂY DỰNG')).toBeVisible()
+  await expect(gd.getByText(/DÙNG BẢNG GIÁ THỬ NGHIỆM/)).toBeVisible()
+  const xlsx = await gd.request.get(`/du-toan/${id}/xuat`)
+  expect(xlsx.status()).toBe(200)
+  expect(xlsx.headers()['content-type']).toContain('spreadsheetml')
+
+  // 7. Đã duyệt: tạo phiên bản mới để sửa
+  await gd.goto(url)
+  await gd.getByRole('button', { name: 'Tạo phiên bản mới để sửa' }).click()
+  await expect(gd.getByRole('heading', { level: 1 })).toHaveText(/\(lần 2\)/)
+
+  // 8. Nhân viên kinh doanh chỉ thấy dự toán mình lập, không nhập được định mức
+  const nv = await as(browser, USERS.nv)
+  await nv.goto('/du-toan')
+  await expect(nv.getByText('0 dự toán')).toBeVisible()
+  const res = await nv.goto(url)
+  expect(res?.status()).toBe(404)
+  await nv.goto('/du-toan/danh-muc?tab=dinh-muc')
+  await expect(nv.getByRole('button', { name: 'Lưu định mức' })).toHaveCount(0)
+
+  // Kế toán xem được dự toán, không sửa
+  const kt = await as(browser, USERS.kt)
+  await kt.goto(url)
+  await expect(kt.getByText(/Đã có phiên bản mới/)).toBeVisible()
+  await expect(kt.getByRole('link', { name: /\(lần 2\)/ })).toBeVisible()
+  await expect(kt.getByRole('button', { name: 'Thêm công tác' })).toHaveCount(0)
+})

@@ -1,0 +1,505 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
+import type { Estimate, Prisma } from '@prisma/client'
+import { prisma } from '@/lib/db'
+import { requireUser, type SessionUser } from '@/lib/auth'
+import { can } from '@/lib/permissions'
+import { audit } from '@/lib/audit'
+import { nextSeq } from '@/lib/counters'
+import { getCompany } from '@/lib/settings'
+import { bool, num, str, type ActionState } from '@/lib/action'
+import { visibleContract, visibleEstimate, visibleOpportunity } from '@/lib/queries/access'
+import { loadEstimate, normComponents, normWithComponents, priceLookup, repriceNormLines, summarizeEstimate } from '@/lib/queries/estimate'
+import { computeQuoteBroker } from '@/lib/queries/brokerage'
+import { addDays, parseDateOnly } from '@/lib/rules/dates'
+import { roundVnd } from '@/lib/rules/money'
+import { computeTotals, lineAmount, lineCost } from '@/lib/rules/pricing'
+import { COUNTER_KEYS, formatQuoteNumber } from '@/lib/rules/numbering'
+import {
+  CAMP_CATEGORIES,
+  computeLine,
+  ESTIMATE_COUNTER,
+  formatEstimateNumber,
+  parseComponents,
+  quoteLinesFromEstimate,
+  ratesFromTables,
+  roundQuantity,
+  snapshotComponents,
+  WORK_CATEGORIES,
+} from '@/lib/rules/estimate'
+import { VAT_RATES } from '@/lib/labels'
+
+function done(id: string, ok: string): ActionState {
+  revalidatePath(`/du-toan/${id}`)
+  revalidatePath('/du-toan')
+  return { ok }
+}
+
+/** Dự toán nháp, người dùng được sửa */
+async function editable(user: SessionUser, id: string): Promise<{ e?: Estimate; error?: string }> {
+  const e = await visibleEstimate(user, id)
+  if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
+  if (e.status !== 'NHAP') return { error: 'Chỉ sửa được dự toán nháp. Dự toán đã duyệt thì tạo phiên bản mới.' }
+  return { e }
+}
+
+async function checkTable(id: string | null, kind: 'NHAN_CONG' | 'CA_MAY' | 'VAT_LIEU', label: string): Promise<string | null> {
+  if (!id) return null
+  const t = await prisma.priceTable.findUnique({ where: { id }, select: { kind: true, status: true } })
+  if (!t || t.kind !== kind) return `${label} không hợp lệ`
+  if (t.status !== 'DA_DUYET') return `${label} chưa được Giám đốc duyệt`
+  return null
+}
+
+async function readHeader(user: SessionUser, fd: FormData) {
+  const title = str(fd, 'title')
+  const estimateDate = parseDateOnly(str(fd, 'estimateDate'))
+  const vatRate = num(fd, 'vatRate')
+  if (!title) return { error: 'Nhập tên công trình' }
+  if (!estimateDate) return { error: 'Chọn ngày lập dự toán' }
+  if (vatRate === null || !VAT_RATES.includes(vatRate)) return { error: 'Thuế suất GTGT không hợp lệ' }
+  const opportunityId = str(fd, 'opportunityId')
+  const contractId = str(fd, 'contractId')
+  if (opportunityId) await visibleOpportunity(user, opportunityId)
+  if (contractId) await visibleContract(user, contractId)
+  const laborTableId = str(fd, 'laborTableId')
+  const machineTableId = str(fd, 'machineTableId')
+  const materialTableId = str(fd, 'materialTableId')
+  for (const err of await Promise.all([
+    checkTable(laborTableId, 'NHAN_CONG', 'Bảng giá nhân công'),
+    checkTable(machineTableId, 'CA_MAY', 'Bảng giá ca máy'),
+    checkTable(materialTableId, 'VAT_LIEU', 'Bảng giá vật liệu'),
+  ])) {
+    if (err) return { error: err }
+  }
+  return {
+    data: {
+      title,
+      item: str(fd, 'item'),
+      location: str(fd, 'location'),
+      region: str(fd, 'region'),
+      estimateDate,
+      vatRate,
+      opportunityId,
+      contractId,
+      laborTableId,
+      machineTableId,
+      materialTableId,
+      note: str(fd, 'note'),
+    },
+  }
+}
+
+export async function createEstimate(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.estimate(user)) return { error: 'Giám đốc, PGĐ Kỹ thuật - Thi công, nhân viên kinh doanh lập dự toán' }
+  const parsed = await readHeader(user, fd)
+  if (!parsed.data) return { error: parsed.error }
+  const data = parsed.data
+  const year = data.estimateDate.getUTCFullYear()
+  const e = await prisma.$transaction(async (tx) => {
+    const seq = await nextSeq(tx, ESTIMATE_COUNTER(year))
+    const e = await tx.estimate.create({ data: { ...data, number: formatEstimateNumber(seq, year), year, seq, createdById: user.id } })
+    await audit(tx, { userId: user.id, action: 'TAO', entity: 'Estimate', entityId: e.id, detail: e.number })
+    return e
+  })
+  revalidatePath('/du-toan')
+  redirect(`/du-toan/${e.id}`)
+}
+
+export async function updateEstimate(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const { error } = await editable(user, id)
+  if (error) return { error }
+  const parsed = await readHeader(user, fd)
+  if (!parsed.data) return { error: parsed.error }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: parsed.data })
+    await repriceNormLines(tx, id)
+    await audit(tx, { userId: user.id, action: 'SUA', entity: 'Estimate', entityId: id })
+  })
+  return done(id, 'Đã lưu thông tin chung, cập nhật giá các dòng định mức theo bảng giá đã chọn')
+}
+
+function rate(fd: FormData, key: string): number | null {
+  const v = num(fd, key)
+  if (v === null) return 0
+  if (v < 0 || v > 100) return null
+  return v
+}
+
+/** Tỷ lệ chi phí: tra theo Phụ lục III TT 36/2026 hoặc nhập tay kèm ghi chú căn cứ */
+export async function saveRates(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const { error } = await editable(user, id)
+  if (error) return { error }
+  const workCategory = str(fd, 'workCategory')
+  const overheadBase = str(fd, 'overheadBase') === 'NC' ? 'NC' : 'T'
+  const campCategory = str(fd, 'campCategory')
+  const scaleRaw = num(fd, 'scaleBillion')
+  if (workCategory && !(WORK_CATEGORIES as readonly string[]).includes(workCategory)) return { error: 'Loại công trình không hợp lệ' }
+  if (campCategory && !(CAMP_CATEGORIES as readonly string[]).includes(campCategory)) return { error: 'Loại công trình tra nhà tạm không hợp lệ' }
+  if (scaleRaw !== null && scaleRaw < 0) return { error: 'Quy mô không hợp lệ' }
+  const base = { workCategory, overheadBase, campCategory, scaleBillion: scaleRaw }
+
+  if (str(fd, 'mode') === 'tra') {
+    if (!workCategory) return { error: 'Chọn loại công trình để tra tỷ lệ' }
+    const full = await loadEstimate(id)
+    const company = await getCompany()
+    const { totals } = summarizeEstimate(full, company.estimatePriceStaleMonths)
+    const rows = await prisma.costRate.findMany({ where: { legalBasis: { code: '36/2026/TT-BXD' } }, select: { kind: true, category: true, upToBillion: true, rate: true } })
+    const scaleBillion = scaleRaw ?? totals.direct / 1e9
+    const laborBillion = scaleRaw ?? totals.nc / 1e9
+    const r = ratesFromTables(rows, { workCategory, overheadBase, includeUndefined: bool(fd, 'includeUndefined'), campCategory, scaleBillion, laborBillion })
+    if (r.overheadRate === null || r.profitRate === null) return { error: 'Không tra được tỷ lệ cho loại công trình đã chọn' }
+    const scaleNote = scaleRaw === null ? ' (quy mô lấy theo chi phí trực tiếp của dự toán này, chưa phải chi phí xây dựng trước thuế của cả công trình)' : ''
+    const rateNote = `Tra theo Phụ lục III TT 36/2026/TT-BXD: ${r.notes.join('; ')}${scaleNote}.`
+    await prisma.$transaction(async (tx) => {
+      await tx.estimate.update({
+        where: { id },
+        data: { ...base, overheadRate: r.overheadRate as number, undefinedRate: r.undefinedRate, profitRate: r.profitRate as number, campRate: r.campRate, rateNote },
+      })
+      await audit(tx, { userId: user.id, action: 'TRA_TY_LE', entity: 'Estimate', entityId: id, detail: rateNote })
+    })
+    return done(id, 'Đã tra tỷ lệ theo TT 36/2026')
+  }
+
+  const overheadRate = rate(fd, 'overheadRate')
+  const undefinedRate = rate(fd, 'undefinedRate')
+  const profitRate = rate(fd, 'profitRate')
+  const campRate = rate(fd, 'campRate')
+  if ([overheadRate, undefinedRate, profitRate, campRate].some((v) => v === null)) return { error: 'Tỷ lệ phải từ 0 đến 100%' }
+  const rateNote = str(fd, 'rateNote')
+  if (!rateNote) return { error: 'Nhập tỷ lệ tay thì ghi căn cứ (văn bản, bảng, cột)' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({
+      where: { id },
+      data: { ...base, overheadRate: overheadRate as number, undefinedRate: undefinedRate as number, profitRate: profitRate as number, campRate: campRate as number, rateNote },
+    })
+    await audit(tx, { userId: user.id, action: 'SUA_TY_LE', entity: 'Estimate', entityId: id, detail: rateNote })
+  })
+  return done(id, 'Đã lưu tỷ lệ chi phí')
+}
+
+function readCoefficients(fd: FormData): { k?: { vl: number; nc: number; m: number }; reason?: string | null; error?: string } {
+  const vl = num(fd, 'kVl') ?? 1
+  const nc = num(fd, 'kNc') ?? 1
+  const m = num(fd, 'kM') ?? 1
+  if ([vl, nc, m].some((v) => v <= 0 || v > 10)) return { error: 'Hệ số điều chỉnh phải lớn hơn 0' }
+  const reason = str(fd, 'adjustReason')
+  if ((vl !== 1 || nc !== 1 || m !== 1) && !reason) return { error: 'Có hệ số khác 1 thì ghi căn cứ điều chỉnh' }
+  return { k: { vl, nc, m }, reason }
+}
+
+function readQuantity(fd: FormData): number | null {
+  const q = num(fd, 'quantity')
+  if (q === null || q <= 0) return null
+  return roundQuantity(q)
+}
+
+/** Thêm công tác theo mã định mức đã duyệt; hao phí, đơn giá chụp tại thời điểm thêm */
+export async function addNormLine(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const { e, error } = await editable(user, id)
+  if (!e) return { error }
+  const normId = str(fd, 'normId')
+  if (!normId) return { error: 'Chọn mã định mức' }
+  const quantity = readQuantity(fd)
+  if (quantity === null) return { error: 'Khối lượng phải lớn hơn 0' }
+  const coef = readCoefficients(fd)
+  if (!coef.k) return { error: coef.error }
+  const norm = await normWithComponents(prisma, normId)
+  if (!norm) return { error: 'Mã định mức không tồn tại' }
+  if (norm.status !== 'DA_DUYET') return { error: 'Mã định mức chưa được Giám đốc duyệt' }
+  if (!norm.components.length) return { error: 'Mã định mức chưa có hao phí' }
+  const prices = await priceLookup(prisma, e)
+  const comps = snapshotComponents(normComponents(norm), prices)
+  const calc = computeLine(comps, quantity, coef.k)
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.estimateLine.aggregate({ where: { estimateId: id }, _max: { sortOrder: true } })
+    await tx.estimateLine.create({
+      data: {
+        estimateId: id,
+        sortOrder: (last._max.sortOrder ?? 0) + 1,
+        section: str(fd, 'section'),
+        kind: 'DINH_MUC',
+        normId,
+        code: norm.code,
+        name: norm.name,
+        unit: norm.unit,
+        quantity,
+        quantityNote: str(fd, 'quantityNote'),
+        kVl: coef.k!.vl,
+        kNc: coef.k!.nc,
+        kM: coef.k!.m,
+        adjustReason: coef.reason ?? null,
+        components: comps,
+        unitVl: calc.unitVl,
+        unitNc: calc.unitNc,
+        unitM: calc.unitM,
+        amountVl: calc.amountVl,
+        amountNc: calc.amountNc,
+        amountM: calc.amountM,
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'THEM_DONG', entity: 'Estimate', entityId: id, detail: `${norm.code} x ${quantity}` })
+  })
+  return done(id, calc.missing.length ? `Đã thêm ${norm.code}. Chưa có giá: ${calc.missing.join(', ')}` : `Đã thêm ${norm.code}`)
+}
+
+/** Thêm dòng theo báo giá nhà cung cấp (cây, cỏ, vật tư không có trong định mức) */
+export async function addQuoteLine(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const { e, error } = await editable(user, id)
+  if (!e) return { error }
+  const itemId = str(fd, 'priceItemId')
+  if (!itemId) return { error: 'Chọn hạng mục báo giá' }
+  const quantity = readQuantity(fd)
+  if (quantity === null) return { error: 'Khối lượng phải lớn hơn 0' }
+  const item = await prisma.priceItem.findUnique({ where: { id: itemId }, include: { resource: true, priceTable: true } })
+  if (!item || item.priceTable.kind !== 'BAO_GIA') return { error: 'Hạng mục báo giá không hợp lệ' }
+  if (item.priceTable.status !== 'DA_DUYET') return { error: 'Báo giá chưa được Giám đốc duyệt' }
+  const t = item.priceTable
+  const comps = [{ code: item.resource.code, name: item.resource.name, unit: item.resource.unit, kind: 'VL' as const, qty: 1, price: item.price }]
+  const calc = computeLine(comps, quantity, { vl: 1, nc: 1, m: 1 })
+  const source = [t.supplier, t.quoteRef ? `số ${t.quoteRef}` : null, t.quoteDate ? `ngày ${t.quoteDate.toISOString().slice(0, 10).split('-').reverse().join('/')}` : null, t.includes ? `giá gồm ${t.includes}` : null]
+    .filter(Boolean)
+    .join(', ')
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.estimateLine.aggregate({ where: { estimateId: id }, _max: { sortOrder: true } })
+    await tx.estimateLine.create({
+      data: {
+        estimateId: id,
+        sortOrder: (last._max.sortOrder ?? 0) + 1,
+        section: str(fd, 'section'),
+        kind: 'BAO_GIA',
+        priceTableId: t.id,
+        code: 'BG',
+        name: item.resource.name,
+        unit: item.resource.unit,
+        quantity,
+        quantityNote: str(fd, 'quantityNote'),
+        components: comps,
+        source: source || t.name,
+        unitVl: calc.unitVl,
+        unitNc: 0,
+        unitM: 0,
+        amountVl: calc.amountVl,
+        amountNc: 0,
+        amountM: 0,
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'THEM_DONG', entity: 'Estimate', entityId: id, detail: `BG ${item.resource.code} x ${quantity}` })
+  })
+  return done(id, `Đã thêm ${item.resource.name}`)
+}
+
+async function editableLine(user: SessionUser, lineId: string) {
+  const line = await prisma.estimateLine.findUnique({ where: { id: lineId } })
+  if (!line) return { error: 'Dòng không tồn tại' }
+  const { error } = await editable(user, line.estimateId)
+  if (error) return { error }
+  return { line }
+}
+
+export async function updateLine(lineId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const { line, error } = await editableLine(user, lineId)
+  if (!line) return { error }
+  const quantity = readQuantity(fd)
+  if (quantity === null) return { error: 'Khối lượng phải lớn hơn 0' }
+  const coef = line.kind === 'DINH_MUC' ? readCoefficients(fd) : { k: { vl: 1, nc: 1, m: 1 }, reason: null }
+  if (!coef.k) return { error: coef.error }
+  const calc = computeLine(parseComponents(line.components), quantity, coef.k)
+  await prisma.$transaction(async (tx) => {
+    await tx.estimateLine.update({
+      where: { id: lineId },
+      data: {
+        quantity,
+        section: str(fd, 'section'),
+        quantityNote: str(fd, 'quantityNote'),
+        kVl: coef.k!.vl,
+        kNc: coef.k!.nc,
+        kM: coef.k!.m,
+        adjustReason: coef.reason ?? null,
+        unitVl: calc.unitVl,
+        unitNc: calc.unitNc,
+        unitM: calc.unitM,
+        amountVl: calc.amountVl,
+        amountNc: calc.amountNc,
+        amountM: calc.amountM,
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'SUA_DONG', entity: 'Estimate', entityId: line.estimateId, detail: `${line.code} x ${quantity}` })
+  })
+  return done(line.estimateId, 'Đã lưu dòng')
+}
+
+export async function deleteLine(lineId: string): Promise<ActionState> {
+  const user = await requireUser()
+  const { line, error } = await editableLine(user, lineId)
+  if (!line) return { error }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimateLine.delete({ where: { id: lineId } })
+    await audit(tx, { userId: user.id, action: 'XOA_DONG', entity: 'Estimate', entityId: line.estimateId, detail: line.code })
+  })
+  return done(line.estimateId, 'Đã xóa dòng')
+}
+
+export async function submitEstimate(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  const { error } = await editable(user, id)
+  if (error) return { error }
+  const full = await loadEstimate(id)
+  if (!full.lines.length) return { error: 'Dự toán chưa có công tác' }
+  const missing = full.lines.flatMap((l) => parseComponents(l.components).filter((c) => c.price === null && c.unit.trim() !== '%').map((c) => c.code))
+  if (missing.length) return { error: `Chưa có giá cho tài nguyên: ${[...new Set(missing)].join(', ')}` }
+  if (full.lines.some((l) => l.norm && l.norm.status !== 'DA_DUYET')) return { error: 'Có mã định mức chưa duyệt' }
+  if (full.overheadRate === 0 && full.profitRate === 0) return { error: 'Chưa chọn tỷ lệ chi phí chung, thu nhập chịu thuế tính trước' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: { status: 'CHO_DUYET' } })
+    await audit(tx, { userId: user.id, action: 'TRINH_DUYET', entity: 'Estimate', entityId: id })
+  })
+  return done(id, 'Đã trình Giám đốc duyệt')
+}
+
+export async function approveEstimate(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveEstimate(user)) return { error: 'Chỉ Giám đốc duyệt dự toán' }
+  const e = await visibleEstimate(user, id)
+  if (e.status !== 'CHO_DUYET') return { error: 'Dự toán không chờ duyệt' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: { status: 'DA_DUYET', approvedById: user.id, approvedAt: new Date() } })
+    if (e.previousId) await tx.estimate.update({ where: { id: e.previousId }, data: { status: 'THAY_THE' } })
+    await audit(tx, { userId: user.id, action: 'DUYET', entity: 'Estimate', entityId: id, detail: e.createdById === user.id ? 'Tự lập, tự duyệt' : undefined })
+  })
+  return done(id, 'Đã duyệt dự toán')
+}
+
+export async function returnEstimate(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveEstimate(user)) return { error: 'Chỉ Giám đốc duyệt dự toán' }
+  const e = await visibleEstimate(user, id)
+  if (e.status !== 'CHO_DUYET') return { error: 'Dự toán không chờ duyệt' }
+  const reason = str(fd, 'reason')
+  if (!reason) return { error: 'Nhập lý do trả lại' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: { status: 'NHAP' } })
+    await audit(tx, { userId: user.id, action: 'TRA_LAI', entity: 'Estimate', entityId: id, detail: reason })
+  })
+  return done(id, 'Đã trả lại người lập')
+}
+
+/** Sửa dự toán đã duyệt: tạo phiên bản mới cùng số, bản cũ chuyển "Đã thay thế" khi bản mới được duyệt */
+export async function newVersion(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  const e = await visibleEstimate(user, id)
+  if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
+  if (e.status !== 'DA_DUYET') return { error: 'Chỉ tạo phiên bản mới từ dự toán đã duyệt' }
+  const exists = await prisma.estimate.findUnique({ where: { previousId: id } })
+  if (exists) return { error: `Đã có phiên bản lần ${exists.version}` }
+  const lines = await prisma.estimateLine.findMany({ where: { estimateId: id }, orderBy: { sortOrder: 'asc' } })
+  const created = await prisma.$transaction(async (tx) => {
+    const { id: _id, createdAt: _c, updatedAt: _u, approvedAt: _a, approvedById: _b, quoteId: _q, ...rest } = e
+    const n = await tx.estimate.create({
+      data: {
+        ...rest,
+        version: e.version + 1,
+        previousId: id,
+        status: 'NHAP',
+        createdById: user.id,
+        lines: {
+          create: lines.map(({ id: _lid, estimateId: _eid, components, ...l }) => ({ ...l, components: components as Prisma.InputJsonValue })),
+        },
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'TAO_SUA_DOI', entity: 'Estimate', entityId: n.id, detail: `${e.number} lần ${n.version}` })
+    return n
+  })
+  revalidatePath('/du-toan')
+  redirect(`/du-toan/${created.id}`)
+}
+
+/** Lập báo giá nháp từ dự toán đã duyệt (đặc tả GĐ1 mục 7); người lập báo giá điều chỉnh giá bán theo QT-KD-01 */
+export async function createQuoteFromEstimate(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.sell(user)) return { error: 'Bạn không có quyền lập báo giá' }
+  const e = await visibleEstimate(user, id)
+  if (e.status !== 'DA_DUYET') return { error: 'Chỉ lập báo giá từ dự toán đã duyệt' }
+  if (e.quoteId) return { error: 'Dự toán đã có báo giá' }
+  if (!e.opportunityId) return { error: 'Gắn dự toán với cơ hội bán hàng để lấy khách hàng, mảng kinh doanh' }
+  const opp = await visibleOpportunity(user, e.opportunityId)
+  const company = await getCompany()
+  const full = await loadEstimate(id)
+  const { totals } = summarizeEstimate(full, company.estimatePriceStaleMonths)
+  const draft = quoteLinesFromEstimate(full.lines, totals, { campRate: e.campRate })
+  if (!draft.length) return { error: 'Dự toán chưa có chi phí' }
+  const lines = draft.map((l, i) => ({ ...l, sortOrder: i, amount: lineAmount(l), costAmount: lineCost(l) }))
+  const vatRate = VAT_RATES.includes(e.vatRate) ? e.vatRate : company.defaultVatRate
+  const t = computeTotals(lines, vatRate)
+  const { result: broker } = await computeQuoteBroker({ subtotal: t.subtotal, costTotal: t.costTotal, isRenewal: false, segmentId: opp.segmentId, opportunityId: opp.id })
+  const quoteDate = e.estimateDate
+  const year = quoteDate.getUTCFullYear()
+  const q = await prisma.$transaction(async (tx) => {
+    const seq = await nextSeq(tx, COUNTER_KEYS.quote(year))
+    const q = await tx.quote.create({
+      data: {
+        number: formatQuoteNumber(seq, year),
+        year,
+        seq,
+        customerId: opp.customerId,
+        opportunityId: opp.id,
+        segmentId: opp.segmentId,
+        title: e.title,
+        quoteDate,
+        validUntil: addDays(quoteDate, company.quoteValidDays),
+        vatRate,
+        note: `Lập từ dự toán ${e.number}${e.version > 1 ? ` lần ${e.version}` : ''}: đơn giá đang bằng chi phí trực tiếp theo định mức; nhóm D gồm chi phí gián tiếp, thu nhập chịu thuế tính trước. Điều chỉnh giá bán trước khi trình duyệt.`,
+        ...t,
+        brokerRate: broker.rate,
+        brokerFee: broker.fee,
+        marginAfterBroker: broker.marginAfterBroker,
+        contributionMargin: broker.contributionMargin,
+        createdById: user.id,
+        lines: { create: lines },
+      },
+    })
+    await tx.estimate.update({ where: { id }, data: { quoteId: q.id } })
+    await audit(tx, { userId: user.id, action: 'TAO', entity: 'Quote', entityId: q.id, detail: `${q.number} từ dự toán ${e.number}` })
+    await audit(tx, { userId: user.id, action: 'LAP_BAO_GIA', entity: 'Estimate', entityId: id, detail: q.number })
+    return q
+  })
+  revalidatePath('/bao-gia')
+  redirect(`/bao-gia/${q.id}`)
+}
+
+/** Đổ chi phí trực tiếp vào dự toán công trình của hợp đồng (vật liệu, nhân công, máy); Giám đốc duyệt lại ở hợp đồng */
+export async function pushToBudget(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  const e = await visibleEstimate(user, id)
+  if (e.status !== 'DA_DUYET') return { error: 'Chỉ dùng dự toán đã duyệt' }
+  if (!e.contractId) return { error: 'Gắn dự toán với hợp đồng trước' }
+  const contract = await visibleContract(user, e.contractId)
+  if (!contract.projectCode) return { error: 'Hợp đồng chưa có mã công trình' }
+  if (!['DA_KY', 'HOAN_THANH', 'THANH_LY'].includes(contract.status)) return { error: 'Hợp đồng chưa ký' }
+  if (!can.updateProject(user, contract)) return { error: 'Bạn không có quyền cập nhật công trình này' }
+  const existing = await prisma.projectBudget.findUnique({ where: { contractId: contract.id } })
+  if (existing?.settledAt) return { error: 'Công trình đã chốt quyết toán' }
+  const company = await getCompany()
+  const { totals } = summarizeEstimate(await loadEstimate(id), company.estimatePriceStaleMonths)
+  const values = { materials: roundVnd(totals.vl), labor: roundVnd(totals.nc), machinery: roundVnd(totals.m), other: existing?.other ?? 0 }
+  const note = `Chi phí trực tiếp lấy từ dự toán ${e.number}${e.version > 1 ? ` lần ${e.version}` : ''}.`
+  await prisma.$transaction(async (tx) => {
+    await tx.projectBudget.upsert({
+      where: { contractId: contract.id },
+      create: { contractId: contract.id, createdById: user.id, ...values, note, status: 'NHAP' },
+      update: { ...values, note, status: 'NHAP', approvedById: null, approvedAt: null },
+    })
+    await audit(tx, { userId: user.id, action: existing ? 'DIEU_CHINH_DU_TOAN' : 'LAP_DU_TOAN', entity: 'Contract', entityId: contract.id, detail: note })
+    await audit(tx, { userId: user.id, action: 'DO_NGAN_SACH', entity: 'Estimate', entityId: id, detail: contract.number })
+  })
+  revalidatePath(`/hop-dong/${contract.id}`)
+  return done(id, `Đã đổ chi phí trực tiếp vào dự toán công trình của hợp đồng ${contract.number}. Trình Giám đốc duyệt tại hợp đồng.`)
+}

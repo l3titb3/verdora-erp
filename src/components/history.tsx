@@ -22,6 +22,15 @@ const ACTION_LABEL: Record<string, string> = {
   GHI_CONG_NO: 'Ghi công nợ',
   THU_TIEN: 'Thu tiền',
   XOA_PHIEU_THU: 'Xóa phiếu thu',
+  TRA_TY_LE: 'Tra tỷ lệ theo TT 36/2026',
+  SUA_TY_LE: 'Sửa tỷ lệ',
+  THEM_DONG: 'Thêm công tác',
+  SUA_DONG: 'Sửa công tác',
+  XOA_DONG: 'Xóa công tác',
+  LAP_BAO_GIA: 'Lập báo giá từ dự toán',
+  DO_NGAN_SACH: 'Đổ chi phí vào dự toán công trình',
+  NHAP_GIA: 'Nhập giá',
+  XOA: 'Xóa',
 }
 
 export async function History({ entity, entityId }: { entity: string; entityId: string }) {

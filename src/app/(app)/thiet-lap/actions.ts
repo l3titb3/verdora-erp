@@ -95,6 +95,7 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
     brokerChairLimit: num(fd, 'brokerChairLimit'),
     totalAssets: num(fd, 'totalAssets'),
     hdtvContractPct: num(fd, 'hdtvContractPct'),
+    estimatePriceStaleMonths: num(fd, 'estimatePriceStaleMonths'),
   }
   if (Object.values(numbers).some((v) => v === null || v < 0)) return { error: 'Tham số phải là số không âm' }
   for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap, numbers.hdtvContractPct]) {
@@ -126,6 +127,7 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
       brokerFirstPct: numbers.brokerFirstPct!,
       brokerDepositCap: numbers.brokerDepositCap!,
       brokerChairLimit: numbers.brokerChairLimit!,
+      estimatePriceStaleMonths: Math.round(numbers.estimatePriceStaleMonths!),
       demoData: fd.get('demoData') === 'on',
     },
   })

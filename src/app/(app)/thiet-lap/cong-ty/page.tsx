@@ -31,6 +31,7 @@ export default async function CompanyPage() {
         ['Môi giới: bảo lưu đăng ký', `${c.brokerReserveDays} ngày`],
         ['Môi giới: chi đợt 1', `${c.brokerFirstPct}% khoản chi, không vượt ${c.brokerDepositCap}% tiền cọc`],
         ['HĐ môi giới bên ngoài cần CT HĐTV chấp thuận từ', `${formatVnd(c.brokerChairLimit)} đ khoản chi dự kiến`],
+        ['Dự toán: cảnh báo bảng giá vật liệu cũ hơn', `${c.estimatePriceStaleMonths} tháng`],
       ]}
     />
   )
@@ -90,6 +91,10 @@ export default async function CompanyPage() {
             <Field label="Đợt 1: % khoản chi" hint="Điều 6.1"><Input name="brokerFirstPct" defaultValue={c.brokerFirstPct} inputMode="decimal" /></Field>
             <Field label="Đợt 1: không vượt % tiền cọc" hint="Điều 6.1"><Input name="brokerDepositCap" defaultValue={c.brokerDepositCap} inputMode="decimal" /></Field>
             <Field label="HĐMG bên ngoài cần CT HĐTV từ (đồng)" hint="Điều 8.1"><Input name="brokerChairLimit" defaultValue={c.brokerChairLimit} inputMode="numeric" /></Field>
+          </div>
+          <h3 className="mb-3 mt-6 text-sm font-bold">Dự toán theo định mức</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Cảnh báo bảng giá vật liệu cũ hơn (tháng)" hint="0: không cảnh báo"><Input name="estimatePriceStaleMonths" defaultValue={c.estimatePriceStaleMonths} inputMode="numeric" /></Field>
           </div>
           <div className="mt-4">
             <Checkbox name="demoData" label="Đang dùng dữ liệu mẫu (hiện dải cảnh báo trên mọi trang)" defaultChecked={c.demoData} />

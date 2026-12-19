@@ -36,6 +36,11 @@ export function tenderScope(u: U): Prisma.TenderWhereInput {
   return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { createdById: u.id }, { ownerId: null }] }
 }
 
+/** Dự toán theo định mức: nhân viên kinh doanh chỉ thấy dự toán mình lập */
+export function estimateScope(u: U): Prisma.EstimateWhereInput {
+  return seesAll(u) ? {} : { createdById: u.id }
+}
+
 export function receivableScope(u: U): Prisma.ReceivableWhereInput {
   return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { customer: { ownerId: u.id } }] }
 }
@@ -90,4 +95,12 @@ export const can = {
   decideTenders: (u: U) => is(u, 'GIAM_DOC'),
   /** Danh sách tự lập, tự duyệt hằng tháng: Chủ tịch HĐTV xem; Giám đốc, kế toán đối chiếu */
   viewSelfApproval: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Lập dự toán theo định mức: Giám đốc, PGĐ Kỹ thuật - Thi công, NV kinh doanh (đặc tả module dự toán GĐ1, Ken duyệt 18/12/2026) */
+  estimate: (u: U) => is(u, 'GIAM_DOC', 'PGD_KY_THUAT', 'NV_KINH_DOANH'),
+  /** Sửa dự toán: Giám đốc, PGĐ Kỹ thuật - Thi công hoặc người lập */
+  editEstimate: (u: U, e: { createdById: string }) => is(u, 'GIAM_DOC', 'PGD_KY_THUAT') || (u.role === 'NV_KINH_DOANH' && e.createdById === u.id),
+  /** Nhập định mức, bảng giá, tỷ lệ chi phí: Giám đốc, PGĐ Kỹ thuật - Thi công */
+  manageNorms: (u: U) => is(u, 'GIAM_DOC', 'PGD_KY_THUAT'),
+  /** Duyệt dự toán, định mức, bảng giá: Giám đốc */
+  approveEstimate: (u: U) => is(u, 'GIAM_DOC'),
 }

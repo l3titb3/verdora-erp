@@ -228,3 +228,17 @@ export const RETAIL_CLAIM_RESULT_LABEL: Record<string, string> = {
   HOAN_TIEN: 'Hoàn tiền bằng chuyển khoản',
   KHONG_BAO_HANH: 'Không thuộc trường hợp bảo hành',
 }
+
+/** Module dự toán theo định mức (đặc tả GĐ1, Ken duyệt 18/12/2026) */
+export const ESTIMATE_STATUS_LABEL: Record<string, string> = { NHAP: 'Nháp', CHO_DUYET: 'Chờ duyệt', DA_DUYET: 'Đã duyệt', THAY_THE: 'Đã thay thế' }
+export const ESTIMATE_STATUS_TONE: Record<string, 'gray' | 'amber' | 'green' | 'blue'> = { NHAP: 'gray', CHO_DUYET: 'amber', DA_DUYET: 'green', THAY_THE: 'blue' }
+export const PRICE_TABLE_KIND_LABEL: Record<string, string> = { NHAN_CONG: 'Nhân công', CA_MAY: 'Ca máy', VAT_LIEU: 'Vật liệu', BAO_GIA: 'Báo giá nhà cung cấp' }
+export const VERIFY_LABEL: Record<string, string> = { A: 'A - đã đọc bản gốc', B: 'B - nguồn thứ cấp', C: 'C - chưa xác minh' }
+export const RESOURCE_KIND_LABEL: Record<string, string> = { VL: 'Vật liệu', NC: 'Nhân công', MAY: 'Máy thi công' }
+export const COST_RATE_KIND_LABEL: Record<string, string> = {
+  CPC_TRUC_TIEP: 'Bảng 3.3 Chi phí chung (% chi phí trực tiếp)',
+  CPC_NHAN_CONG: 'Bảng 3.4 Chi phí chung (% chi phí nhân công)',
+  KHONG_XD_KL: 'Bảng 3.5 Công việc không xác định được khối lượng',
+  TNCT: 'Bảng 3.6 Thu nhập chịu thuế tính trước',
+  NHA_TAM: 'Bảng 3.7 Nhà tạm để ở và điều hành thi công',
+}
