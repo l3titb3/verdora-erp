@@ -41,6 +41,11 @@ export function estimateScope(u: U): Prisma.EstimateWhereInput {
   return seesAll(u) ? {} : { createdById: u.id }
 }
 
+/** Phiếu tính giá nhanh: nhân viên kinh doanh chỉ thấy phiếu mình lập */
+export function quickPriceScope(u: U): Prisma.QuickPriceWhereInput {
+  return seesAll(u) ? {} : { createdById: u.id }
+}
+
 export function receivableScope(u: U): Prisma.ReceivableWhereInput {
   return seesAll(u) ? {} : { OR: [{ ownerId: u.id }, { customer: { ownerId: u.id } }] }
 }
@@ -101,6 +106,10 @@ export const can = {
   editEstimate: (u: U, e: { createdById: string }) => is(u, 'GIAM_DOC', 'PGD_KY_THUAT') || (u.role === 'NV_KINH_DOANH' && e.createdById === u.id),
   /** Nhập định mức, bảng giá, tỷ lệ chi phí: Giám đốc, PGĐ Kỹ thuật - Thi công */
   manageNorms: (u: U) => is(u, 'GIAM_DOC', 'PGD_KY_THUAT'),
+  /** Tính giá nhanh: Giám đốc, PGĐ Kinh doanh, PGĐ Kỹ thuật - Thi công, NV kinh doanh (Ken yêu cầu 19/12/2026) */
+  quickPrice: (u: U) => is(u, 'GIAM_DOC', 'PGD_KINH_DOANH', 'PGD_KY_THUAT', 'NV_KINH_DOANH'),
+  /** Sửa phiếu tính giá: Giám đốc hoặc người lập */
+  editQuickPrice: (u: U, p: { createdById: string }) => is(u, 'GIAM_DOC') || p.createdById === u.id,
   /** Duyệt dự toán, định mức, bảng giá: Giám đốc */
   approveEstimate: (u: U) => is(u, 'GIAM_DOC'),
 }

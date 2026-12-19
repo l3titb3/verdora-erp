@@ -252,7 +252,7 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
                     <Field label="Diễn giải khối lượng"><Input name="quantityNote" /></Field>
                   </ActionForm>
                 ) : (
-                  <p className="text-sm text-muted">Chưa có báo giá nhà cung cấp đã duyệt.</p>
+                  <p className="text-sm text-muted">Chưa có báo giá nhà cung cấp đã duyệt. Nhập tại <Link className="text-brand underline" href="/du-toan/danh-muc?tab=bang-gia">Định mức, bảng giá</Link> (loại bảng: báo giá nhà cung cấp), Giám đốc duyệt rồi chọn tại đây.</p>
                 )}
               </Card>
               <div className="lg:col-span-2">

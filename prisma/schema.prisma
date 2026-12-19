@@ -84,6 +84,7 @@ model User {
   priceTablesApproved  PriceTable[]         @relation("PriceTableApprover")
   estimatesCreated     Estimate[]           @relation("EstimateCreator")
   estimatesApproved    Estimate[]           @relation("EstimateApprover")
+  quickPrices          QuickPrice[]
 }
 
 model Session {
@@ -191,6 +192,7 @@ model Segment {
   quotes        Quote[]
   contracts     Contract[]
   tenders       Tender[]
+  quickPrices   QuickPrice[]
 }
 
 /// Danh mục hàng hóa - dịch vụ (theo file 04.3)
@@ -267,6 +269,7 @@ model Customer {
 
   opportunities Opportunity[]
   quotes        Quote[]
+  quickPrices   QuickPrice[]
   contracts     Contract[]
   receivables   Receivable[]
   payments      Payment[]
@@ -287,6 +290,7 @@ enum OpportunityStage {
 
 model Opportunity {
   estimates         Estimate[]
+  quickPrices       QuickPrice[]
   id                String           @id @default(cuid())
   code              String           @unique
   title             String
@@ -451,6 +455,7 @@ enum QuoteStatus {
 /// BM-KD-02 Báo giá
 model Quote {
   id                 String       @id @default(cuid())
+  quickPrice         QuickPrice?
   number             String       @unique
   year               Int
   seq                Int
@@ -1361,4 +1366,61 @@ model EstimateLine {
   amountNc     Float            @default(0)
   amountM      Float            @default(0)
   projectCosts ProjectCost[]
+}
+
+/// Phiếu tính giá nhanh: người lập nhập tay chi phí sơ bộ, phần mềm tính giá vốn, giá sàn, giá khuyến nghị theo quy chế
+/// nội bộ (Ken yêu cầu 19/12/2026). Không thay dự toán theo định mức Nhà nước.
+model QuickPrice {
+  id             String           @id @default(cuid())
+  number         String           @unique
+  year           Int
+  seq            Int
+  title          String
+  location       String?
+  priceDate      DateTime
+  segmentId      String
+  segment        Segment          @relation(fields: [segmentId], references: [id])
+  customerId     String?
+  customer       Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  /// Tên khách khi chưa có trong danh mục khách hàng
+  customerName   String?
+  opportunityId  String?
+  opportunity    Opportunity?     @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
+  /// Dự phòng phát sinh (% chi phí trực tiếp), người lập nhập
+  contingencyPct Float            @default(0)
+  hasBroker      Boolean          @default(false)
+  isRenewal      Boolean          @default(false)
+  /// Có cam kết bảo hành: trích dự phòng bảo hành 3% doanh thu (01.3)
+  warranty       Boolean          @default(false)
+  vatRate        Float
+  /// Mức biên mục tiêu dùng làm giá khuyến nghị: MIN, MID, MAX
+  level          String           @default("MID")
+  note           String?
+  quoteId        String?          @unique
+  quote          Quote?           @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  createdById    String
+  createdBy      User             @relation(fields: [createdById], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  lines          QuickPriceLine[]
+
+  @@index([createdById])
+}
+
+model QuickPriceLine {
+  id           String     @id @default(cuid())
+  quickPriceId String
+  quickPrice   QuickPrice @relation(fields: [quickPriceId], references: [id], onDelete: Cascade)
+  sortOrder    Int
+  /// VAT_TU, NHAN_CONG, VAN_CHUYEN, MAY, KHAC
+  kind         String
+  name         String
+  unit         String
+  quantity     Float
+  /// Giá vốn một đơn vị (chưa VAT); null = chưa có giá
+  unitCost     Float?
+  /// Hao hụt (%) cho vật tư, cây; người lập nhập
+  wastagePct   Float      @default(0)
+  /// Nguồn giá: báo giá nhà cung cấp, giá mua gần nhất, ước tính...
+  source       String?
 }
