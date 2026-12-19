@@ -257,6 +257,23 @@ Mã: `src/lib/rules/estimate-import.ts`, `src/lib/rules/price-adjustment.ts`, `s
 - Cước vận chuyển vật liệu đến hiện trường (Ken chốt 19/12/2026: làm khung, thông số nhập tay vì biến động theo thị trường; phần mềm không nạp sẵn số nào). Mã `src/lib/rules/transport.ts`, kiểm thử `tests/transport.test.ts`. Mỗi dòng cước ghi vật liệu, loại xe, cự ly, đơn vị tính cước, khối lượng (nhập, hoặc lấy khối lượng vật liệu trong bảng tổng hợp × hệ số đổi đơn vị), nguồn đơn giá cước (bắt buộc). Đơn giá cước = đơn giá trọn gói, hoặc đơn giá theo km × cự ly, hoặc giá ca xe ÷ (tải trọng mỗi chuyến × số chuyến mỗi ca); cộng bốc xếp nếu có; làm tròn đến đồng. Thành tiền cộng vào chi phí vật liệu (giá vật liệu đến hiện trường), không đưa vào bảng tổng hợp vật tư và bù giá. Khối lượng dòng cước không tự cập nhật khi sửa công tác.
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261219080000_du_toan_so_sanh_thuc_te` và `20261219100000_du_toan_cuoc_van_chuyen`.
 
+## 8h. Tính giá nhanh cho người không chuyên dự toán (Ken yêu cầu 19/12/2026)
+
+Mã: `src/lib/rules/quick-price.ts` (kiểm thử `tests/quick-price.test.ts`), truy vấn `src/lib/queries/quick-price.ts`. Màn hình: Tính giá nhanh (`/tinh-gia`). Số phiếu `TG-VDR-YYYY-NNN`.
+
+| Nội dung | Quy tắc | Căn cứ |
+|---|---|---|
+| Nhập liệu | Người lập nhập tay từng khoản: loại (cây, vật tư; nhân công; vận chuyển; máy, thiết bị; chi phí khác), tên, ĐVT, số lượng, đơn giá chưa VAT, nguồn giá. Thiếu đơn giá vẫn lưu được nhưng không đưa ra giá. Có dòng sai thì không lưu dòng nào. Tối đa 200 dòng. Khách hàng, cơ hội không bắt buộc | Ken: "Nhập tay các thông tin..." |
+| Hao hụt, dự phòng | Hao hụt (%) chỉ áp cho cây, vật tư: thành tiền = số lượng × đơn giá × (1 + hao hụt), làm tròn từng dòng. Dự phòng phát sinh (%) tính trên tổng chi phí trực tiếp. Hai tỷ lệ này do người lập nhập; phần mềm không tự điền | Không bịa số |
+| Giá vốn | Chi phí trực tiếp + dự phòng phát sinh (chưa VAT) | QT-KD-01 mục 3 |
+| Giá khuyến nghị | Giá = giá vốn / (1 − biên LN gộp mục tiêu của mảng). Mức chọn: thấp, giữa khoảng (mặc định), cao. Mảng chưa có biên mục tiêu thì không đưa ra giá, Giám đốc quyết định | QT-KD-01 mục 3 |
+| Giá sàn | Lớn hơn trong hai mức: (1) biên LN gộp sau môi giới không thấp hơn sàn gộp của mảng (bán lẻ 30%); (2) LN đóng góp sau môi giới, dự phòng bảo hành 3% (khi có cam kết bảo hành), chi phí chung (tỷ lệ trong Thiết lập) không thấp hơn sàn LNĐG của mảng. Giá theo biên mục tiêu thấp hơn sàn thì nâng lên bằng sàn và cảnh báo | QT-KD-01 mục 3.2; 05.1 Điều 3, 5; QC-KD-01 Điều 4; 01.3 |
+| Cảnh báo | Thiếu dòng, thiếu giá (đỏ); vật tư chưa nhập hao hụt, chưa có nhân công hoặc vận chuyển, chưa có dự phòng (vàng); ngưỡng duyệt báo giá Giám đốc, ngưỡng Chủ tịch HĐTV, ngưỡng HĐTV thông qua theo giá gồm VAT; đã trừ môi giới (thông tin) | QT-KD-01 bước 4, 5, 7; Điều lệ Điều 12.2.d |
+| Lập báo giá | Từ giá khuyến nghị, lập báo giá nháp: mỗi dòng chi phí thành một dòng báo giá, đơn giá bán = giá vốn đơn vị × (giá khuyến nghị / giá vốn), làm tròn đồng; dự phòng phát sinh thành dòng nhóm D và nhận phần chênh làm tròn để tổng bằng giá khuyến nghị. Báo giá vẫn qua bước duyệt. Phiếu đã lập báo giá thì không sửa được | QT-KD-01 bước 4, 5 |
+| Quyền | Lập: Giám đốc, PGĐ kinh doanh, PGĐ kỹ thuật, nhân viên kinh doanh. Sửa, xóa: người lập hoặc Giám đốc. Nhân viên chỉ xem phiếu mình lập | Đặc tả GĐ1 (quyền lập dự toán) |
+
+- Máy chủ cần chạy `npm run db:deploy` để áp migration `20261219150000_tinh_gia_nhanh`.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

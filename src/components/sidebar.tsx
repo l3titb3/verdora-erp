@@ -63,6 +63,7 @@ export function Sidebar({ user, counts, isDirector, showBrokerage, showControl }
       title: 'Đơn hàng & Hợp đồng',
       items: [
         { href: '/bao-gia', label: 'Báo giá', icon: FileText, count: counts.quotes },
+        { href: '/tinh-gia', label: 'Tính giá nhanh', icon: Calculator },
         { href: '/du-toan', label: 'Dự toán theo định mức', icon: Ruler },
         { href: '/hop-dong', label: 'Hợp đồng', icon: FileSignature, count: counts.contracts },
         { href: '/ban-le', label: 'Bán lẻ, bảo hành cây', icon: Leaf },
