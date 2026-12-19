@@ -6,6 +6,7 @@ import { DocFooter, DocTable, FormHeader, FormTitle, Signatures } from '@/compon
 import { formatPercent, formatVnd, vndInWords } from '@/lib/rules/money'
 import { formatDate } from '@/lib/rules/dates'
 import { KIND_LABEL } from '@/lib/rules/estimate'
+import { transportFormula } from '@/lib/rules/transport'
 
 export const metadata = { title: 'Dự toán chi phí xây dựng' }
 
@@ -56,6 +57,7 @@ export default async function EstimateDetailPrint({ params }: { params: Promise<
         Căn cứ: Thông tư 36/2026/TT-BXD (phương pháp, tỷ lệ chi phí); định mức {[...new Set(e.lines.map((l) => l.norm?.normSet.code).filter(Boolean))].join(', ') || '-'};
         {e.laborTable ? ` nhân công: ${e.laborTable.name};` : ''}{e.machineTable ? ` ca máy: ${e.machineTable.name};` : ''}{e.materialTable ? ` vật liệu: ${e.materialTable.name};` : ''}
         {e.lines.some((l) => l.kind === 'BAO_GIA') ? ' cây xanh, vật tư khác theo báo giá nhà cung cấp.' : ''}
+        {e.lines.some((l) => l.kind === 'VAN_CHUYEN') ? ' Cước vận chuyển vật liệu đến hiện trường theo loại xe, cự ly, đơn giá cước người lập nhập, nguồn ghi tại từng dòng.' : ''}
       </p>
       <DocTable>
         <thead>
@@ -95,6 +97,7 @@ export default async function EstimateDetailPrint({ params }: { params: Promise<
                   {l.name}
                   {l.quantityNote && <div className="italic">{l.quantityNote}</div>}
                   {(l.kVl !== 1 || l.kNc !== 1 || l.kM !== 1) && <div className="italic">Hệ số VL {l.kVl}, NC {l.kNc}, máy {l.kM}: {l.adjustReason}</div>}
+                  {l.kind === 'VAN_CHUYEN' && transportFormula(l.transport) && <div className="italic">{transportFormula(l.transport)}</div>}
                   {l.source && <div className="italic">Giá: {l.source}</div>}
                 </td>
                 <td className="text-center">{l.unit}</td>

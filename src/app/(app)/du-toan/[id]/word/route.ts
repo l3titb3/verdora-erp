@@ -8,6 +8,7 @@ import { KIND_LABEL } from '@/lib/rules/estimate'
 import { formatPercent, formatVnd, vndInWords } from '@/lib/rules/money'
 import { buildDocx, para, signatureTable, TEXT_WIDTH, type DocxBlock, type DocxRow, type DocxTable } from '@/lib/docx'
 import { companyLetterhead, docxResponse } from '@/lib/docx-company'
+import { transportFormula } from '@/lib/rules/transport'
 
 const q4 = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 })
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -89,7 +90,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     (e.laborTable ? ` nhân công: ${e.laborTable.name};` : '') +
     (e.machineTable ? ` ca máy: ${e.machineTable.name};` : '') +
     (e.materialTable ? ` vật liệu: ${e.materialTable.name};` : '') +
-    (e.lines.some((l) => l.kind === 'BAO_GIA') ? ' cây xanh, vật tư khác theo báo giá nhà cung cấp.' : '')
+    (e.lines.some((l) => l.kind === 'BAO_GIA') ? ' cây xanh, vật tư khác theo báo giá nhà cung cấp.' : '') +
+    (e.lines.some((l) => l.kind === 'VAN_CHUYEN') ? ' Cước vận chuyển vật liệu đến hiện trường theo loại xe, cự ly, đơn giá cước người lập nhập, nguồn ghi tại từng dòng.' : '')
   const sign = (width: number) => signatureTable(width, { title: 'NGƯỜI LẬP', name: e.createdBy.name }, { title: 'GIÁM ĐỐC', note: '(Ký, ghi rõ họ tên, đóng dấu)', name: approved ? company.director : undefined })
 
   const section1: DocxBlock[] = [
@@ -141,6 +143,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const notes = [
       l.quantityNote,
       l.kVl !== 1 || l.kNc !== 1 || l.kM !== 1 ? `Hệ số VL ${l.kVl}, NC ${l.kNc}, máy ${l.kM}: ${l.adjustReason ?? ''}` : null,
+      l.kind === 'VAN_CHUYEN' ? transportFormula(l.transport) : null,
       l.source ? `Giá: ${l.source}` : null,
     ].filter((x): x is string => !!x)
     detailRows.push({

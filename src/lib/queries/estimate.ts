@@ -111,7 +111,10 @@ export function summarizeEstimate(e: LoadedEstimate, staleMonths: number) {
     vatRate: e.vatRate,
   })
   const lines = e.lines.map((l) => ({ ...l, comps: parseComponents(l.components) }))
-  const materials = materialSummary(lines.map((l) => ({ quantity: l.quantity, kVl: l.kVl, kNc: l.kNc, kM: l.kM, components: l.comps })))
+  // Dòng cước vận chuyển không phải vật tư: không đưa vào bảng tổng hợp vật tư, bù giá
+  const materials = materialSummary(
+    lines.filter((l) => l.kind !== 'VAN_CHUYEN').map((l) => ({ quantity: l.quantity, kVl: l.kVl, kNc: l.kNc, kM: l.kM, components: l.comps })),
+  )
 
   const unverified = new Set<string>()
   const tables = [e.laborTable, e.machineTable, e.materialTable]

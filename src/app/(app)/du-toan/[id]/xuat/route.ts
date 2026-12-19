@@ -7,6 +7,7 @@ import { estimateNumberLabel, loadEstimate, summarizeEstimate } from '@/lib/quer
 import { KIND_LABEL } from '@/lib/rules/estimate'
 import { formatDate } from '@/lib/rules/dates'
 import { buildXlsx, type XlsxRow, type XlsxSheet } from '@/lib/xlsx'
+import { transportFormula } from '@/lib/rules/transport'
 
 /** Tải dự toán dạng Excel: tổng hợp chi phí, chi tiết, tổng hợp vật tư (số đã làm tròn như trên phần mềm) */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -61,7 +62,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       ...lines.map(
         (l, i) =>
           ({
-            cells: [i + 1, l.code, [l.section, l.name, l.source ? `Giá: ${l.source}` : null].filter(Boolean).join(' - '), l.unit, l.quantity, l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM],
+            cells: [i + 1, l.code, [l.section, l.name, l.kind === 'VAN_CHUYEN' ? transportFormula(l.transport) : null, l.source ? `Giá: ${l.source}` : null].filter(Boolean).join(' - '), l.unit, l.quantity, l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM],
             styles: ['int', 'text', 'text', 'text', 'qty', 'money', 'money', 'money', 'money', 'money', 'money'],
           }) as XlsxRow,
       ),

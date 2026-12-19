@@ -9,6 +9,8 @@ import { Badge, Card, DescList, Notice, PageHeader, Table, Td, Th, buttonClass }
 import { ActionForm } from '@/components/action-form'
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/form'
 import { EstimateFields } from '@/components/estimate-fields'
+import { TransportFields } from '@/components/transport-fields'
+import { parseTransport } from '@/lib/rules/transport'
 import { History } from '@/components/history'
 import { formatDate, formatDateTime } from '@/lib/rules/dates'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
@@ -17,6 +19,7 @@ import { ESTIMATE_STATUS_LABEL, ESTIMATE_STATUS_TONE } from '@/lib/labels'
 import {
   addNormLine,
   addQuoteLine,
+  addTransportLine,
   approveEstimate,
   createQuoteFromEstimate,
   deleteLine,
@@ -57,6 +60,8 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
         }),
       ])
     : [null, [], []]
+  const vlMaterials = materials.filter((m) => m.kind === 'VL')
+  const transportTotal = lines.filter((l) => l.kind === 'VAN_CHUYEN').reduce((s, l) => s + l.amountVl, 0)
   const overheadLabel = e.overheadBase === 'NC' ? 'Chi phí chung (% chi phí nhân công)' : 'Chi phí chung (% chi phí trực tiếp)'
 
   return (
@@ -133,7 +138,8 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
                         <div className="text-sm">{l.name}</div>
                         {l.quantityNote && <div className="text-xs text-muted">Diễn giải KL: {l.quantityNote}</div>}
                         {(l.kVl !== 1 || l.kNc !== 1 || l.kM !== 1) && <div className="text-xs text-orange-700">Hệ số VL {l.kVl}, NC {l.kNc}, máy {l.kM}: {l.adjustReason}</div>}
-                        {l.source && <div className="text-xs text-muted">Nguồn giá: {l.source}</div>}
+                        {l.kind === 'VAN_CHUYEN' && <div className="text-xs text-muted">Cước vận chuyển, tính vào chi phí vật liệu</div>}
+                        {l.source && <div className="text-xs text-muted">{l.kind === 'VAN_CHUYEN' ? 'Nguồn đơn giá cước' : 'Nguồn giá'}: {l.source}</div>}
                         {l.norm && <div className="text-xs text-muted">{l.norm.normSet.code}{l.norm.normSet.referenceOnly ? ' (tham khảo)' : ''}</div>}
                         <details className="mt-1">
                           <summary className="cursor-pointer text-xs text-brand">Hao phí, đơn giá{canEdit ? ', sửa dòng' : ''}</summary>
@@ -148,7 +154,21 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
                               ))}
                             </tbody>
                           </table>
-                          {canEdit && (
+                          {canEdit && l.kind === 'VAN_CHUYEN' && (
+                            <div className="mt-3 space-y-2 rounded-lg border border-line p-3">
+                              <ActionForm action={updateLine.bind(null, l.id)} submitLabel="Lưu dòng cước" size="sm">
+                                <TransportFields
+                                  materials={vlMaterials}
+                                  value={(() => {
+                                    const params = parseTransport(l.transport)
+                                    return params ? { params, unit: l.unit, quantity: l.quantity, quantityNote: l.quantityNote, source: l.source, section: l.section } : undefined
+                                  })()}
+                                />
+                              </ActionForm>
+                              <ActionForm action={deleteLine.bind(null, l.id)} submitLabel="Xóa dòng" variant="ghost" size="sm" confirm="Xóa dòng này?" inline />
+                            </div>
+                          )}
+                          {canEdit && l.kind !== 'VAN_CHUYEN' && (
                             <div className="mt-3 space-y-2 rounded-lg border border-line p-3">
                               <ActionForm action={updateLine.bind(null, l.id)} submitLabel="Lưu dòng" size="sm">
                                 <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -236,6 +256,17 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
                 )}
               </Card>
               <div className="lg:col-span-2">
+                <Card title="Thêm cước vận chuyển vật liệu đến hiện trường">
+                  <ActionForm action={addTransportLine.bind(null, id)} submitLabel="Thêm dòng cước" size="sm">
+                    <p className="text-sm text-muted">
+                      Loại xe, cự ly, đơn giá cước biến động theo thị trường nên người lập nhập tay từng lần, ghi rõ nguồn. Đơn giá cước = đơn giá trọn gói, hoặc đơn giá theo km x cự ly,
+                      hoặc giá ca xe / (tải trọng x số chuyến mỗi ca); cộng bốc xếp nếu có; làm tròn đến đồng. Thành tiền cộng vào chi phí vật liệu (giá vật liệu đến hiện trường).
+                    </p>
+                    <TransportFields materials={vlMaterials} />
+                  </ActionForm>
+                </Card>
+              </div>
+              <div className="lg:col-span-2">
                 <Card title="Nhập khối lượng từ Excel">
                   <ActionForm action={importLines.bind(null, id)} submitLabel="Nhập khối lượng" size="sm">
                     <p className="text-sm text-muted">
@@ -257,7 +288,7 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
             <Table>
               <thead><tr><Th>Khoản mục</Th><Th>Cách tính</Th><Th className="text-right">Giá trị (đồng)</Th></tr></thead>
               <tbody>
-                <tr className="border-t border-line"><Td>Chi phí vật liệu (VL)</Td><Td className="text-sm text-muted">Cộng các dòng</Td><Td className="num text-right">{formatVnd(totals.vl)}</Td></tr>
+                <tr className="border-t border-line"><Td>Chi phí vật liệu (VL)</Td><Td className="text-sm text-muted">Cộng các dòng{transportTotal > 0 ? `, gồm cước vận chuyển ${formatVnd(transportTotal)}` : ''}</Td><Td className="num text-right">{formatVnd(totals.vl)}</Td></tr>
                 <tr className="border-t border-line"><Td>Chi phí nhân công (NC)</Td><Td className="text-sm text-muted">Cộng các dòng</Td><Td className="num text-right">{formatVnd(totals.nc)}</Td></tr>
                 <tr className="border-t border-line"><Td>Chi phí máy thi công (M)</Td><Td className="text-sm text-muted">Cộng các dòng</Td><Td className="num text-right">{formatVnd(totals.m)}</Td></tr>
                 <tr className="border-t border-line font-semibold"><Td>Chi phí trực tiếp (T)</Td><Td className="text-sm text-muted">VL + NC + M</Td><Td className="num text-right">{formatVnd(totals.direct)}</Td></tr>

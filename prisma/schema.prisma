@@ -1321,6 +1321,8 @@ model Estimate {
 enum EstimateLineKind {
   DINH_MUC
   BAO_GIA
+  /// Cước vận chuyển vật liệu đến hiện trường, thông số nhập tay (Ken chốt 19/12/2026)
+  VAN_CHUYEN
 }
 
 /// Dòng công tác. Hao phí, đơn giá chụp lại khi lưu (components); bảng giá đổi sau không làm đổi dự toán
@@ -1349,6 +1351,8 @@ model EstimateLine {
   priceTable   PriceTable?      @relation("EstimateLinePriceTable", fields: [priceTableId], references: [id])
   /// Nguồn giá (báo giá nhà cung cấp, số, ngày) với dòng báo giá
   source       String?
+  /// Dòng cước vận chuyển: { material, vehicle, distanceKm, method, rate, shiftPrice, capacity, tripsPerShift, loading, sourceCode, factor }
+  transport    Json?
   /// Đơn giá, thành tiền đã làm tròn đến đồng (Ken duyệt 18/12/2026)
   unitVl       Float            @default(0)
   unitNc       Float            @default(0)

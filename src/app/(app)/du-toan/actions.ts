@@ -9,7 +9,7 @@ import { can } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
 import { nextSeq } from '@/lib/counters'
 import { getCompany } from '@/lib/settings'
-import { bool, num, str, type ActionState } from '@/lib/action'
+import { bool, num, parseNumber, str, type ActionState } from '@/lib/action'
 import { visibleContract, visibleEstimate, visibleOpportunity } from '@/lib/queries/access'
 import { loadEstimate, normComponents, normWithComponents, priceLookup, repriceNormLines, summarizeEstimate } from '@/lib/queries/estimate'
 import { computeQuoteBroker } from '@/lib/queries/brokerage'
@@ -22,6 +22,7 @@ import {
   computeLine,
   ESTIMATE_COUNTER,
   formatEstimateNumber,
+  materialSummary,
   parseComponents,
   quoteLinesFromEstimate,
   ratesFromTables,
@@ -31,6 +32,15 @@ import {
 } from '@/lib/rules/estimate'
 import { VAT_RATES } from '@/lib/labels'
 import { matchImportRows, parseQuantitySheet } from '@/lib/rules/estimate-import'
+import {
+  TRANSPORT_METHODS,
+  TRANSPORT_SECTION,
+  transportLineName,
+  transportQuantity,
+  transportUnitPrice,
+  type TransportMethod,
+  type TransportParams,
+} from '@/lib/rules/transport'
 import { readXlsxFirstSheet, rowsFromPastedText, type ReadCell } from '@/lib/xlsx-read'
 
 function done(id: string, ok: string): ActionState {
@@ -296,6 +306,136 @@ export async function addQuoteLine(id: string, _prev: ActionState, fd: FormData)
   return done(id, `Đã thêm ${item.resource.name}`)
 }
 
+function decimalField(fd: FormData, name: string): number | null | 'invalid' {
+  const raw = str(fd, name)
+  if (!raw) return null
+  // Cùng cách đọc số với ô khối lượng: dấu chấm phân cách nghìn, dấu phẩy thập phân
+  const n = parseNumber(raw)
+  return n === null ? 'invalid' : n
+}
+
+/**
+ * Đọc thông số cước vận chuyển (Ken chốt 19/12/2026: người lập nhập tay loại xe, cự ly, đơn giá cước; không nạp sẵn số).
+ * Khối lượng: nhập trực tiếp, hoặc để trống và chọn vật liệu trong bảng tổng hợp để lấy khối lượng × hệ số đổi đơn vị.
+ */
+async function readTransport(estimateId: string, fd: FormData, excludeLineId?: string) {
+  const fields = ['distanceKm', 'rate', 'shiftPrice', 'capacity', 'tripsPerShift', 'loading', 'factor', 'quantity'] as const
+  const v: Record<(typeof fields)[number], number | null> = { distanceKm: null, rate: null, shiftPrice: null, capacity: null, tripsPerShift: null, loading: null, factor: null, quantity: null }
+  const labels: Record<(typeof fields)[number], string> = {
+    distanceKm: 'Cự ly',
+    rate: 'Đơn giá cước',
+    shiftPrice: 'Giá ca xe',
+    capacity: 'Tải trọng mỗi chuyến',
+    tripsPerShift: 'Số chuyến mỗi ca',
+    loading: 'Chi phí bốc xếp',
+    factor: 'Hệ số đổi đơn vị',
+    quantity: 'Khối lượng vận chuyển',
+  }
+  for (const f of fields) {
+    const n = decimalField(fd, f)
+    if (n === 'invalid') return { error: `${labels[f]} không phải là số` }
+    v[f] = n
+  }
+  const method = TRANSPORT_METHODS.find((m) => m === str(fd, 'method')) as TransportMethod | undefined
+  if (!method) return { error: 'Chọn cách tính cước' }
+  const vehicle = str(fd, 'vehicle')
+  if (!vehicle) return { error: 'Nhập loại xe' }
+  const source = str(fd, 'source')
+  if (!source) return { error: 'Ghi nguồn đơn giá cước (báo giá nhà xe, hợp đồng vận chuyển, bảng giá ca máy...)' }
+  if (v.distanceKm !== null && v.distanceKm <= 0) return { error: 'Cự ly phải lớn hơn 0' }
+  const factor = v.factor ?? 1
+  if (factor <= 0 || factor > 1000) return { error: 'Hệ số đổi đơn vị phải lớn hơn 0' }
+  const sourceCode = str(fd, 'sourceCode')
+  let material = str(fd, 'material')
+  let unit = str(fd, 'unit')
+  let quantity = v.quantity
+  let quantityNote = str(fd, 'quantityNote')
+  if (sourceCode) {
+    const lines = await prisma.estimateLine.findMany({ where: { estimateId, kind: { not: 'VAN_CHUYEN' }, ...(excludeLineId ? { id: { not: excludeLineId } } : {}) } })
+    const rows = materialSummary(lines.map((l) => ({ quantity: l.quantity, kVl: l.kVl, kNc: l.kNc, kM: l.kM, components: parseComponents(l.components) }))).filter(
+      (m) => m.kind === 'VL' && m.code === sourceCode,
+    )
+    if (!rows.length) return { error: `Vật liệu ${sourceCode} không có trong bảng tổng hợp của dự toán` }
+    const total = roundQuantity(rows.reduce((s, r) => s + r.quantity, 0))
+    material = material || rows[0].name
+    unit = unit || rows[0].unit
+    if (quantity === null) {
+      quantity = transportQuantity(total, factor)
+      if (!quantityNote) quantityNote = factor === 1 ? `${sourceCode}: ${String(total).replace('.', ',')} ${rows[0].unit}` : `${sourceCode}: ${String(total).replace('.', ',')} ${rows[0].unit} x ${String(factor).replace('.', ',')}`
+    }
+  }
+  if (!material) return { error: 'Nhập tên vật liệu vận chuyển hoặc chọn vật liệu trong bảng tổng hợp' }
+  if (!unit) return { error: 'Nhập đơn vị tính cước' }
+  if (quantity === null || quantity <= 0) return { error: 'Khối lượng vận chuyển phải lớn hơn 0' }
+  quantity = roundQuantity(quantity)
+  const params: TransportParams = {
+    material,
+    vehicle,
+    distanceKm: v.distanceKm,
+    method,
+    rate: v.rate,
+    shiftPrice: v.shiftPrice,
+    capacity: v.capacity,
+    tripsPerShift: v.tripsPerShift,
+    loading: v.loading ?? 0,
+    sourceCode,
+    factor,
+  }
+  const price = transportUnitPrice(params)
+  if ('error' in price) return { error: price.error }
+  const comps = [{ code: 'VC', name: `Cước vận chuyển ${material} (${price.formula})`, unit, kind: 'VL' as const, qty: 1, price: price.unit }]
+  const calc = computeLine(comps, quantity, { vl: 1, nc: 1, m: 1 })
+  return {
+    data: {
+      params,
+      name: transportLineName(params),
+      unit,
+      quantity,
+      quantityNote,
+      source,
+      comps,
+      calc,
+    },
+  }
+}
+
+/** Thêm dòng cước vận chuyển vật liệu đến hiện trường (tính vào chi phí vật liệu) */
+export async function addTransportLine(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const { e, error } = await editable(user, id)
+  if (!e) return { error }
+  const r = await readTransport(id, fd)
+  if (!r.data) return { error: r.error }
+  const d = r.data
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.estimateLine.aggregate({ where: { estimateId: id }, _max: { sortOrder: true } })
+    await tx.estimateLine.create({
+      data: {
+        estimateId: id,
+        sortOrder: (last._max.sortOrder ?? 0) + 1,
+        section: str(fd, 'section') ?? TRANSPORT_SECTION,
+        kind: 'VAN_CHUYEN',
+        code: 'VC',
+        name: d.name,
+        unit: d.unit,
+        quantity: d.quantity,
+        quantityNote: d.quantityNote,
+        components: d.comps,
+        transport: d.params,
+        source: d.source,
+        unitVl: d.calc.unitVl,
+        unitNc: 0,
+        unitM: 0,
+        amountVl: d.calc.amountVl,
+        amountNc: 0,
+        amountM: 0,
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'THEM_DONG', entity: 'Estimate', entityId: id, detail: `VC ${d.params.material} x ${d.quantity} ${d.unit}` })
+  })
+  return done(id, `Đã thêm cước vận chuyển ${d.params.material}`)
+}
+
 const IMPORT_FILE_LIMIT = 4 * 1024 * 1024
 
 /**
@@ -414,6 +554,7 @@ export async function updateLine(lineId: string, _prev: ActionState, fd: FormDat
   const user = await requireUser()
   const { line, error } = await editableLine(user, lineId)
   if (!line) return { error }
+  if (line.kind === 'VAN_CHUYEN') return updateTransportLine(user, line, fd)
   const quantity = readQuantity(fd)
   if (quantity === null) return { error: 'Khối lượng phải lớn hơn 0' }
   const coef = line.kind === 'DINH_MUC' ? readCoefficients(fd) : { k: { vl: 1, nc: 1, m: 1 }, reason: null }
@@ -441,6 +582,31 @@ export async function updateLine(lineId: string, _prev: ActionState, fd: FormDat
     await audit(tx, { userId: user.id, action: 'SUA_DONG', entity: 'Estimate', entityId: line.estimateId, detail: `${line.code} x ${quantity}` })
   })
   return done(line.estimateId, 'Đã lưu dòng')
+}
+
+async function updateTransportLine(user: SessionUser, line: { id: string; estimateId: string }, fd: FormData): Promise<ActionState> {
+  const r = await readTransport(line.estimateId, fd, line.id)
+  if (!r.data) return { error: r.error }
+  const d = r.data
+  await prisma.$transaction(async (tx) => {
+    await tx.estimateLine.update({
+      where: { id: line.id },
+      data: {
+        section: str(fd, 'section') ?? TRANSPORT_SECTION,
+        name: d.name,
+        unit: d.unit,
+        quantity: d.quantity,
+        quantityNote: d.quantityNote,
+        components: d.comps,
+        transport: d.params,
+        source: d.source,
+        unitVl: d.calc.unitVl,
+        amountVl: d.calc.amountVl,
+      },
+    })
+    await audit(tx, { userId: user.id, action: 'SUA_DONG', entity: 'Estimate', entityId: line.estimateId, detail: `VC ${d.params.material} x ${d.quantity} ${d.unit}` })
+  })
+  return done(line.estimateId, 'Đã lưu dòng cước vận chuyển')
 }
 
 export async function deleteLine(lineId: string): Promise<ActionState> {
@@ -517,7 +683,11 @@ export async function newVersion(id: string): Promise<ActionState> {
         status: 'NHAP',
         createdById: user.id,
         lines: {
-          create: lines.map(({ id: _lid, estimateId: _eid, components, ...l }) => ({ ...l, components: components as Prisma.InputJsonValue })),
+          create: lines.map(({ id: _lid, estimateId: _eid, components, transport, ...l }) => ({
+            ...l,
+            components: components as Prisma.InputJsonValue,
+            ...(transport === null ? {} : { transport: transport as Prisma.InputJsonValue }),
+          })),
         },
       },
     })
