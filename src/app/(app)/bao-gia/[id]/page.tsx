@@ -7,6 +7,7 @@ import { visibleQuote } from '@/lib/queries/access'
 import { Badge, ButtonLink, Card, DescList, Notice, PageHeader, Table, Td, Th, buttonClass } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { Field, Textarea } from '@/components/form'
+import { QuoteEstimateCard } from '@/components/estimate-links'
 import { History } from '@/components/history'
 import { QUOTE_STATUS_LABEL, ROLE_LABEL } from '@/lib/labels'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
@@ -123,6 +124,8 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
               ]}
             />
           </Card>
+
+          <QuoteEstimateCard user={user} quoteId={id} subtotal={q.subtotal} />
 
           <Card title="Lịch sử">
             <History entity="Quote" entityId={id} />

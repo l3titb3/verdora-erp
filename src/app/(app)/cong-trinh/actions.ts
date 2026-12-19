@@ -9,6 +9,7 @@ import { num, str, type ActionState } from '@/lib/action'
 import { visibleContract } from '@/lib/queries/access'
 import { instantToDateOnly, parseDateOnly, todayVN } from '@/lib/rules/dates'
 import { PROJECT_STEPS, belowSurvivalStandard, survivalRate } from '@/lib/rules/project'
+import { parseDecimal, roundQuantity } from '@/lib/rules/estimate'
 import { COST_CATEGORIES, costNeedsApproval, costNeedsChairReport } from '@/lib/rules/settlement'
 
 /** Công trình theo QT-KT-01: hợp đồng có mã công trình, đã ký */
@@ -146,6 +147,16 @@ export async function addProjectCost(contractId: string, _prev: ActionState, fd:
   if (!category || !(COST_CATEGORIES as readonly string[]).includes(category)) return { error: 'Chọn khoản mục chi phí' }
   if (!description) return { error: 'Nhập nội dung chi' }
   if (amount === null || amount <= 0) return { error: 'Nhập số tiền chi (chưa VAT)' }
+  // Gắn dòng công tác của dự toán định mức đã đổ vào công trình (không bắt buộc), kèm khối lượng thực tế
+  const estimateLineId = str(fd, 'estimateLineId')
+  const quantityRaw = str(fd, 'quantity')
+  const quantity = quantityRaw ? parseDecimal(quantityRaw) : null
+  if (estimateLineId) {
+    const line = budget?.estimateId ? await prisma.estimateLine.findFirst({ where: { id: estimateLineId, estimateId: budget.estimateId }, select: { id: true } }) : null
+    if (!line) return { error: 'Dòng công tác không thuộc dự toán của công trình' }
+  }
+  if (quantityRaw && (quantity === null || quantity <= 0)) return { error: 'Khối lượng thực tế phải lớn hơn 0' }
+  if (quantity !== null && !estimateLineId) return { error: 'Ghi khối lượng thực tế thì chọn dòng công tác' }
   // Chưa có dự toán được duyệt thì mọi khoản chi đều là chi ngoài dự toán
   const inBudget = budget?.status === 'DA_DUYET' && fd.get('inBudget') === 'on'
   const pending = costNeedsApproval({ inBudget, amount }) && !can.approveBudget(user)
@@ -153,6 +164,7 @@ export async function addProjectCost(contractId: string, _prev: ActionState, fd:
     await tx.projectCost.create({
       data: {
         contractId, date, category, description, amount, inBudget, docRef: str(fd, 'docRef'),
+        estimateLineId, quantity: quantity === null ? null : roundQuantity(quantity),
         status: pending ? 'CHO_DUYET' : 'DA_DUYET',
         createdById: user.id,
         approvedById: pending ? null : user.id,

@@ -112,10 +112,58 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   expect(xlsx.status()).toBe(200)
   expect(xlsx.headers()['content-type']).toContain('spreadsheetml')
 
+  // Giai đoạn 2: file Word theo chuẩn trình bày công ty
+  const word = await gd.request.get(`/du-toan/${id}/word`)
+  expect(word.status()).toBe(200)
+  expect(word.headers()['content-type']).toContain('wordprocessingml')
+  expect((await word.body()).subarray(0, 2).toString()).toBe('PK')
+
+  // Giai đoạn 2: bù chênh lệch giá vật liệu theo bảng giá mới (một vật liệu tăng 1.000 đồng)
+  const vl = [...comps.values()].find((c) => c.kind === 'VL' && c.price !== null && c.unit.trim() !== '%')!
+  await gd.goto('/du-toan/danh-muc?tab=bang-gia')
+  await gd.getByLabel(/^Tên bảng/).fill('Thử nghiệm bù giá - VL')
+  await gd.getByLabel(/^Loại/).selectOption('VAT_LIEU')
+  await gd.getByLabel(/^Ngày áp dụng/).fill('2026-12-01')
+  await gd.getByLabel('Bảng giá thử nghiệm (chỉ để kiểm tra phần mềm)').check()
+  await gd.getByRole('button', { name: 'Lập bảng giá' }).click()
+  await expect(gd.getByRole('heading', { level: 1 })).toHaveText('Thử nghiệm bù giá - VL')
+  await gd.getByLabel(/^Mỗi dòng: mã tài nguyên \| giá/).fill(`${vl.code} | ${String(vl.price! + 1000).replace('.', ',')}`)
+  await gd.getByRole('button', { name: 'Lưu giá' }).click()
+  await expect(gd.getByText('Đã lưu 1 dòng giá')).toBeVisible()
+  await gd.getByRole('button', { name: 'Duyệt bảng giá' }).click()
+  await expect(gd.getByText('Đã duyệt', { exact: true }).first()).toBeVisible()
+  await gd.goto(`/du-toan/${id}/bu-gia`)
+  const opt = await gd.locator('select[name="bang"] option', { hasText: 'Thử nghiệm bù giá - VL' }).getAttribute('value')
+  await gd.locator('select[name="bang"]').selectOption(opt!)
+  await gd.getByRole('button', { name: 'Tính bù giá' }).click()
+  const r4 = (n: number) => Math.round(n * 1e4) / 1e4
+  const vlQty = r4(picked.reduce((s, l) => s + r4(l.quantity) * (l.components.find((c) => c.code === vl.code)?.qty ?? 0), 0))
+  await expect(gd.getByRole('row', { name: /Chênh lệch bù/ })).toContainText(vnd(Math.round(vlQty * 1000)))
+  const adj = await gd.request.get(gd.url().replace('/bu-gia?', '/bu-gia/xuat?'))
+  expect(adj.status()).toBe(200)
+
   // 7. Đã duyệt: tạo phiên bản mới để sửa
   await gd.goto(url)
   await gd.getByRole('button', { name: 'Tạo phiên bản mới để sửa' }).click()
   await expect(gd.getByRole('heading', { level: 1 })).toHaveText(/\(lần 2\)/)
+
+  // Giai đoạn 2: nhập khối lượng từ Excel. Một dòng lỗi thì không nhập dòng nào; tệp mẫu chưa có dòng số liệu
+  const importForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Nhập khối lượng' }) })
+  const header = 'Hạng mục\tMã hiệu\tNội dung\tĐơn vị\tKhối lượng'
+  await importForm.getByLabel(/^Hoặc dán bảng/).fill(`${header}\nTuyến N1\t${picked[0].code}\t${picked[0].name}\t${picked[0].unit}\t1,5\n\tZZ.999\tKhông có\tm3\t2`)
+  await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
+  await expect(importForm.getByText(/ZZ\.999\): chưa có mã định mức hoặc hạng mục báo giá đã duyệt/)).toBeVisible()
+  await expect(gd.getByText('Công tác (2)')).toBeVisible()
+  await importForm.getByLabel(/^Hoặc dán bảng/).fill(`${header}\nTuyến N1\t${picked[0].code}\t${picked[0].name}\t${picked[0].unit}\t1,5\n\t${picked[1].code}\t${picked[1].name}\t${picked[1].unit}\t2`)
+  await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
+  await expect(importForm.getByText('Đã nhập 2 dòng.')).toBeVisible()
+  await expect(gd.getByText('Công tác (4)')).toBeVisible()
+  const template = await gd.request.get('/du-toan/mau-nhap-khoi-luong')
+  expect(template.status()).toBe(200)
+  await importForm.getByLabel(/^Hoặc dán bảng/).fill('')
+  await importForm.getByLabel(/^Tệp Excel/).setInputFiles({ name: 'mau.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: await template.body() })
+  await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
+  await expect(importForm.getByText(/Không có dòng nào có mã hiệu và khối lượng/)).toBeVisible()
 
   // 8. Nhân viên kinh doanh chỉ thấy dự toán mình lập, không nhập được định mức
   const nv = await as(browser, USERS.nv)

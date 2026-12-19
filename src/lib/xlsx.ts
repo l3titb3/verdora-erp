@@ -1,11 +1,12 @@
-import { crc32, deflateRawSync } from 'node:zlib'
+import { escapeXml, zip, type ZipEntry } from './ooxml'
 
 /**
  * Ghi tệp Excel (.xlsx, Office Open XML) tối giản, không cần thư viện ngoài:
  * chữ ghi thẳng trong ô (inline string), số giữ nguyên giá trị để Excel tính tiếp được.
  */
 export type XlsxCell = string | number | null | undefined
-export type XlsxStyle = 'text' | 'money' | 'int' | 'percent' | 'date'
+/** qty: số lẻ giữ nguyên (khối lượng 4 chữ số thập phân), không định dạng nghìn */
+export type XlsxStyle = 'text' | 'money' | 'int' | 'percent' | 'date' | 'qty'
 export type XlsxRowKind = 'normal' | 'title' | 'subtitle' | 'header' | 'total' | 'note'
 export type XlsxRow = { kind?: XlsxRowKind; cells: XlsxCell[]; styles?: XlsxStyle[] }
 export type XlsxSheet = { name: string; widths?: number[]; rows: XlsxRow[] }
@@ -25,15 +26,6 @@ const XF = {
   totalPercent: 10,
   note: 11,
 } as const
-
-function escapeXml(s: string): string {
-  return s
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
 
 function colName(i: number): string {
   let n = i + 1
@@ -57,7 +49,7 @@ function cellXf(kind: XlsxRowKind, style: XlsxStyle | undefined, isNumber: boole
   if (kind === 'header') return XF.header
   if (kind === 'note') return XF.note
   const total = kind === 'total'
-  if (!isNumber) return total ? XF.totalText : XF.normal
+  if (!isNumber || style === 'qty') return total ? XF.totalText : XF.normal
   if (style === 'percent') return total ? XF.totalPercent : XF.percent
   if (style === 'int') return total ? XF.totalInt : XF.int
   return total ? XF.totalMoney : XF.money
@@ -126,60 +118,6 @@ const STYLES_XML =
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>'
-
-type ZipEntry = { name: string; data: Buffer }
-
-/** Đóng gói zip (nén deflate), đủ cho định dạng Office Open XML */
-function zip(entries: ZipEntry[]): Buffer {
-  const locals: Buffer[] = []
-  const centrals: Buffer[] = []
-  let offset = 0
-  // Thời điểm cố định 01/01/2026 00:00 (định dạng DOS) để tệp sinh ra ổn định
-  const dosTime = 0
-  const dosDate = ((2026 - 1980) << 9) | (1 << 5) | 1
-  for (const e of entries) {
-    const name = Buffer.from(e.name, 'utf8')
-    const compressed = deflateRawSync(e.data)
-    const crc = crc32(e.data) >>> 0
-    const local = Buffer.alloc(30)
-    local.writeUInt32LE(0x04034b50, 0)
-    local.writeUInt16LE(20, 4)
-    local.writeUInt16LE(0x0800, 6) // tên tệp UTF-8
-    local.writeUInt16LE(8, 8) // deflate
-    local.writeUInt16LE(dosTime, 10)
-    local.writeUInt16LE(dosDate, 12)
-    local.writeUInt32LE(crc, 14)
-    local.writeUInt32LE(compressed.length, 18)
-    local.writeUInt32LE(e.data.length, 22)
-    local.writeUInt16LE(name.length, 26)
-    local.writeUInt16LE(0, 28)
-    locals.push(local, name, compressed)
-
-    const central = Buffer.alloc(46)
-    central.writeUInt32LE(0x02014b50, 0)
-    central.writeUInt16LE(20, 4)
-    central.writeUInt16LE(20, 6)
-    central.writeUInt16LE(0x0800, 8)
-    central.writeUInt16LE(8, 10)
-    central.writeUInt16LE(dosTime, 12)
-    central.writeUInt16LE(dosDate, 14)
-    central.writeUInt32LE(crc, 16)
-    central.writeUInt32LE(compressed.length, 20)
-    central.writeUInt32LE(e.data.length, 24)
-    central.writeUInt16LE(name.length, 28)
-    central.writeUInt32LE(offset, 42)
-    centrals.push(central, name)
-    offset += local.length + name.length + compressed.length
-  }
-  const centralSize = centrals.reduce((s, b) => s + b.length, 0)
-  const end = Buffer.alloc(22)
-  end.writeUInt32LE(0x06054b50, 0)
-  end.writeUInt16LE(entries.length, 8)
-  end.writeUInt16LE(entries.length, 10)
-  end.writeUInt32LE(centralSize, 12)
-  end.writeUInt32LE(offset, 16)
-  return Buffer.concat([...locals, ...centrals, end])
-}
 
 export function buildXlsx(sheets: XlsxSheet[], meta: { title?: string; creator?: string } = {}): Buffer {
   const names = new Set<string>()

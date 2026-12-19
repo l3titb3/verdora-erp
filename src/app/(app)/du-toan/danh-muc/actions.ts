@@ -78,6 +78,12 @@ export async function saveResources(_prev: ActionState, fd: FormData): Promise<A
   const existing = await prisma.costResource.findMany({ where: { code: { in: rows.map((r) => r.code) } } })
   const conflict = existing.find((e) => rows.some((r) => r.code === e.code && r.kind !== e.kind))
   if (conflict) return { error: `Mã ${conflict.code} đã có với loại ${conflict.kind}` }
+  // Đổi đơn vị của tài nguyên đã nằm trong định mức đã duyệt làm sai nghĩa hao phí: phải lập mã tài nguyên mới
+  const unitChanged = existing.filter((e) => rows.some((r) => r.code === e.code && r.unit !== e.unit)).map((e) => e.id)
+  if (unitChanged.length) {
+    const locked = await prisma.normComponent.findFirst({ where: { resourceId: { in: unitChanged }, norm: { status: 'DA_DUYET' } }, select: { resource: { select: { code: true } } } })
+    if (locked) return { error: `Tài nguyên ${locked.resource.code} đã dùng trong định mức đã duyệt, không đổi được đơn vị` }
+  }
   await prisma.$transaction(async (tx) => {
     for (const r of rows) await tx.costResource.upsert({ where: { code: r.code }, create: r, update: { name: r.name, unit: r.unit } })
     await audit(tx, { userId: user.id, action: 'NHAP_TAI_NGUYEN', entity: 'CostResource', entityId: '-', detail: `${rows.length} dòng` })
@@ -107,6 +113,7 @@ export async function createNorm(_prev: ActionState, fd: FormData): Promise<Acti
   const name = str(fd, 'name')
   const unit = str(fd, 'unit')
   if (!normSetId || !code || !name || !unit) return { error: 'Nhập đủ bộ định mức, mã hiệu, tên công tác, đơn vị' }
+  if (!(await prisma.normSet.findUnique({ where: { id: normSetId }, select: { id: true } }))) return { error: 'Bộ định mức không tồn tại' }
   if (await prisma.norm.findUnique({ where: { normSetId_code: { normSetId, code } } })) return { error: `Mã ${code} đã có trong bộ định mức này` }
   const c = await readNormComponents(str(fd, 'components') ?? '')
   if (!c.components) return { error: c.error }
@@ -253,10 +260,13 @@ export async function savePriceItems(id: string, _prev: ActionState, fd: FormDat
 export async function deletePriceItem(itemId: string): Promise<ActionState> {
   const user = await requireUser()
   if (!can.manageNorms(user)) return { error: NO_RIGHT }
-  const item = await prisma.priceItem.findUnique({ where: { id: itemId }, include: { priceTable: true } })
+  const item = await prisma.priceItem.findUnique({ where: { id: itemId }, include: { priceTable: true, resource: { select: { code: true } } } })
   if (!item) return { error: 'Dòng giá không tồn tại' }
   if (item.priceTable.status === 'DA_DUYET') return { error: 'Bảng giá đã duyệt bị khóa' }
-  await prisma.priceItem.delete({ where: { id: itemId } })
+  await prisma.$transaction(async (tx) => {
+    await tx.priceItem.delete({ where: { id: itemId } })
+    await audit(tx, { userId: user.id, action: 'XOA_GIA', entity: 'PriceTable', entityId: item.priceTableId, detail: item.resource.code })
+  })
   refresh(`/du-toan/danh-muc/bang-gia/${item.priceTableId}`)
   return { ok: 'Đã xóa dòng giá' }
 }

@@ -121,6 +121,8 @@ export async function saveContract(contractId: string | null, _prev: ActionState
       data: { ...data, ...broker, number: formatContractNumber(data.type, seq, year, customer.shortName || customer.code), year, seq, quoteId, signerLevel, ownerId, createdById: user.id },
     })
     await audit(tx, { userId: user.id, action: 'TAO', entity: 'Contract', entityId: c.id, detail: c.number })
+    // Dự toán định mức đã lập báo giá này: gắn sang hợp đồng mới (giai đoạn 2, liên kết báo giá - hợp đồng)
+    if (quoteId) await tx.estimate.updateMany({ where: { quoteId, contractId: null }, data: { contractId: c.id } })
     return c
   })
   redirect(`/hop-dong/${created.id}`)

@@ -19,6 +19,7 @@ import { cn } from '@/lib/cn'
 import { BrokerageCard } from './brokerage-card'
 import { ProjectCard } from './project-card'
 import { BudgetCard } from './budget-card'
+import { EstimateLinksCard } from '@/components/estimate-links'
 import { approveContract, assignRoles, cancelContract, completeContract, liquidateContract, proposeContract, returnContract, reviewContract, submitContract, waiveAdvance } from '../actions'
 import { addReceivable } from '../../cong-no/actions'
 
@@ -137,6 +138,7 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
 
           <ProjectCard contractId={id} user={user} />
           <BudgetCard contractId={id} user={user} />
+          <EstimateLinksCard user={user} where={{ OR: [{ contractId: id }, ...(c.quoteId ? [{ quoteId: c.quoteId }] : [])] }} newHref={`/du-toan/moi?contractId=${id}`} />
 
           {c.status !== 'HUY' && (
             <Card title="Biểu mẫu in (bộ biểu mẫu VERDORA v5)">

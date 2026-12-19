@@ -30,6 +30,9 @@ const ACTION_LABEL: Record<string, string> = {
   LAP_BAO_GIA: 'Lập báo giá từ dự toán',
   DO_NGAN_SACH: 'Đổ chi phí vào dự toán công trình',
   NHAP_GIA: 'Nhập giá',
+  NHAP_EXCEL: 'Nhập khối lượng từ Excel',
+  GAN_LIEN_KET: 'Gắn cơ hội, hợp đồng',
+  XOA_GIA: 'Xóa dòng giá',
   XOA: 'Xóa',
 }
 
