@@ -3,13 +3,15 @@ import type { Prisma } from '@prisma/client'
 import { requireUser } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { can, estimateScope } from '@/lib/permissions'
-import { Badge, ButtonLink, Card, EmptyState, Notice, PageHeader, Table, Td, Th } from '@/components/ui'
+import { Badge, ButtonLink, Card, EmptyState, Notice, PageHeader, Table, Td, Th, buttonClass } from '@/components/ui'
 import { Input } from '@/components/form'
 import { formatDate } from '@/lib/rules/dates'
 import { formatVnd } from '@/lib/rules/money'
 import { estimateTotals } from '@/lib/rules/estimate'
 import { ESTIMATE_STATUS_LABEL, ESTIMATE_STATUS_TONE } from '@/lib/labels'
 import { estimateNumberLabel } from '@/lib/queries/estimate'
+import { ActionForm } from '@/components/action-form'
+import { archiveEstimate, deleteEstimate, unarchiveEstimate } from './actions'
 
 export const metadata = { title: 'Dự toán theo định mức' }
 
@@ -30,8 +32,18 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
       lines: { select: { amountVl: true, amountNc: true, amountM: true } },
       opportunity: { select: { customer: { select: { name: true } } } },
       contract: { select: { number: true } },
+      _count: { select: { budgets: true } },
     },
   })
+  // Cùng điều kiện với nút ở trang dự toán (estimate-view.ts) và kiểm tra lại trong từng thao tác
+  const rowActions = (e: (typeof rows)[number]) => {
+    const owner = can.estimate(user) && can.editEstimate(user, e)
+    return {
+      remove: owner && e.status === 'NHAP' && !e.quoteId && e._count.budgets === 0,
+      archive: owner && !e.archivedAt && (e.status === 'DA_DUYET' || e.status === 'THAY_THE'),
+      unarchive: !!e.archivedAt && (can.approveEstimate(user) || e.archivedById === user.id),
+    }
+  }
   return (
     <>
       <PageHeader
@@ -46,7 +58,7 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
       />
       <div className="mb-4">
         <Notice tone="indigo">
-          Chỉ dùng định mức và bảng giá đã được Giám đốc duyệt. Đơn giá, thành tiền làm tròn đến đồng ở từng dòng; khối lượng 4 chữ số thập phân. Dự toán đã duyệt muốn sửa thì tạo phiên bản mới.
+          Chỉ dùng định mức và bảng giá đã được Giám đốc duyệt. Đơn giá, thành tiền làm tròn đến đồng ở từng dòng; khối lượng 4 chữ số thập phân. Dự toán đã duyệt muốn sửa thì tạo phiên bản mới. Số liệu lưu ngay khi bấm nút Lưu ở từng mục. Xóa: dự toán nháp chưa lập báo giá. Lưu trữ: dự toán đã duyệt hoặc đã thay thế (ẩn khỏi danh sách, xem ở "Đã lưu trữ").
         </Notice>
       </div>
       <form className="mb-4 flex flex-wrap items-center gap-2" action="/du-toan">
@@ -59,7 +71,7 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
         {rows.length ? (
           <Table>
             <thead>
-              <tr><Th>Số</Th><Th>Công trình</Th><Th>Ngày lập</Th><Th className="text-right">Tổng cộng (gồm VAT)</Th><Th>Trạng thái</Th><Th>Người lập</Th></tr>
+              <tr><Th>Số</Th><Th>Công trình</Th><Th>Ngày lập</Th><Th className="text-right">Tổng cộng (gồm VAT)</Th><Th>Trạng thái</Th><Th>Người lập</Th><Th>Thao tác</Th></tr>
             </thead>
             <tbody>
               {rows.map((e) => {
@@ -78,6 +90,20 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
                       {e.archivedAt && <div className="mt-1"><Badge tone="gray">Đã lưu trữ</Badge></div>}
                     </Td>
                     <Td className="text-sm">{e.createdBy.name}</Td>
+                    <Td>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Link href={`/du-toan/${e.id}`} className={buttonClass('secondary', 'sm')}>Mở</Link>
+                        {rowActions(e).archive && (
+                          <ActionForm action={archiveEstimate.bind(null, e.id)} submitLabel="Lưu trữ" variant="secondary" size="sm" inline confirm={`Lưu trữ dự toán ${estimateNumberLabel(e)}? Dự toán ẩn khỏi danh sách đang dùng, chỉ xem được; mở lại khi cần.`} />
+                        )}
+                        {rowActions(e).unarchive && <ActionForm action={unarchiveEstimate.bind(null, e.id)} submitLabel="Mở lại" variant="secondary" size="sm" inline />}
+                        {rowActions(e).remove && (
+                          <ActionForm action={deleteEstimate.bind(null, e.id)} submitLabel="Xóa" variant="danger" size="sm" inline confirm={`Xóa hẳn dự toán nháp ${estimateNumberLabel(e)} cùng toàn bộ hạng mục, công tác? Không khôi phục được.`}>
+                            <input type="hidden" name="ve" value="danh-sach" />
+                          </ActionForm>
+                        )}
+                      </div>
+                    </Td>
                   </tr>
                 )
               })}
