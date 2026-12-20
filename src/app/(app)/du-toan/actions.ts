@@ -44,6 +44,7 @@ import {
 import { expandTemplate, findTemplate } from '@/lib/rules/estimate-templates'
 import { INVESTOR_COST_KEYS, INVESTOR_COST_LABEL } from '@/lib/rules/estimate-pricing'
 import { QUICK_LEVELS } from '@/lib/rules/quick-price'
+import { parseQuoteDoc, QUOTE_BASES, QUOTE_MODES, QUOTE_STEPS, type QuoteBasis, type QuoteMode, type QuoteStep } from '@/lib/rules/estimate-quote'
 import { readXlsxFirstSheet, rowsFromPastedText, type ReadCell } from '@/lib/xlsx-read'
 
 function done(_id: string, ok: string): ActionState {
@@ -713,11 +714,12 @@ export async function newVersion(id: string): Promise<ActionState> {
     prisma.estimateItem.findMany({ where: { estimateId: id }, orderBy: { sortOrder: 'asc' } }),
   ])
   const created = await prisma.$transaction(async (tx) => {
-    const { id: _id, createdAt: _c, updatedAt: _u, approvedAt: _a, approvedById: _b, quoteId: _q, investorCosts, ...rest } = e
+    const { id: _id, createdAt: _c, updatedAt: _u, approvedAt: _a, approvedById: _b, quoteId: _q, investorCosts, quoteDoc, ...rest } = e
     const n = await tx.estimate.create({
       data: {
         ...rest,
         ...(investorCosts === null ? {} : { investorCosts: investorCosts as Prisma.InputJsonValue }),
+        ...(quoteDoc === null ? {} : { quoteDoc: quoteDoc as Prisma.InputJsonValue }),
         version: e.version + 1,
         previousId: id,
         status: 'NHAP',
@@ -1067,6 +1069,53 @@ export async function savePricingOptions(id: string, _prev: ActionState, fd: For
     await audit(tx, { userId: user.id, action: 'SUA_THONG_SO_GIA', entity: 'Estimate', entityId: id, detail: `${segmentId ?? 'mặc định'} ${level}` })
   })
   return done(id, 'Đã lưu thông số giá bán')
+}
+
+/**
+ * Báo giá gửi khách (Ken yêu cầu 21/12/2026): mức giá, cách trình bày, nội dung đầu thư, ghi chú. Không làm đổi dự toán
+ * nên sửa được cả khi dự toán đã duyệt. Tổng giá nhập tay lưu theo phạm vi (cả công trình hoặc từng hạng mục).
+ */
+export async function saveQuoteDoc(id: string, scopeKey: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const e = await visibleEstimate(user, id)
+  if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
+  if (scopeKey !== 'ALL' && !(await prisma.estimateItem.findFirst({ where: { id: scopeKey, estimateId: id }, select: { id: true } }))) return { error: 'Hạng mục không thuộc dự toán này' }
+  const basis = str(fd, 'basis') ?? 'RECOMMENDED'
+  const mode = str(fd, 'mode') ?? 'LINE'
+  const step = Number(str(fd, 'step') ?? '100')
+  if (!(QUOTE_BASES as readonly string[]).includes(basis)) return { error: 'Mức giá không hợp lệ' }
+  if (!(QUOTE_MODES as readonly string[]).includes(mode)) return { error: 'Cách trình bày không hợp lệ' }
+  if (!(QUOTE_STEPS as readonly number[]).includes(step)) return { error: 'Bước làm tròn đơn giá không hợp lệ' }
+  const manualRaw = decimalField(fd, 'manualAmount')
+  if (manualRaw === 'invalid' || (typeof manualRaw === 'number' && manualRaw <= 0)) return { error: 'Tổng giá nhập tay không hợp lệ' }
+  if (basis === 'MANUAL' && manualRaw === null) return { error: 'Nhập tổng giá chưa VAT cho phạm vi này' }
+  const old = await prisma.estimate.findUniqueOrThrow({ where: { id }, select: { quoteDoc: true } })
+  const prev = parseQuoteDoc(old.quoteDoc)
+  const manual = { ...prev.manual }
+  if (manualRaw === null) delete manual[scopeKey]
+  else manual[scopeKey] = roundVnd(manualRaw)
+  const doc = {
+    basis: basis as QuoteBasis,
+    manual,
+    mode: mode as QuoteMode,
+    step: step as QuoteStep,
+    roundTotal: bool(fd, 'roundTotal'),
+    subtitle: str(fd, 'subtitle'),
+    recipient: str(fd, 'recipient'),
+    project: str(fd, 'project'),
+    location: str(fd, 'location'),
+    number: str(fd, 'number'),
+    intro: str(fd, 'intro'),
+    notes: str(fd, 'notes'),
+    contactName: str(fd, 'contactName'),
+    contactPhone: str(fd, 'contactPhone'),
+  }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: { quoteDoc: doc } })
+    await audit(tx, { userId: user.id, action: 'SUA_BAO_GIA_GUI_KHACH', entity: 'Estimate', entityId: id, detail: `${basis}${manualRaw !== null ? ` ${roundVnd(manualRaw)}` : ''} ${mode} ${step}` })
+  })
+  return done(id, 'Đã lưu thông số báo giá')
 }
 
 /** Tổng mức đầu tư tham khảo: các khoản ngoài chi phí xây dựng nhập tay, ghi căn cứ */

@@ -343,3 +343,101 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await kt.goto('/du-toan')
   await expect(myRow(kt).getByRole('button')).toHaveCount(0)
 })
+
+test('nạp sẵn danh mục file 11.11, duyệt hàng loạt, lập báo giá gửi khách từng hạng mục, tải Word', async ({ browser }) => {
+  const gd = await as(browser, USERS.gd)
+
+  // 1. Nạp danh mục mẫu: AB.25123 đã có từ bài kiểm thử trước nên bỏ qua; chạy lại không nạp thêm
+  await gd.goto('/du-toan/danh-muc?tab=dinh-muc')
+  await gd.getByRole('button', { name: 'Nạp danh mục mẫu' }).click()
+  await expect(gd.getByText(/Đã nạp \d+ tài nguyên, 17 mã định mức, 4 bảng giá \(nháp\)/)).toBeVisible()
+  await gd.getByRole('button', { name: 'Nạp danh mục mẫu' }).click()
+  await expect(gd.getByText('Danh mục đã nạp từ trước, không có gì mới')).toBeVisible()
+  await expect(gd.locator('tr').filter({ hasText: 'AI.11911' })).toContainText('Nháp')
+
+  // 2. Giám đốc duyệt hàng loạt định mức, bảng giá nháp
+  await gd.goto('/du-toan/danh-muc?tab=dinh-muc')
+  await gd.getByRole('button', { name: 'Duyệt tất cả mã nháp' }).click()
+  await expect(gd.getByText(/Đã duyệt \d+ mã định mức/)).toBeVisible()
+  await expect(gd.locator('tr').filter({ hasText: 'AI.11911' })).toContainText('Đã duyệt')
+  await gd.goto('/du-toan/danh-muc?tab=bang-gia')
+  await gd.getByRole('button', { name: 'Duyệt tất cả bảng nháp' }).click()
+  await expect(gd.getByText(/Đã duyệt \d+ bảng giá/)).toBeVisible()
+
+  // 3. Dự toán dùng bảng giá nạp sẵn, 2 hạng mục, dán khối lượng (cây theo tên nguyên văn file, mã "BG")
+  await gd.goto('/du-toan/moi')
+  await gd.getByLabel(/^Tên công trình/).fill('Báo giá gửi khách - kiểm thử')
+  for (const [label, name] of [
+    [/^Bảng giá nhân công/, 'Giá nhân công theo hồ sơ dự toán KCN Dốc Đá Trắng'],
+    [/^Bảng giá ca máy/, 'Giá ca máy theo hồ sơ dự toán KCN Dốc Đá Trắng'],
+    [/^Bảng giá vật liệu/, 'Giá vật liệu đến hiện trường KCN Dốc Đá Trắng'],
+  ] as const) {
+    const select = gd.getByLabel(label)
+    const value = await select.locator('option', { hasText: name }).getAttribute('value')
+    await select.selectOption(value!)
+  }
+  await gd.getByRole('button', { name: 'Lưu và thêm công tác' }).click()
+  await expect(gd).toHaveURL(/\/du-toan\/[^/]+\/hang-muc$/)
+  const id = gd.url().split('/').at(-2)!
+  const itemForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Thêm hạng mục' }) })
+  for (const name of ['Tuyến N1', 'Tuyến D2']) {
+    await itemForm.getByLabel(/^Tên hạng mục/).fill(name)
+    await itemForm.getByRole('button', { name: 'Thêm hạng mục' }).click()
+    await expect(gd.getByText(`Đã thêm hạng mục ${name}`)).toBeVisible()
+  }
+  const header = 'Hạng mục\tMã hiệu\tNội dung\tĐơn vị\tKhối lượng'
+  for (const [item, rows] of [
+    ['Tuyến N1', `Hố trồng\tAB.25123\tĐào hố\t100m3\t0,4027\nCây trồng\tBG\tCây Chà Là ĐK20-25CM,H=3-4M\tcây\t10`],
+    ['Tuyến D2', `Hố trồng\tAB.25123\tĐào hố\t100m3\t0,1\nCây trồng\tBG\tcọc chống cây\tcọc\t40`],
+  ]) {
+    await gd.goto(`/du-toan/${id}/hang-muc`)
+    const importForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Nhập khối lượng' }) })
+    const sel = importForm.getByLabel(/^Hạng mục/)
+    await sel.selectOption(await sel.locator('option', { hasText: item }).getAttribute('value') as string)
+    await importForm.getByLabel(/^Hoặc dán bảng/).fill(`${header}\n${rows}`)
+    await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
+    await expect(importForm.getByText('Đã nhập 2 dòng.')).toBeVisible()
+  }
+
+  // 4. Báo giá gửi khách: hạng mục Tuyến N1, tổng giá nhập tay 330.000.000 đ chưa VAT, đơn giá làm tròn trăm đồng;
+  // đào hố đơn vị 100m3 hiện theo m3 cho khách (0,4027 x 100 = 40,27 m3)
+  // Giá vốn N1: đào hố 0,4027 x (1.003.491 + 1.503.682) làm tròn từng phần = 404.106 + 605.533; cây 10 x 26.400.000
+  const costN1 = 404_106 + 605_533 + 264_000_000
+  await gd.goto(`/du-toan/${id}/bao-gia-gui-khach`)
+  await expect(gd.getByRole('heading', { name: /Báo giá gửi khách/ })).toBeVisible()
+  await gd.getByRole('link', { name: 'Hạng mục: Tuyến N1' }).click()
+  await expect(gd).toHaveURL(/hm=/)
+  await gd.getByLabel(/^Mức giá chưa VAT/).selectOption('MANUAL')
+  await gd.getByLabel(/^Tổng giá nhập tay/).fill('330.000.000')
+  await gd.getByLabel(/^Làm tròn đơn giá/).selectOption('100')
+  await gd.getByRole('button', { name: 'Lưu và xem trước' }).click()
+  await expect(gd.getByText('Đã lưu thông số báo giá')).toBeVisible()
+  const k = 330_000_000 / costN1
+  const treeUnit = Math.round((26_400_000 * k) / 100) * 100
+  const holeUnit = Math.round(((404_106 + 605_533) / 40.27) * k / 100) * 100
+  const subtotal = treeUnit * 10 + Math.round(40.27 * holeUnit)
+  const vat = Math.round(subtotal * 0.08)
+  await expect(gd.locator('tr').filter({ hasText: 'Cây Chà Là' })).toContainText(vnd(treeUnit))
+  await expect(gd.locator('tr').filter({ hasText: 'AB.25123' })).toContainText('40,27')
+  await expect(gd.locator('tr').filter({ hasText: 'Cộng (chưa thuế GTGT)' })).toContainText(vnd(subtotal))
+  await expect(gd.locator('tr').filter({ hasText: 'Tổng cộng (đã bao gồm thuế GTGT)' })).toContainText(vnd(subtotal + vat))
+  await expect(gd.locator('tr').filter({ hasText: 'Làm tròn' })).toContainText(vnd(Math.round((subtotal + vat) / 1000) * 1000))
+  await expect(gd.getByText(/Dự toán chưa được Giám đốc duyệt/)).toBeVisible()
+  const hm = new URL(gd.url()).searchParams.get('hm')
+  const word = await gd.request.get(`/du-toan/${id}/bao-gia-gui-khach/word?hm=${hm}`)
+  expect(word.status()).toBe(200)
+  expect(word.headers()['content-type']).toContain('wordprocessingml')
+  expect((await word.body()).subarray(0, 2).toString()).toBe('PK')
+
+  // Cả công trình: chưa nhập tổng giá tay thì báo; chọn lại giá khuyến nghị: có tiêu đề từng hạng mục; Word tải được
+  await gd.getByRole('link', { name: 'Cả công trình' }).click()
+  await expect(gd.getByText('Chưa nhập tổng giá chưa VAT cho phạm vi này.')).toBeVisible()
+  expect((await gd.request.get(`/du-toan/${id}/bao-gia-gui-khach/word`)).status()).toBe(400)
+  await gd.getByLabel(/^Mức giá chưa VAT/).selectOption('RECOMMENDED')
+  await gd.getByRole('button', { name: 'Lưu và xem trước' }).click()
+  await expect(gd.getByText('Đã lưu thông số báo giá')).toBeVisible()
+  await expect(gd.locator('tr').filter({ hasText: 'Tuyến D2' }).first()).toBeVisible()
+  await expect(gd.locator('tr').filter({ hasText: 'cọc chống cây' })).toBeVisible()
+  const all = await gd.request.get(`/du-toan/${id}/bao-gia-gui-khach/word`)
+  expect(all.status()).toBe(200)
+})
