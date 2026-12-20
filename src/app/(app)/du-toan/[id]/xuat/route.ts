@@ -8,8 +8,9 @@ import { KIND_LABEL } from '@/lib/rules/estimate'
 import { formatDate } from '@/lib/rules/dates'
 import { buildXlsx, type XlsxRow, type XlsxSheet } from '@/lib/xlsx'
 import { transportFormula } from '@/lib/rules/transport'
+import { groupByItem, itemSummaries } from '@/lib/rules/estimate-pricing'
 
-/** Tải dự toán dạng Excel: tổng hợp chi phí, chi tiết, tổng hợp vật tư (số đã làm tròn như trên phần mềm) */
+/** Tải dự toán dạng Excel: tổng hợp chi phí, tổng hợp theo hạng mục, chi tiết nhóm theo hạng mục, tổng hợp vật tư (số đã làm tròn như trên phần mềm) */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser()
   if (!user) return new Response('Chưa đăng nhập', { status: 401 })
@@ -26,6 +27,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     { kind: 'note', cells: [`Ngày lập ${formatDate(e.estimateDate)}${e.status === 'DA_DUYET' ? '' : ' - BẢN NHÁP, CHƯA DUYỆT'}`] },
   ]
   const base = e.overheadBase === 'NC' ? 'NC' : 'T'
+  const rates = { overheadBase: base, overheadRate: e.overheadRate, undefinedRate: e.undefinedRate, profitRate: e.profitRate, campRate: e.campRate, vatRate: e.vatRate } as const
+  const lineRow = (l: (typeof lines)[number], stt: number): XlsxRow => ({
+    cells: [stt, l.code, [l.section, l.name, l.kind === 'VAN_CHUYEN' ? transportFormula(l.transport) : null, l.source ? `Giá: ${l.source}` : null].filter(Boolean).join(' - '), l.unit, l.quantity, l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM],
+    styles: ['int', 'text', 'text', 'text', 'qty', 'money', 'money', 'money', 'money', 'money', 'money'],
+  })
+  // Có hạng mục: dòng tiêu đề từng hạng mục kèm cộng VL, NC, máy; STT chạy liên tục
+  const detailBody = (): XlsxRow[] => {
+    if (!e.items.length) return lines.map((l, i) => lineRow(l, i + 1))
+    const out: XlsxRow[] = []
+    let stt = 0
+    for (const g of groupByItem(e.items, lines).filter((x) => x.lines.length)) {
+      const s = g.lines.reduce((a, l) => ({ vl: a.vl + l.amountVl, nc: a.nc + l.amountNc, m: a.m + l.amountM }), { vl: 0, nc: 0, m: 0 })
+      out.push({ kind: 'total', cells: ['', '', `Hạng mục: ${g.name}`, '', '', '', '', '', s.vl, s.nc, s.m], styles: ['text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'money', 'money', 'money'] })
+      for (const l of g.lines) out.push(lineRow(l, ++stt))
+    }
+    return out
+  }
   const sum: XlsxSheet = {
     name: 'Tong hop',
     widths: [6, 60, 40, 18],
@@ -59,13 +77,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     rows: [
       ...head,
       { kind: 'header', cells: ['STT', 'Mã hiệu', 'Nội dung công việc', 'ĐVT', 'Khối lượng', 'Đơn giá VL', 'Đơn giá NC', 'Đơn giá máy', 'Thành tiền VL', 'Thành tiền NC', 'Thành tiền máy'] },
-      ...lines.map(
-        (l, i) =>
-          ({
-            cells: [i + 1, l.code, [l.section, l.name, l.kind === 'VAN_CHUYEN' ? transportFormula(l.transport) : null, l.source ? `Giá: ${l.source}` : null].filter(Boolean).join(' - '), l.unit, l.quantity, l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM],
-            styles: ['int', 'text', 'text', 'text', 'qty', 'money', 'money', 'money', 'money', 'money', 'money'],
-          }) as XlsxRow,
-      ),
+      ...detailBody(),
       { kind: 'total', cells: ['', '', 'Cộng', '', '', '', '', '', totals.vl, totals.nc, totals.m], styles: ['text', 'text', 'text', 'text', 'text', 'text', 'text', 'text', 'money', 'money', 'money'] },
     ],
   }
@@ -78,7 +90,26 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       ...materials.map((m) => ({ cells: [KIND_LABEL[m.kind], m.code, m.name, m.unit, m.quantity, m.price, m.amount], styles: ['text', 'text', 'text', 'text', 'qty', 'money', 'money'] }) as XlsxRow),
     ],
   }
-  const file = buildXlsx([sum, detail, mat], { title: `Dự toán ${label}`, creator: company.name })
+  const byItem: XlsxSheet | null = e.items.length
+    ? {
+        name: 'Hang muc',
+        widths: [6, 44, 16, 16, 16, 18, 18, 16, 18, 16, 18],
+        rows: [
+          ...head,
+          { kind: 'header', cells: ['STT', 'Hạng mục', 'VL', 'NC', 'Máy', 'Trực tiếp T', 'Trước thuế GXDTT', 'GTGT', 'Sau thuế GXD', 'Nhà tạm LT', 'Tổng cộng'] },
+          ...itemSummaries(e.items, lines, rates).map(
+            (g, i) =>
+              ({
+                cells: [i + 1, g.name, g.totals.vl, g.totals.nc, g.totals.m, g.totals.direct, g.totals.beforeVat, g.totals.vat, g.totals.afterVat, g.totals.camp, g.totals.total],
+                styles: ['int', 'text', 'money', 'money', 'money', 'money', 'money', 'money', 'money', 'money', 'money'],
+              }) as XlsxRow,
+          ),
+          { kind: 'total', cells: ['', 'Cả công trình', totals.vl, totals.nc, totals.m, totals.direct, totals.beforeVat, totals.vat, totals.afterVat, totals.camp, totals.total], styles: ['text', 'text', 'money', 'money', 'money', 'money', 'money', 'money', 'money', 'money', 'money'] },
+          { kind: 'note', cells: ['Mỗi hạng mục tính riêng theo cùng tỷ lệ của dự toán. Cộng các hạng mục có thể lệch vài đồng so với dòng "Cả công trình" do làm tròn đến đồng từng khoản.'] },
+        ],
+      }
+    : null
+  const file = buildXlsx(byItem ? [sum, byItem, detail, mat] : [sum, detail, mat], { title: `Dự toán ${label}`, creator: company.name })
   const name = `Du toan ${label}.xlsx`
   return new Response(new Uint8Array(file), {
     headers: {

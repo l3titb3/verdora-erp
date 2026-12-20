@@ -431,9 +431,11 @@ Mã: `src/lib/rules/estimate-pricing.ts`, `src/lib/rules/estimate-templates.ts` 
 | Tổng mức đầu tư | Chỉ chi phí xây dựng (GXD + nhà tạm) lấy từ dự toán; các khoản bồi thường, thiết bị, quản lý dự án, tư vấn, khác, dự phòng nhập tay, có số thì bắt buộc ghi căn cứ. Phần mềm không tự điền tỷ lệ | Không bịa số |
 | Thuyết minh | Tự soạn từ số liệu của dự toán (căn cứ, phương pháp, giá trị, bằng chữ, giá bán đề xuất nội bộ, lưu ý); người lập đọc lại trước khi đưa vào hồ sơ | Ken góp ý 20/12/2026 |
 | Quyền | Thông số giá bán và tổng mức đầu tư không làm đổi dự toán nên người lập, Giám đốc sửa được ở mọi trạng thái; dòng công tác, hạng mục chỉ sửa khi dự toán nháp | Đặc tả GĐ1 |
+| Xuất Excel, Word | Bảng chi tiết nhóm theo hạng mục (dòng tiêu đề kèm cộng VL, NC, máy), STT liên tục. Excel có thêm sheet "Hang muc" (VL, NC, máy, T, GXDTT, GTGT, GXD, LT, tổng của từng hạng mục và cả công trình); Word có bảng "Tổng hợp theo hạng mục" khi có từ 2 hạng mục. Mỗi hạng mục tính riêng theo cùng tỷ lệ nên cộng các hạng mục có thể lệch vài đồng so với cả công trình, có ghi chú trên file | Ken góp ý 20/12/2026 |
 
 - Đọc bản vẽ CAD (mục 1C) làm ở đợt sau.
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261220120000_du_toan_hang_muc`.
+- Bản gộp 20/12/2026: 7 migration nhóm B (nhân sự, chấm công, lương, KPI, phân bổ lợi nhuận, công nhật) đổi tên thành `20261220131000` đến `20261220137000` để áp sau migration dự toán; máy đã cập nhật chỉ cần `npm run db:deploy`.
 
 ## 9. Điểm còn chờ quyết định
 

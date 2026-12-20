@@ -83,7 +83,7 @@ Mở **Dự toán theo định mức**, chọn hoặc lập dự toán. Mỗi d�
 1. **Khối lượng.** Lập dự toán mới thì ghi luôn các hạng mục (mỗi dòng một hạng mục, ví dụ Tuyến N1, Tuyến D2). Mục 1 Dự toán hạng mục: chọn hạng mục, thêm công tác theo mã định mức, báo giá nhà cung cấp hoặc nhập Excel. Mục 1B Mẫu cấu kiện cây xanh: chọn mẫu (giàn hoa giấy, hố cây bóng mát, thảm cỏ nền đá, nền đất), nhập số giàn, số cây hoặc diện tích, bấm Xem trước rồi Sinh công tác theo mẫu.
 2. **Giá vật tư, máy.** Mục 3 tổng hợp vật tư, nhân công, máy; mục 3B căn cứ giá của từng khoản; mục 4 cước vận chuyển nhập tay có nguồn; mục 5 phân tích đơn giá từng mã.
 3. **Tổng hợp, giá bán.** Mục 6 tra tỷ lệ TT 36/2026 và xem tổng hợp kinh phí; mục 6B tổng mức đầu tư tham khảo; mục 7 giá sàn, giá khuyến nghị, bán bằng dự toán Nhà nước, thử một mức giá; mục 7B cơ cấu giá; mục 7C thuyết minh tự soạn.
-4. **Phê duyệt, in, xuất.** Mục 9: thông tin chung, trình Giám đốc duyệt, liên kết cơ hội, hợp đồng, lập báo giá, in, Excel, Word.
+4. **Phê duyệt, in, xuất.** Mục 9: thông tin chung, trình Giám đốc duyệt, liên kết cơ hội, hợp đồng, lập báo giá, in, Excel, Word. Bản in, Excel, Word chia bảng chi tiết theo từng hạng mục; Excel có thêm sheet "Hang muc" tổng hợp tiền từng hạng mục, Word có bảng "Tổng hợp theo hạng mục" khi dự toán có từ 2 hạng mục.
 
 Mục 0 Tổng quan cho biết ngay mỗi hạng mục bao nhiêu tiền và cảnh báo lãi lỗ.
 
