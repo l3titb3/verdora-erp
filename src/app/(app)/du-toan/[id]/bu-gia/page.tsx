@@ -2,8 +2,9 @@ import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { getCompany } from '@/lib/settings'
 import { visibleEstimate } from '@/lib/queries/access'
-import { estimateAdjustment, estimateNumberLabel, loadEstimate } from '@/lib/queries/estimate'
-import { Card, Notice, PageHeader, Table, Td, Th, buttonClass } from '@/components/ui'
+import { estimateAdjustment, loadEstimate } from '@/lib/queries/estimate'
+import { Card, Notice, Table, Td, Th, buttonClass } from '@/components/ui'
+import { ScreenTitle } from '@/components/estimate-screen'
 import { formatDate } from '@/lib/rules/dates'
 import { formatVnd } from '@/lib/rules/money'
 
@@ -23,9 +24,9 @@ export default async function PriceAdjustmentPage({ params, searchParams }: { pa
 
   return (
     <>
-      <PageHeader
+      <ScreenTitle
+        no="3"
         title="Bù chênh lệch giá vật liệu"
-        back={{ href: `/du-toan/${id}`, label: `Dự toán ${estimateNumberLabel(e)}` }}
         description={`${e.title}. Giá trong dự toán: ${e.materialTable?.name ?? 'chưa chọn bảng giá vật liệu'}${e.materialTable ? ` (áp dụng ${formatDate(e.materialTable.effectiveDate)})` : ''}.`}
         actions={table ? <a className={buttonClass('secondary', 'sm')} href={`/du-toan/${id}/bu-gia/xuat?bang=${table.id}`}>Xuất Excel</a> : undefined}
       />

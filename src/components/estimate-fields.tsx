@@ -10,7 +10,7 @@ type Option = { id: string; label: string }
 
 export type EstimateDefaults = {
   title?: string
-  item?: string | null
+  projectName?: string | null
   location?: string | null
   region?: string | null
   estimateDate?: Date
@@ -46,8 +46,8 @@ export function EstimateFields({ d, tables, opportunities, contracts }: { d: Est
     emptyHint(tableOptions(tables, kind).length, undefined, <>Chưa có bảng giá {label} đã duyệt. Lập và duyệt tại {link('/du-toan/danh-muc?tab=bang-gia', 'Định mức, bảng giá')}; có thể bỏ trống.</>)
   return (
     <FormGrid>
-      <Field label="Tên công trình" required className="sm:col-span-2"><Input name="title" defaultValue={d.title ?? ''} required /></Field>
-      <Field label="Hạng mục"><Input name="item" defaultValue={d.item ?? ''} /></Field>
+      <Field label="Dự án" hint="Tầng trên cùng: Dự án > Công trình > Hạng mục; có thể bỏ trống"><Input name="projectName" defaultValue={d.projectName ?? ''} /></Field>
+      <Field label="Tên công trình" required><Input name="title" defaultValue={d.title ?? ''} required /></Field>
       <Field label="Địa điểm xây dựng"><Input name="location" defaultValue={d.location ?? ''} /></Field>
       <Field label="Khu vực" hint="Theo QĐ 646/QĐ-SXD: KV2, KV3, KV4"><Input name="region" defaultValue={d.region ?? ''} /></Field>
       <Field label="Ngày lập" required><Input type="date" name="estimateDate" defaultValue={toInputDate(d.estimateDate)} required /></Field>

@@ -73,7 +73,10 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await gd.getByLabel(/^Bảng giá vật liệu/).selectOption({ index: 1 })
   await gd.getByRole('button', { name: 'Lưu và thêm công tác' }).click()
   await expect(gd.getByRole('heading', { level: 1 })).toHaveText(/Dự toán DT-VDR-\d{4}-001/)
-  const url = gd.url()
+  // Lưu xong mở màn hình 1. Dự toán hạng mục (mẫu giao diện Ken duyệt 20/12/2026)
+  await expect(gd).toHaveURL(/\/du-toan\/[^/]+\/hang-muc$/)
+  const id = gd.url().split('/').at(-2)!
+  const url = `/du-toan/${id}`
 
   const addForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Thêm công tác' }) })
   for (const l of picked) {
@@ -89,8 +92,10 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await expect(gd.getByText(/Dự toán dùng bảng giá thử nghiệm/)).toBeVisible()
 
   // 5. Trình duyệt khi chưa có tỷ lệ bị chặn; tra tỷ lệ theo TT 36/2026 (Hạ tầng kỹ thuật, quy mô ≤ 40 tỷ: 5,5%)
+  await gd.getByRole('link', { name: /Thông tin, phê duyệt/ }).click()
   await gd.getByRole('button', { name: 'Trình Giám đốc duyệt' }).click()
   await expect(gd.getByText('Chưa chọn tỷ lệ chi phí chung, thu nhập chịu thuế tính trước').last()).toBeVisible()
+  await gd.getByRole('link', { name: /Tổng hợp kinh phí/ }).click()
   await gd.getByLabel(/^Loại công trình \(Bảng 3.3/).selectOption('Hạ tầng kỹ thuật')
   await gd.getByRole('button', { name: 'Tra theo TT 36/2026' }).click()
   await expect(gd.getByText('Đã tra tỷ lệ theo TT 36/2026')).toBeVisible()
@@ -98,13 +103,29 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await expect(gd.locator('tr').filter({ hasText: 'Chi phí trực tiếp (T)' })).toContainText(vnd(direct))
   await expect(gd.locator('tr').filter({ hasText: 'Chi phí chung (C)' })).toContainText(vnd(Math.round(direct * 0.055)))
 
+  // Tổng quan, giá bán: giá vốn = T, giá khuyến nghị mảng Thi công (mặc định) biên 30%, không thấp hơn sàn LNĐG 15% sau chi phí chung 14%
+  await gd.goto(url)
+  await expect(gd.getByRole('heading', { name: /Tổng quan dự án/ })).toBeVisible()
+  await expect(gd.locator('tr').filter({ hasText: 'Cả công trình' })).toContainText(vnd(direct))
+  await gd.goto(`${url}/gia-ban`)
+  const rec = Math.max(Math.round(direct / 0.7), Math.round(direct / (1 - 0.29)))
+  await expect(gd.locator('tr').filter({ hasText: 'Giá khuyến nghị' })).toContainText(vnd(rec))
+  await expect(gd.locator('tr').filter({ hasText: 'Bán bằng dự toán Nhà nước' })).toBeVisible()
+  await gd.getByLabel(/^Thử một mức giá/).fill(String(direct))
+  await gd.getByRole('button', { name: 'Tính lãi lỗ' }).click()
+  await expect(gd.locator('tr').filter({ hasText: 'Giá nhập thử' })).toContainText('Lỗ')
+  await gd.goto(`${url}/thuyet-minh`)
+  await expect(gd.getByRole('heading', { name: 'THUYẾT MINH DỰ TOÁN', exact: true })).toBeVisible()
+  await gd.goto(`${url}/can-cu-gia`)
+  await expect(gd.locator('tr').filter({ hasText: 'Chi phí trực tiếp (T)' })).toContainText(vnd(direct))
+
+  await gd.goto(`${url}/thong-tin`)
   await gd.getByRole('button', { name: 'Trình Giám đốc duyệt' }).click()
   await expect(gd.getByText('Chờ duyệt', { exact: true }).first()).toBeVisible()
   await gd.getByRole('button', { name: 'Duyệt dự toán' }).click()
   await expect(gd.getByText('Đã duyệt', { exact: true }).first()).toBeVisible()
 
   // 6. Bản in và file Excel
-  const id = url.split('/').pop()
   await gd.goto(`/in/du-toan-chi-tiet/${id}`)
   await expect(gd.getByText('BẢNG TỔNG HỢP DỰ TOÁN CHI PHÍ XÂY DỰNG')).toBeVisible()
   await expect(gd.getByText(/DÙNG BẢNG GIÁ THỬ NGHIỆM/)).toBeVisible()
@@ -143,9 +164,11 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   expect(adj.status()).toBe(200)
 
   // 7. Đã duyệt: tạo phiên bản mới để sửa
-  await gd.goto(url)
+  await gd.goto(`${url}/thong-tin`)
   await gd.getByRole('button', { name: 'Tạo phiên bản mới để sửa' }).click()
   await expect(gd.getByRole('heading', { level: 1 })).toHaveText(/\(lần 2\)/)
+  const url2 = gd.url().replace(/\/$/, '')
+  await gd.goto(`${url2}/hang-muc`)
 
   // Giai đoạn 2: nhập khối lượng từ Excel. Một dòng lỗi thì không nhập dòng nào; tệp mẫu chưa có dòng số liệu
   const importForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Nhập khối lượng' }) })
@@ -153,11 +176,11 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await importForm.getByLabel(/^Hoặc dán bảng/).fill(`${header}\nTuyến N1\t${picked[0].code}\t${picked[0].name}\t${picked[0].unit}\t1,5\n\tZZ.999\tKhông có\tm3\t2`)
   await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
   await expect(importForm.getByText(/ZZ\.999\): chưa có mã định mức hoặc hạng mục báo giá đã duyệt/)).toBeVisible()
-  await expect(gd.getByText('Công tác (2)')).toBeVisible()
+  await expect(gd.getByText(/công tác \(2\)/)).toBeVisible()
   await importForm.getByLabel(/^Hoặc dán bảng/).fill(`${header}\nTuyến N1\t${picked[0].code}\t${picked[0].name}\t${picked[0].unit}\t1,5\n\t${picked[1].code}\t${picked[1].name}\t${picked[1].unit}\t2`)
   await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
   await expect(importForm.getByText('Đã nhập 2 dòng.')).toBeVisible()
-  await expect(gd.getByText('Công tác (4)')).toBeVisible()
+  await expect(gd.getByText(/công tác \(4\)/)).toBeVisible()
   const template = await gd.request.get('/du-toan/mau-nhap-khoi-luong')
   expect(template.status()).toBe(200)
   await importForm.getByLabel(/^Hoặc dán bảng/).fill('')
@@ -165,7 +188,20 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await importForm.getByRole('button', { name: 'Nhập khối lượng' }).click()
   await expect(importForm.getByText(/Không có dòng nào có mã hiệu và khối lượng/)).toBeVisible()
 
+  // Hạng mục: thêm hạng mục, mẫu cấu kiện báo thiếu mã định mức thì không thêm dòng nào
+  const itemForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Thêm hạng mục' }) })
+  await itemForm.getByLabel(/^Tên hạng mục/).fill('Tuyến N1')
+  await itemForm.getByRole('button', { name: 'Thêm hạng mục' }).click()
+  await expect(gd.getByText('Đã thêm hạng mục Tuyến N1')).toBeVisible()
+  await expect(gd.getByRole('link', { name: /Tuyến N1 \(0\)/ })).toBeVisible()
+  await gd.goto(`${url2}/mau-cau-kien?mau=HO_CAY_BONG_MAT&n=24`)
+  await expect(gd.locator('tr').filter({ hasText: 'Đào hố trồng cây bóng mát' })).toContainText('0,0966')
+  await expect(gd.getByText(/Chưa có mã định mức đã duyệt: AB\.41433/).first()).toBeVisible()
+  await gd.getByRole('button', { name: 'Sinh công tác theo mẫu' }).click()
+  await expect(gd.getByText(/Chưa có mã định mức đã duyệt: AB\.41433.*Chưa nhập dòng nào/)).toBeVisible()
+
   // Cước vận chuyển: khung nhập tay (Ken chốt 19/12/2026). Thiếu nguồn đơn giá cước thì không thêm
+  await gd.goto(`${url2}/van-chuyen`)
   const vcForm = gd.locator('form').filter({ has: gd.getByRole('button', { name: 'Thêm dòng cước' }) })
   const fillVc = async () => {
     await vcForm.getByLabel(/^Tên vật liệu vận chuyển/).fill('đá 1x2')
@@ -184,7 +220,9 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   const vcRow = gd.locator('tr').filter({ hasText: 'Vận chuyển đá 1x2 bằng ô tô tự đổ 10 tấn' }).first()
   await expect(vcRow).toContainText(vnd(47591))
   await expect(vcRow).toContainText(vnd(Math.round(12.4 * 47591)))
+  await gd.goto(`${url2}/tong-hop`)
   await expect(gd.locator('tr').filter({ hasText: 'Chi phí vật liệu (VL)' })).toContainText(`gồm cước vận chuyển ${vnd(Math.round(12.4 * 47591))}`)
+  await gd.goto(`${url2}/van-chuyen`)
   // Theo ca xe, khối lượng lấy từ bảng tổng hợp vật liệu x hệ số đổi
   await vcForm.getByLabel(/^Vật liệu trong bảng tổng hợp/).selectOption(vl.code)
   await vcForm.getByLabel(/^Hệ số đổi đơn vị/).fill('1,5')
@@ -199,7 +237,7 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   const vcRow2 = gd.locator('tr').filter({ hasText: `Vận chuyển ${vl.name} bằng ô tô 10 tấn` }).first()
   await expect(vcRow2).toContainText(vnd(141061))
   await expect(vcRow2).toContainText(`${vl.code}:`)
-  await expect(gd.getByText('Công tác (6)')).toBeVisible()
+  await expect(gd.getByText('Dòng cước vận chuyển (2)')).toBeVisible()
   // Sửa đơn giá cước của dòng đầu
   await vcRow.getByText(/Hao phí, đơn giá/).click()
   const vcEdit = vcRow.locator('form').filter({ has: gd.getByRole('button', { name: 'Lưu dòng cước' }) })
@@ -207,7 +245,9 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await vcEdit.getByRole('button', { name: 'Lưu dòng cước' }).click()
   await expect(gd.getByText('Đã lưu dòng cước vận chuyển')).toBeVisible()
   await expect(gd.locator('tr').filter({ hasText: 'Vận chuyển đá 1x2 bằng ô tô tự đổ 10 tấn' }).first()).toContainText(vnd(620000))
-  for (const path of ['xuat', 'word']) expect((await gd.request.get(`${gd.url()}/${path}`)).status()).toBe(200)
+  for (const path of ['xuat', 'word']) expect((await gd.request.get(`${url2}/${path}`)).status()).toBe(200)
+  await gd.goto(`${url2}/hang-muc?hm=tat-ca`)
+  await expect(gd.getByText(/công tác \(6\)/)).toBeVisible()
 
   // 8. Nhân viên kinh doanh chỉ thấy dự toán mình lập, không nhập được định mức
   const nv = await as(browser, USERS.nv)

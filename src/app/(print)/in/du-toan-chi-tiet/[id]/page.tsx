@@ -7,6 +7,7 @@ import { formatPercent, formatVnd, vndInWords } from '@/lib/rules/money'
 import { formatDate } from '@/lib/rules/dates'
 import { KIND_LABEL } from '@/lib/rules/estimate'
 import { transportFormula } from '@/lib/rules/transport'
+import { groupByItem } from '@/lib/rules/estimate-pricing'
 
 export const metadata = { title: 'Dự toán chi phí xây dựng' }
 
@@ -23,6 +24,9 @@ export default async function EstimateDetailPrint({ params }: { params: Promise<
   const [e, company] = await Promise.all([loadEstimate(id), getCompany()])
   const { totals, lines, materials, usesTestTable, referenceSets } = summarizeEstimate(e, company.estimatePriceStaleMonths)
   const d = e.estimateDate
+  // Bảng chi tiết nhóm theo hạng mục (dòng tiêu đề hạng mục kèm cộng VL, NC, máy); STT liên tục
+  const groups = groupByItem(e.items, lines).filter((g) => g.lines.length)
+  const order = new Map(groups.flatMap((g) => g.lines).map((l, i) => [l.id, i + 1]))
   const approved = e.status === 'DA_DUYET'
   const base = e.overheadBase === 'NC' ? 'NC' : 'T'
   const rows: Array<[string, string, string, number, boolean?]> = [
@@ -50,8 +54,9 @@ export default async function EstimateDetailPrint({ params }: { params: Promise<
         dateLine={`Khánh Hòa, ngày ${String(d.getUTCDate()).padStart(2, '0')} tháng ${String(d.getUTCMonth() + 1).padStart(2, '0')} năm ${d.getUTCFullYear()}`}
       />
       <FormTitle>BẢNG TỔNG HỢP DỰ TOÁN CHI PHÍ XÂY DỰNG</FormTitle>
+      {e.projectName && <p>Dự án: {e.projectName}</p>}
       <p>Công trình: <b>{e.title}</b></p>
-      {e.item && <p>Hạng mục: {e.item}</p>}
+      {e.items.length > 0 ? <p>Hạng mục: {e.items.map((i) => i.name).join('; ')}</p> : e.item && <p>Hạng mục: {e.item}</p>}
       {e.location && <p>Địa điểm: {e.location}{e.region ? ` (${e.region})` : ''}</p>}
       <p className="text-[14px]">
         Căn cứ: Thông tư 36/2026/TT-BXD (phương pháp, tỷ lệ chi phí); định mức {[...new Set(e.lines.map((l) => l.norm?.normSet.code).filter(Boolean))].join(', ') || '-'};
@@ -89,9 +94,18 @@ export default async function EstimateDetailPrint({ params }: { params: Promise<
             <tr className="text-center"><th>VL</th><th>NC</th><th>Máy</th><th>VL</th><th>NC</th><th>Máy</th></tr>
           </thead>
           <tbody>
-            {lines.map((l, i) => (
+            {groups.flatMap((g) => [
+              ...(e.items.length > 0
+                ? [
+                    <tr key={`hm-${g.id ?? 'chung'}`} className="font-bold">
+                      <td /><td colSpan={7}>{g.name.toUpperCase()}</td>
+                      <td className="text-right">{formatVnd(g.lines.reduce((s, l) => s + l.amountVl, 0))}</td><td className="text-right">{formatVnd(g.lines.reduce((s, l) => s + l.amountNc, 0))}</td><td className="text-right">{formatVnd(g.lines.reduce((s, l) => s + l.amountM, 0))}</td>
+                    </tr>,
+                  ]
+                : []),
+              ...g.lines.map((l) => (
               <tr key={l.id} className="align-top">
-                <td className="text-center">{i + 1}</td>
+                <td className="text-center">{order.get(l.id)}</td>
                 <td>{l.code}</td>
                 <td>
                   {l.name}
@@ -105,7 +119,8 @@ export default async function EstimateDetailPrint({ params }: { params: Promise<
                 <td className="text-right">{formatVnd(l.unitVl)}</td><td className="text-right">{formatVnd(l.unitNc)}</td><td className="text-right">{formatVnd(l.unitM)}</td>
                 <td className="text-right">{formatVnd(l.amountVl)}</td><td className="text-right">{formatVnd(l.amountNc)}</td><td className="text-right">{formatVnd(l.amountM)}</td>
               </tr>
-            ))}
+              )),
+            ])}
             <tr className="font-bold"><td /><td colSpan={7}>Cộng</td><td className="text-right">{formatVnd(totals.vl)}</td><td className="text-right">{formatVnd(totals.nc)}</td><td className="text-right">{formatVnd(totals.m)}</td></tr>
           </tbody>
         </DocTable>

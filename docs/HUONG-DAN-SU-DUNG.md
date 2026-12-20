@@ -76,6 +76,17 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 - "+ Báo cáo tiến độ": ghi nội dung trong ngày, phần trăm hoàn thành lũy kế, đường dẫn ảnh (bước 5).
 - Sau khi bấm "Ghi nhận nghiệm thu / giao xong", phần mềm tính thời hạn bảo hành và lịch kiểm tra 15 ngày/lần. Mỗi lần kiểm tra nhập số cây kiểm tra, số cây bất thường, thời hạn thay thế; in biên bản BM-KD-07 để hai bên ký.
 
+## Lập dự toán theo định mức (màn hình mới, 20/12/2026)
+
+Mở **Dự toán theo định mức**, chọn hoặc lập dự toán. Mỗi dự toán có khung chung: tầng Dự án > Công trình > Hạng mục, 4 ô tổng (chi phí trực tiếp, dự toán Nhà nước gồm VAT, giá khuyến nghị gồm VAT, kết luận bán bằng dự toán Nhà nước), 4 bước và menu bên trái.
+
+1. **Khối lượng.** Lập dự toán mới thì ghi luôn các hạng mục (mỗi dòng một hạng mục, ví dụ Tuyến N1, Tuyến D2). Mục 1 Dự toán hạng mục: chọn hạng mục, thêm công tác theo mã định mức, báo giá nhà cung cấp hoặc nhập Excel. Mục 1B Mẫu cấu kiện cây xanh: chọn mẫu (giàn hoa giấy, hố cây bóng mát, thảm cỏ nền đá, nền đất), nhập số giàn, số cây hoặc diện tích, bấm Xem trước rồi Sinh công tác theo mẫu.
+2. **Giá vật tư, máy.** Mục 3 tổng hợp vật tư, nhân công, máy; mục 3B căn cứ giá của từng khoản; mục 4 cước vận chuyển nhập tay có nguồn; mục 5 phân tích đơn giá từng mã.
+3. **Tổng hợp, giá bán.** Mục 6 tra tỷ lệ TT 36/2026 và xem tổng hợp kinh phí; mục 6B tổng mức đầu tư tham khảo; mục 7 giá sàn, giá khuyến nghị, bán bằng dự toán Nhà nước, thử một mức giá; mục 7B cơ cấu giá; mục 7C thuyết minh tự soạn.
+4. **Phê duyệt, in, xuất.** Mục 9: thông tin chung, trình Giám đốc duyệt, liên kết cơ hội, hợp đồng, lập báo giá, in, Excel, Word.
+
+Mục 0 Tổng quan cho biết ngay mỗi hạng mục bao nhiêu tiền và cảnh báo lãi lỗ.
+
 ## Dự toán - quyết toán công trình
 
 - Trong hợp đồng có mã công trình, thẻ "Dự toán - quyết toán công trình": bấm "Lập dự toán". Số mặc định lấy từ giá vốn báo giá theo nhóm A-D; sửa nếu cần rồi "Lưu dự toán". Giám đốc bấm "Duyệt dự toán".
