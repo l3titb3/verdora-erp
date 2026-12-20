@@ -267,7 +267,21 @@ export default async function CadPage({ params, searchParams }: { params: Promis
                             ) : (
                               <div className="grid gap-1.5">
                                 <Select name={`decision_${s.id}`} defaultValue={s.decision ?? ''} options={decisionOptions} placeholder="Chưa xác nhận" disabled={locked} aria-label="Loại ký hiệu" />
-                                <Input name={`name_${s.id}`} defaultValue={s.plantName ?? s.suggestedName ?? ''} placeholder="Tên cây" disabled={locked} aria-label="Tên cây" />
+                                <Input
+                                  name={`name_${s.id}`}
+                                  defaultValue={s.plantName ?? s.suggestedName ?? ''}
+                                  placeholder="Tên cây"
+                                  disabled={locked}
+                                  aria-label="Tên cây"
+                                  list={candidatesOf(s.evidence).length ? `cand_${s.id}` : undefined}
+                                />
+                                {candidatesOf(s.evidence).length > 0 && (
+                                  <datalist id={`cand_${s.id}`}>
+                                    {candidatesOf(s.evidence).map((c) => (
+                                      <option key={c} value={c} />
+                                    ))}
+                                  </datalist>
+                                )}
                                 <Select name={`price_${s.id}`} defaultValue={s.priceItemId ?? ''} options={priceOptions} placeholder="Chọn hạng mục báo giá" disabled={locked} aria-label="Hạng mục báo giá" />
                               </div>
                             )}
@@ -342,4 +356,10 @@ export default async function CadPage({ params, searchParams }: { params: Promis
       </Card>
     </>
   )
+}
+
+/** Các tên cây gợi ý cho một ký hiệu (khi tên khối có nhiều cách hiểu hoặc là viết tắt) */
+function candidatesOf(evidence: unknown): string[] {
+  const c = (evidence as { candidates?: unknown } | null)?.candidates
+  return Array.isArray(c) ? c.filter((x): x is string => typeof x === 'string') : []
 }

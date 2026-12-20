@@ -1,0 +1,111 @@
+--- a/src/out_json.c	2026-12-20 11:59:01.149810475 +0000
++++ b/src/out_json.c	2026-12-20 11:59:01.152036233 +0000
+@@ -42,12 +42,10 @@
+ static BITCODE_BL rcount1, rcount2;
+ 
+ /* see also examples/unknown.c */
+-#ifdef HAVE_NATIVE_WCHAR2
+-static wchar_t *wcquote (wchar_t *restrict dest, const wchar_t *restrict src);
+-#else
++/* VERDORA patch (backport of upstream GH #655): JSON must always be UTF-8,
++   so always use the manual UTF-16 -> UTF-8 emitter, also on Windows. */
+ static void print_wcquote (Bit_Chain *restrict dat,
+                            dwg_wchar_t *restrict wstr);
+-#endif
+ void json_write_TFv (Bit_Chain *restrict dat, const BITCODE_TF restrict src,
+                      const size_t len);
+ // write even past the \0, to keep existing slack
+@@ -277,21 +275,7 @@
+   }
+ 
+ // Converts to UTF-8
+-#ifdef HAVE_NATIVE_WCHAR2
+-#  define VALUE_TEXT_TU(wstr)                                                 \
+-    if (wstr)                                                                 \
+-      {                                                                       \
+-        wchar_t *_buf = malloc (6 * wcslen ((wchar_t *)wstr) + 2);            \
+-        fprintf (dat->fh, "\"%ls\"", wcquote (_buf, (wchar_t *)wstr));        \
+-        free (_buf);                                                          \
+-      }                                                                       \
+-    else                                                                      \
+-      {                                                                       \
+-        fprintf (dat->fh, "\"%ls\"", wstr ? (wchar_t *)wstr : L"");           \
+-      }
+-#else
+-#  define VALUE_TEXT_TU(wstr) print_wcquote (dat, (BITCODE_TU)wstr)
+-#endif
++#define VALUE_TEXT_TU(wstr) print_wcquote (dat, (BITCODE_TU)wstr)
+ #define FIELD_TEXT_TU(nam, wstr)                                              \
+   {                                                                           \
+     KEY (nam);                                                                \
+@@ -1266,8 +1250,6 @@
+   return c >= 10 ? 'a' + c - 10 : '0' + c;
+ }
+ 
+-#ifndef HAVE_NATIVE_WCHAR2
+-
+ static void
+ print_wcquote (Bit_Chain *restrict dat, dwg_wchar_t *restrict wstr)
+ {
+@@ -1350,61 +1332,6 @@
+   fprintf (dat->fh, "\"");
+ }
+ 
+-#else
+-
+-static wchar_t *
+-wcquote (wchar_t *restrict dest, const wchar_t *restrict src)
+-{
+-  wchar_t c;
+-  wchar_t *d = dest;
+-  wchar_t *s = (wchar_t *)src;
+-  while ((c = *s++))
+-    {
+-      if (c == L'"')
+-        {
+-          *dest++ = L'\\';
+-          *dest++ = c;
+-        }
+-      else if (c == L'\\' && s[0] == L'U' && s[1] == L'+' && ishex (s[2])
+-               && ishex (s[3]) && ishex (s[4]) && ishex (s[5]))
+-        {
+-          *dest++ = '\\';
+-          *dest++ = 'u';
+-          s += 2;
+-        }
+-      else if (c == L'\\')
+-        {
+-          *dest++ = L'\\';
+-          *dest++ = c;
+-        }
+-      else if (c == L'\n')
+-        {
+-          *dest++ = L'\\';
+-          *dest++ = L'n';
+-        }
+-      else if (c == L'\r')
+-        {
+-          *dest++ = L'\\';
+-          *dest++ = L'r';
+-        }
+-      else if (c < 0x1f)
+-        {
+-          *dest++ = L'\\';
+-          *dest++ = L'u';
+-          *dest++ = L'0';
+-          *dest++ = L'0';
+-          *dest++ = hex (c >> 4);
+-          *dest++ = hex (c & 0xf);
+-        }
+-      else
+-        *dest++ = c;
+-    }
+-  *dest = 0; // add final delim, skipped above
+-  return d;
+-}
+-
+-#endif /* HAVE_NATIVE_WCHAR2 */
+-
+ /* Don't write past the strlen.
+    TODO: convert to utf8.
+ */

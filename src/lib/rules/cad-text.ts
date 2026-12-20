@@ -1,9 +1,9 @@
 /**
  * Chữ trong bản vẽ CAD: giải mã TCVN3 (ABC), bỏ mã định dạng MTEXT, chuẩn hóa để so khớp tên cây.
  *
- * Bản vẽ cũ của Việt Nam thường gõ bằng phông TCVN3 (.VnTime...). Thư viện đọc DWG xuất các chuỗi
- * này dưới dạng byte thô lẫn với chữ UTF-8 đã chuyển, nên phải giải mã từng đoạn: đoạn nào là UTF-8
- * hợp lệ thì giữ, byte lẻ còn lại đọc theo bảng TCVN3.
+ * Bản vẽ của Việt Nam có chữ gõ bằng phông TCVN3 (.VnTime...) lẫn phông Unicode (Arial...). Thư viện đọc DWG
+ * xuất byte thô lẫn với chữ UTF-8, nên phải giải mã từng đoạn: UTF-8 hợp lệ thì giữ, byte lẻ còn lại đọc theo
+ * phông của chữ: phông Unicode thì Latin-1, phông TCVN3 thì bảng TCVN3.
  */
 
 /** Bảng TCVN3 (TCVN 5712:1993, bảng VN3): byte -> chữ Unicode. Byte không có trong bảng giữ theo Latin-1 */
@@ -35,8 +35,28 @@ function utf8Length(b: Uint8Array, i: number): number {
   return n
 }
 
-/** Giải mã byte của một chuỗi: UTF-8 hợp lệ thì giữ, byte lẻ đọc theo TCVN3; từ viết hoa thì viết hoa cả chữ có dấu */
-export function decodeCadBytes(b: Uint8Array): string {
+/**
+ * Cách mã hóa byte lẻ (0x80-0xFF) trong một chuỗi chữ:
+ * - UNICODE: chữ gõ bằng phông Unicode (Arial, Times New Roman...). LibreDWG ghi ký tự trên U+00FF thành UTF-8
+ *   nhưng ký tự U+0080-U+00FF (À Á Â Ê Ó Ô Ú Ø...) thành một byte, nên byte lẻ đọc theo Latin-1.
+ * - TCVN3: chữ gõ bằng phông TCVN3 (.VnTime, .VnArial, vntimeh.shx...), byte lẻ đọc theo bảng TCVN3.
+ * - null: chưa biết phông. Chuỗi có chữ Unicode trên U+00FF thì coi là UNICODE, không có thì coi là TCVN3.
+ */
+export type CadEncoding = 'UNICODE' | 'TCVN3' | null
+
+/** Chuỗi byte có chứa chữ UTF-8 trên U+00FF (chữ Việt Unicode như Ế Ộ Ư Đ) */
+function hasWideUtf8(b: Uint8Array): boolean {
+  for (let i = 0; i < b.length; i++) {
+    if (b[i] < 0xc4) continue
+    const n = utf8Length(b, i)
+    if (n) return true
+  }
+  return false
+}
+
+/** Giải mã byte của một chuỗi: UTF-8 hợp lệ thì giữ, byte lẻ đọc theo Latin-1 (phông Unicode) hoặc TCVN3 */
+export function decodeCadBytes(b: Uint8Array, encoding: CadEncoding = null): string {
+  const latin1 = encoding === 'UNICODE' || (encoding === null && hasWideUtf8(b))
   let out = ''
   let hadTcvn = false
   for (let i = 0; i < b.length; ) {
@@ -52,7 +72,7 @@ export function decodeCadBytes(b: Uint8Array): string {
       i += n
       continue
     }
-    const t = TCVN3[c]
+    const t = latin1 ? undefined : TCVN3[c]
     if (t) hadTcvn = true
     out += t ?? String.fromCharCode(c)
     i++
@@ -62,9 +82,78 @@ export function decodeCadBytes(b: Uint8Array): string {
 }
 
 /** Chuỗi đọc theo Latin-1 (mỗi ký tự là một byte; ký tự ngoài 0-255 là chữ Unicode đã giải mã sẵn) -> chữ Unicode */
-export function decodeLatin1String(s: string): string {
+export function decodeLatin1String(s: string, encoding: CadEncoding = null): string {
   if (!/[\u0080-\u00ff]/.test(s)) return s
-  return s.replace(/[\u0000-\u00ff]+/g, (run) => (/[\u0080-\u00ff]/.test(run) ? decodeCadBytes(Uint8Array.from(run, (ch) => ch.charCodeAt(0))) : run))
+  const bytes = (run: string) => Uint8Array.from(run, (ch) => ch.charCodeAt(0))
+  // Đã có chữ Unicode giải mã sẵn ngoài 0-255 thì cả chuỗi là chữ Unicode
+  const enc: CadEncoding = encoding ?? (/[^\u0000-\u00ff]/.test(s) ? 'UNICODE' : null)
+  return s.replace(/[\u0000-\u00ff]+/g, (run) => (/[\u0080-\u00ff]/.test(run) ? decodeCadBytes(bytes(run), enc) : run))
+}
+
+/**
+ * Cách mã hóa theo phông chữ: tệp phông của kiểu chữ (STYLE) hoặc tên phông trong mã MTEXT (\fArial|b0;).
+ * Phông TrueType thông thường (arial.ttf, Times New Roman, Tahoma...) là Unicode; phông có tên bắt đầu bằng
+ * ".Vn", "Vn" (trừ VNI) hoặc chứa "TCVN3" là TCVN3. Phông SHX, VNI và phông không rõ trả về null.
+ */
+export function fontEncoding(font: string | null | undefined): CadEncoding {
+  const f = (font ?? '').trim().replace(/^.*[\\/]/, '')
+  if (!f) return null
+  if (/vni/i.test(f)) return null
+  if (/^\.?vn/i.test(f) || /tcvn/i.test(f)) return 'TCVN3'
+  if (/\.shx$/i.test(f) || /^(txt|ltypeshp|simplex|romans|monotxt)$/i.test(f)) return null
+  return 'UNICODE'
+}
+
+/**
+ * Giải mã chữ TEXT/MTEXT (chuỗi Latin-1) theo phông: phông của kiểu chữ, đổi phông giữa chừng bằng mã
+ * \f...; hoặc \F...; (trong nhóm {...} thì hết nhóm trở lại phông trước). Giữ nguyên mã định dạng để cleanMtext bỏ sau.
+ */
+export function decodeCadText(raw: string, styleEncoding: CadEncoding = null): string {
+  if (!/[\u0080-\u00ff]/.test(raw)) return raw
+  if (!/\\[fF]/.test(raw)) return decodeLatin1String(raw, styleEncoding)
+  let out = ''
+  let seg = ''
+  let enc = styleEncoding
+  const stack: CadEncoding[] = []
+  const flush = () => {
+    out += decodeLatin1String(seg, enc)
+    seg = ''
+  }
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]
+    if (ch === '\\' && (raw[i + 1] === 'f' || raw[i + 1] === 'F')) {
+      const end = raw.indexOf(';', i)
+      if (end > i) {
+        flush()
+        const code = raw.slice(i, end + 1)
+        out += code
+        const font = code.slice(2, -1).split('|')[0]
+        enc = fontEncoding(font) ?? styleEncoding
+        i = end
+        continue
+      }
+    }
+    if (ch === '\\' && i + 1 < raw.length) {
+      seg += ch + raw[i + 1]
+      i++
+      continue
+    }
+    if (ch === '{') {
+      flush()
+      out += ch
+      stack.push(enc)
+      continue
+    }
+    if (ch === '}') {
+      flush()
+      out += ch
+      enc = stack.length ? (stack.pop() as CadEncoding) : styleEncoding
+      continue
+    }
+    seg += ch
+  }
+  flush()
+  return out
 }
 
 /** Bỏ mã định dạng MTEXT ({\fArial|b0;...}, \P, \W0.85;, \U+1EA0...) */
