@@ -82,6 +82,8 @@ npm run build
 
 Sau đó mở lại phần mềm bằng lối tắt.
 
+Đọc bản vẽ DWG (mục 1C): giải nén bản Windows của LibreDWG 0.13.3 (`libredwg-0.13.3-win64.zip`, khoảng 13 MB, tải từ trang phát hành LibreDWG trên GitHub) vào `D:\VERDORA\verdora-erp\tools\libredwg`, sao cho có tệp `tools\libredwg\dwgread.exe`. Không cần AutoCAD. Thiếu thư mục này thì vẫn đọc được file DXF. Khóa API Anthropic (AI tùy chọn) lưu ở `data\anthropic-api-key.txt`: không nằm trong bản sao lưu cơ sở dữ liệu.
+
 ## Cách 2: Dịch vụ đám mây có sẵn
 
 Chạy ứng dụng trên một nền tảng hỗ trợ Next.js và PostgreSQL có quản lý (ví dụ Vercel kèm Neon hoặc Supabase). Đặt biến môi trường `DATABASE_URL`, chạy `npx prisma migrate deploy` và `npm run db:seed` một lần từ máy quản trị. Ít việc vận hành hơn nhưng dữ liệu lưu ở nước ngoài; cân nhắc quy định bảo vệ dữ liệu cá nhân trước khi chọn.

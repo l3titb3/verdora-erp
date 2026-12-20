@@ -19,7 +19,8 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
   const q = sp.q?.trim()
   const filters: Prisma.EstimateWhereInput[] = [estimateScope(user)]
   if (q) filters.push({ OR: [{ title: { contains: q, mode: 'insensitive' } }, { number: { contains: q } }, { location: { contains: q, mode: 'insensitive' } }] })
-  if (sp.loc !== 'tat-ca') filters.push({ status: { not: 'THAY_THE' } })
+  if (sp.loc === 'luu-tru') filters.push({ archivedAt: { not: null } })
+  else if (sp.loc !== 'tat-ca') filters.push({ status: { not: 'THAY_THE' } }, { archivedAt: null })
   const rows = await prisma.estimate.findMany({
     where: { AND: filters },
     orderBy: [{ year: 'desc' }, { seq: 'desc' }, { version: 'desc' }],
@@ -51,6 +52,7 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
       <form className="mb-4 flex flex-wrap items-center gap-2" action="/du-toan">
         <Input name="q" defaultValue={q ?? ''} placeholder="Tìm số dự toán, tên công trình, địa điểm" aria-label="Tìm dự toán" className="max-w-sm" />
         <Link href="/du-toan" className="text-sm text-muted hover:text-brand">Đang dùng</Link>
+        <Link href="/du-toan?loc=luu-tru" className="text-sm text-muted hover:text-brand">Đã lưu trữ</Link>
         <Link href="/du-toan?loc=tat-ca" className="text-sm text-muted hover:text-brand">Tất cả phiên bản</Link>
       </form>
       <Card title={`${rows.length} dự toán`}>
@@ -71,7 +73,10 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
                     </Td>
                     <Td className="text-sm">{formatDate(e.estimateDate)}</Td>
                     <Td className="num text-right">{formatVnd(t.total)}</Td>
-                    <Td><Badge tone={ESTIMATE_STATUS_TONE[e.status] ?? 'gray'}>{ESTIMATE_STATUS_LABEL[e.status] ?? e.status}</Badge></Td>
+                    <Td>
+                      <Badge tone={ESTIMATE_STATUS_TONE[e.status] ?? 'gray'}>{ESTIMATE_STATUS_LABEL[e.status] ?? e.status}</Badge>
+                      {e.archivedAt && <div className="mt-1"><Badge tone="gray">Đã lưu trữ</Badge></div>}
+                    </Td>
                     <Td className="text-sm">{e.createdBy.name}</Td>
                   </tr>
                 )

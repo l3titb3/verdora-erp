@@ -432,10 +432,32 @@ Mã: `src/lib/rules/estimate-pricing.ts`, `src/lib/rules/estimate-templates.ts` 
 | Thuyết minh | Tự soạn từ số liệu của dự toán (căn cứ, phương pháp, giá trị, bằng chữ, giá bán đề xuất nội bộ, lưu ý); người lập đọc lại trước khi đưa vào hồ sơ | Ken góp ý 20/12/2026 |
 | Quyền | Thông số giá bán và tổng mức đầu tư không làm đổi dự toán nên người lập, Giám đốc sửa được ở mọi trạng thái; dòng công tác, hạng mục chỉ sửa khi dự toán nháp | Đặc tả GĐ1 |
 | Xuất Excel, Word | Bảng chi tiết nhóm theo hạng mục (dòng tiêu đề kèm cộng VL, NC, máy), STT liên tục. Excel có thêm sheet "Hang muc" (VL, NC, máy, T, GXDTT, GTGT, GXD, LT, tổng của từng hạng mục và cả công trình); Word có bảng "Tổng hợp theo hạng mục" khi có từ 2 hạng mục. Mỗi hạng mục tính riêng theo cùng tỷ lệ nên cộng các hạng mục có thể lệch vài đồng so với cả công trình, có ghi chú trên file | Ken góp ý 20/12/2026 |
+| Xóa, lưu trữ, đóng | Nút Đóng trên khung dự toán về danh sách. Xóa: chỉ dự toán nháp (kể cả bị trả lại), chưa lập báo giá, chưa đổ vào dự toán công trình; xóa cả hạng mục, công tác, không khôi phục, có ghi nhật ký. Xóa phiên bản nháp thì quay về phiên bản trước, phiên bản trước vẫn tạo được phiên bản mới. Lưu trữ: dự toán đã duyệt hoặc đã thay thế; ẩn khỏi danh sách đang dùng (xem ở lọc "Đã lưu trữ"), chỉ xem, in, xuất; không lập báo giá, không tạo phiên bản mới, không sửa giá bán, tổng mức đầu tư, liên kết, không đổ vào dự toán công trình. Mở lại: Giám đốc hoặc người đã lưu trữ | Ken yêu cầu 20/12/2026 |
 
-- Đọc bản vẽ CAD (mục 1C) làm ở đợt sau.
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261220120000_du_toan_hang_muc`.
+- Lưu trữ dự toán: migration `20261220150000_du_toan_luu_tru` (thêm cột `archivedAt`, `archivedById`, không xóa dữ liệu).
 - Bản gộp 20/12/2026: 7 migration nhóm B (nhân sự, chấm công, lương, KPI, phân bổ lợi nhuận, công nhật) đổi tên thành `20261220131000` đến `20261220137000` để áp sau migration dự toán; máy đã cập nhật chỉ cần `npm run db:deploy`.
+
+## 8p. Đọc bản vẽ CAD 2D (mục 1C, Ken chốt 20/12/2026)
+
+Mã: quy tắc `src/lib/rules/cad-text.ts`, `cad-plants.ts`, `cad-analysis.ts`, `cad-push.ts` (kiểm thử `tests/cad.test.ts`, bản vẽ mẫu `tests/fixtures/cad-dxf.ts`); đọc file `src/lib/cad/` (`dxf.ts`, `dwg-json.ts`, `read.ts`), AI `src/lib/cad/ai-classify.ts`, khóa `ai-key.ts`. Màn hình `/du-toan/[id]/doc-ban-ve`, tải file qua `/du-toan/[id]/doc-ban-ve/tai-len`.
+
+| Nội dung | Quy tắc | Căn cứ |
+|---|---|---|
+| Phạm vi | Chỉ mặt bằng 2D, file DWG hoặc DXF (ASCII), tối đa 100 MB. Đếm số lần đặt ký hiệu (khối) trong không gian mô hình. Cây vẽ bằng nét rời, hatch, ảnh, PDF, bản vẽ 3D không đếm được | Ken chốt 20/12/2026: "chỉ xuất 2D" |
+| Không cần AutoCAD | DXF đọc trực tiếp. DWG chuyển bằng LibreDWG (miễn phí, `dwgread -O JSON`); bản Windows đặt ở `tools\libredwg\dwgread.exe` trong thư mục phần mềm, hoặc đường dẫn trong biến `LIBREDWG_DWGREAD`. Không dùng `dwg2dxf` (ra DXF bị cắt với bản vẽ Dốc Đá Trắng) | Máy Giám đốc hết ổ C, không cài CAD |
+| File gốc | Đọc xong xóa ngay; chỉ lưu kết quả đếm, tên file, dung lượng, SHA-256 | Bảo mật hồ sơ thiết kế |
+| Chữ TCVN3 | Chuỗi trong bản vẽ cũ giải mã từng đoạn: UTF-8 hợp lệ giữ nguyên, byte còn lại theo bảng TCVN3. Bỏ mã định dạng MTEXT | Bản vẽ Việt Nam gõ phông .VnTime |
+| Tách bản vẽ | Gom ký hiệu theo khoảng cách (20 lần khoảng cách trung vị). Loại khu vực: mặt bằng; hình chi tiết (tiêu đề có "chi tiết", "mặt cắt", "mặt đứng"); cụm nhỏ (dưới 5 ký hiệu hoặc dưới 1% khu vực lớn nhất); bảng ký hiệu; gần gốc tọa độ. Chỉ chọn sẵn mặt bằng lớn nhất; khu vực khác người lập tự chọn để tránh đếm trùng hình chi tiết | Ken: "tự đọc và phân loại theo từng bản vẽ" |
+| Bảng ký hiệu | Tìm dòng tiêu đề "Ký hiệu", "Chú thích", "Chú giải", "Legend"; các ký hiệu mẫu thẳng một cột, nhãn chữ bên phải cùng hàng (lệch dọc không quá 3 lần cỡ chữ và 0,6 bước hàng). Ký hiệu mẫu không tính vào số lượng | Bản vẽ 01.TMB CXGT_1 Dốc Đá Trắng |
+| Phân loại | Ưu tiên: bảng ký hiệu > tên khối trùng tên cây > tên khối viết tắt hoặc có chứa tên cây > tên lớp > ghi chú gần ký hiệu (từ 3 vị trí và 40% số vị trí lấy mẫu). Viết tắt mà tên lớp cùng chỉ một cây thì chắc chắn. Có mâu thuẫn (ví dụ khối XOAI nằm ở lớp LOCVUNG) thì hạ xuống "Cần xác nhận". Ký hiệu kỹ thuật (mũi tên, kích thước, cao độ, khung tên, đèn, cột, xref) loại khỏi số đếm, liệt kê riêng | Ken: không chắc thì đánh dấu, không gán bừa |
+| Khối nhóm | Khối không mang tên cây nhưng bên trong có khối cây (ví dụ hình chi tiết chèn cả cụm) thì bung ra đếm từng cây con, tối đa 4 tầng; khối con không phải cây bỏ qua | Bản vẽ Dốc Đá Trắng (khối Cay-42, KHG) |
+| Xác nhận | Gợi ý "Chắc chắn" đặt sẵn là cây; các ký hiệu còn lại phải chọn Cây / Không phải cây / Bỏ qua (ngoài phạm vi). Còn ký hiệu chưa xác nhận trong khu vực đã chọn thì không đưa vào dự toán | Ken chốt 20/12/2026 |
+| Đưa vào dự toán | Dự toán nháp; mỗi hạng mục báo giá đã duyệt một dòng (ký hiệu cùng giá cộng lại), diễn giải khối lượng ghi file, khu vực, số từng ký hiệu. Ký hiệu đã đưa vào không sửa được cho đến khi xóa dòng. Gợi ý giá chỉ khi đúng một hạng mục báo giá trùng tên | Mục 1 Dự toán hạng mục |
+| Kiểm chứng | Mặt bằng 01.TMB CXGT_1: hoa giấy bụi 107, mẫu đơn 60, mai vạn phúc 54, giàn hoa giấy 186, xoài 304, lộc vừng 29, kèn hồng 106, chà là 24, khớp bảng thống kê ngày 14/12/2026 | Thống kê Dốc Đá Trắng 14/12/2026 |
+| AI tùy chọn | Khi Giám đốc nhập khóa API Anthropic: gửi tên khối, tên lớp, số lượng, nhãn bảng ký hiệu, vài dòng chữ gần ký hiệu (không gửi file) cho Claude (`claude-opus-5-5`, bật chuyển dự phòng phía máy chủ khi bị từ chối) để gợi ý tối đa 80 ký hiệu chưa xác nhận. Kết quả luôn "Cần xác nhận". Khóa lưu ở `data\anthropic-api-key.txt` trên máy chủ (không trong cơ sở dữ liệu, không hiện lại, chỉ hiện 4 ký tự cuối); biến `ANTHROPIC_API_KEY` nếu có được ưu tiên | Ken chọn "Cả hai, AI là tùy chọn" 20/12/2026 |
+
+- Migration `20261220170000_doc_ban_ve_cad` (thêm bảng `CadDrawing`, `CadSymbol`, không đổi dữ liệu cũ).
 
 ## 9. Điểm còn chờ quyết định
 

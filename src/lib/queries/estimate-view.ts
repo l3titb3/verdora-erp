@@ -39,8 +39,15 @@ export const estimateView = cache(async (id: string) => {
   const pricing = priceFor(summary.totals.direct, summary.totals.beforeVat)
   const items = itemSummaries(e.items, summary.lines, rates).map((g) => ({ ...g, pricing: priceFor(g.totals.direct, g.totals.beforeVat) }))
   const canEdit = e.status === 'NHAP' && can.estimate(user) && can.editEstimate(user, base)
-  const canEditSales = can.estimate(user) && can.editEstimate(user, base)
-  return { user, base, e, company, ...summary, rates, segment, segmentSource, opts, settings, pricing, items, priceFor, canEdit, canEditSales }
+  const owner = can.estimate(user) && can.editEstimate(user, base)
+  const archived = !!base.archivedAt
+  const canEditSales = owner && !archived
+  // Nút Xóa: dự toán nháp chưa lập báo giá, chưa đổ vào dự toán công trình. Lưu trữ: đã duyệt hoặc đã thay thế
+  const budgetCount = e.status === 'NHAP' && !e.quoteId && owner ? await prisma.projectBudget.count({ where: { estimateId: id } }) : 1
+  const canDelete = owner && e.status === 'NHAP' && !e.quoteId && budgetCount === 0
+  const canArchive = owner && !archived && (e.status === 'DA_DUYET' || e.status === 'THAY_THE')
+  const canUnarchive = archived && (can.approveEstimate(user) || base.archivedById === user.id)
+  return { user, base, e, company, ...summary, rates, segment, segmentSource, opts, settings, pricing, items, priceFor, canEdit, canEditSales, archived, canDelete, canArchive, canUnarchive }
 })
 
 export type EstimateView = Awaited<ReturnType<typeof estimateView>>

@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { DOC_DA_TRANG_LINES } from '../tests/fixtures/doc-da-trang'
+import { SAMPLE_COUNTS, sampleDxf } from '../tests/fixtures/cad-dxf'
 
 const PASSWORD = 'Kiem-thu-2026'
 const USERS = { gd: 'giamdoc@verdora.local', nv: 'kinhdoanh@verdora.local', kt: 'ketoan@verdora.local' }
@@ -249,6 +250,42 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await gd.goto(`${url2}/hang-muc?hm=tat-ca`)
   await expect(gd.getByText(/công tác \(6\)/)).toBeVisible()
 
+  // 1C. Đọc bản vẽ CAD 2D: tải DXF, tự tách khu vực, tự đọc bảng ký hiệu; chưa chọn giá thì không đưa vào dự toán
+  await gd.goto(`${url2}/doc-ban-ve`)
+  await expect(gd.getByText('Chưa có bản vẽ nào được đọc cho dự toán này.')).toBeVisible()
+  const cadFile = gd.getByLabel('File bản vẽ')
+  await cadFile.setInputFiles({ name: 'ghi-chu.txt', mimeType: 'text/plain', buffer: Buffer.from('khong phai ban ve') })
+  await gd.getByRole('button', { name: 'Tải lên và đọc' }).click()
+  await expect(gd.getByText('Chỉ nhận file .dwg hoặc .dxf (bản vẽ 2D)')).toBeVisible()
+  await cadFile.setInputFiles({ name: 'mat-bang-mau.dxf', mimeType: 'application/dxf', buffer: Buffer.from(sampleDxf(), 'latin1') })
+  await gd.getByRole('button', { name: 'Tải lên và đọc' }).click()
+  await expect(gd.getByText('Bản vẽ: mat-bang-mau.dxf')).toBeVisible()
+  await expect(gd.getByText(/MẶT BẰNG TRỒNG CÂY/)).toBeVisible()
+  await expect(gd.getByText('Hình chi tiết', { exact: true })).toBeVisible()
+  const xoaiRow = gd.getByRole('row').filter({ hasText: 'Xoài - cây bóng mát' }).filter({ hasText: 'Bảng ký hiệu' }).first()
+  await expect(xoaiRow).toContainText(String(SAMPLE_COUNTS.xoaiMain))
+  await expect(gd.getByRole('row').filter({ hasText: 'NHOM > XOAI' })).toContainText(String(SAMPLE_COUNTS.nhomPlaced * 2))
+  await expect(gd.getByText('Đã xác nhận hết')).toBeVisible()
+  await gd.getByRole('button', { name: 'Đưa vào dự toán' }).click()
+  await expect(gd.getByText(/ký hiệu là cây nhưng chưa chọn hạng mục báo giá/)).toBeVisible()
+  // Chọn thêm hình chi tiết: số xoài cộng thêm
+  await gd.getByRole('checkbox', { name: /CHI TIẾT 1/ }).check()
+  await gd.getByRole('button', { name: 'Lưu khu vực đếm' }).click()
+  await expect(gd.getByText('Đã lưu khu vực đếm')).toBeVisible()
+  await expect(xoaiRow).toContainText(String(SAMPLE_COUNTS.xoaiMain + SAMPLE_COUNTS.xoaiDetail))
+  // Đổi một ký hiệu sang "Chưa xác nhận" thì bị chặn khi đưa vào dự toán
+  await gd.getByRole('row').filter({ hasText: 'Lát hoa' }).getByLabel('Loại ký hiệu').selectOption('')
+  await gd.getByRole('button', { name: 'Lưu xác nhận' }).click()
+  await expect(gd.getByText('Đã lưu 1 ký hiệu')).toBeVisible()
+  await expect(gd.getByText('1 ký hiệu chưa xác nhận')).toBeVisible()
+  await gd.getByRole('button', { name: 'Đưa vào dự toán' }).click()
+  await expect(gd.getByText(/Còn 1 ký hiệu chưa xác nhận trong khu vực đã chọn \(LH\)/)).toBeVisible()
+  await expect(gd.getByText('Chưa có khóa')).toBeVisible()
+  await gd.getByRole('button', { name: 'Xóa kết quả đọc' }).click()
+  await expect(gd.getByText('Chưa có bản vẽ nào được đọc cho dự toán này.')).toBeVisible()
+  await gd.goto(`${url2}/hang-muc?hm=tat-ca`)
+  await expect(gd.getByText(/công tác \(6\)/)).toBeVisible()
+
   // 8. Nhân viên kinh doanh chỉ thấy dự toán mình lập, không nhập được định mức
   const nv = await as(browser, USERS.nv)
   await nv.goto('/du-toan')
@@ -264,4 +301,33 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await expect(kt.getByText(/Đã có phiên bản mới/)).toBeVisible()
   await expect(kt.getByRole('link', { name: /\(lần 2\)/ })).toBeVisible()
   await expect(kt.getByRole('button', { name: 'Thêm công tác' })).toHaveCount(0)
+  await expect(kt.getByRole('button', { name: 'Xóa dự toán' })).toHaveCount(0)
+  await expect(kt.getByRole('button', { name: 'Lưu trữ' })).toHaveCount(0)
+
+  // 9. Xóa phiên bản nháp, lưu trữ dự toán đã hoàn thành, mở lại, nút Đóng về danh sách
+  await gd.goto(`${url}/thong-tin`)
+  await expect(gd.getByRole('button', { name: 'Xóa dự toán' })).toHaveCount(0)
+  await gd.goto(`${url2}/thong-tin`)
+  await expect(gd.getByRole('button', { name: 'Lưu trữ' })).toHaveCount(0)
+  await gd.getByRole('button', { name: 'Xóa dự toán' }).click()
+  await expect(gd.getByRole('heading', { level: 1 })).not.toHaveText(/\(lần 2\)/)
+  await expect(gd).toHaveURL(new RegExp(`${url}/?$`))
+  expect((await gd.request.get(url2)).status()).toBe(404)
+  await gd.goto(`${url}/thong-tin`)
+  await expect(gd.getByRole('button', { name: 'Tạo phiên bản mới để sửa' })).toBeVisible()
+  await gd.getByRole('button', { name: 'Lưu trữ' }).click()
+  await expect(gd.getByText(/Dự toán đã lưu trữ lúc/)).toBeVisible()
+  await expect(gd.getByRole('button', { name: 'Tạo phiên bản mới để sửa' })).toHaveCount(0)
+  const myRow = (p: typeof gd) => p.getByRole('row').filter({ hasText: 'KCN Dốc Đá Trắng - kiểm thử phần mềm' })
+  await gd.goto('/du-toan')
+  await expect(myRow(gd)).toHaveCount(0)
+  await gd.goto('/du-toan?loc=luu-tru')
+  await expect(myRow(gd)).toHaveCount(1)
+  await expect(myRow(gd)).toContainText('Đã lưu trữ')
+  await myRow(gd).getByRole('link').click()
+  await gd.getByRole('button', { name: 'Mở lại' }).click()
+  await expect(gd.getByText(/Dự toán đã lưu trữ lúc/)).toHaveCount(0)
+  await gd.getByRole('link', { name: 'Đóng' }).click()
+  await expect(gd).toHaveURL(/\/du-toan$/)
+  await expect(myRow(gd)).toHaveCount(1)
 })

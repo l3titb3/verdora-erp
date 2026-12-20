@@ -13,7 +13,7 @@ export const ESTIMATE_NAV: { title: string; items: NavItem[] }[] = [
       { no: '0', label: 'Tổng quan dự án', path: '' },
       { no: '1', label: 'Dự toán hạng mục', path: '/hang-muc' },
       { no: '1B', label: 'Mẫu cấu kiện cây xanh', path: '/mau-cau-kien' },
-      { no: '1C', label: 'Đọc bản vẽ CAD', path: null, note: 'đợt sau' },
+      { no: '1C', label: 'Đọc bản vẽ CAD', path: '/doc-ban-ve' },
     ],
   },
   {
@@ -45,7 +45,7 @@ export const ESTIMATE_NAV: { title: string; items: NavItem[] }[] = [
 ]
 
 const STEPS: { no: string; label: string; paths: string[] }[] = [
-  { no: '1', label: 'Khối lượng', paths: ['', '/hang-muc', '/mau-cau-kien'] },
+  { no: '1', label: 'Khối lượng', paths: ['', '/hang-muc', '/mau-cau-kien', '/doc-ban-ve'] },
   { no: '2', label: 'Giá vật tư, máy', paths: ['/vat-tu', '/can-cu-gia', '/van-chuyen', '/don-gia', '/bu-gia'] },
   { no: '3', label: 'Tổng hợp, giá bán', paths: ['/tong-hop', '/tong-muc-dau-tu', '/gia-ban', '/co-cau-gia', '/thuyet-minh'] },
   { no: '4', label: 'Phê duyệt, in, xuất', paths: ['/thong-tin'] },
