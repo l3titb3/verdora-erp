@@ -1,13 +1,14 @@
 import { createReadStream } from 'node:fs'
 import type { CadBlock, CadInsert, CadModel, CadText } from '@/lib/rules/cad-analysis'
-import { cleanMtext, decodeLatin1String } from '@/lib/rules/cad-text'
+import { type CadEncoding, cleanMtext, decodeCadText, decodeLatin1String, fontEncoding } from '@/lib/rules/cad-text'
 
 /**
  * Đọc tệp JSON do LibreDWG (dwgread -O JSON) xuất từ bản vẽ DWG.
  *
  * Tệp rất lớn (bản vẽ Dốc Đá Trắng 131-186 MB) nên đọc theo luồng: chỉ tách từng đối tượng trong mảng
- * "OBJECTS" rồi phân tích các loại cần dùng (INSERT, MINSERT, TEXT, MTEXT, BLOCK_HEADER, LAYER).
- * Chuỗi có thể chứa byte TCVN3 không phải UTF-8 nên đọc theo Latin-1 rồi giải mã lại từng chuỗi.
+ * "OBJECTS" rồi phân tích các loại cần dùng (INSERT, MINSERT, TEXT, MTEXT, BLOCK_HEADER, LAYER, STYLE).
+ * Chuỗi có thể chứa byte TCVN3 hoặc Latin-1 không phải UTF-8 nên đọc theo Latin-1 rồi giải mã lại từng chuỗi;
+ * chữ TEXT/MTEXT giải mã theo phông của kiểu chữ (STYLE) và mã đổi phông trong MTEXT.
  *
  * Mã xử lý (handle) trong tệp có thể trùng giữa các loại đối tượng, nên tra cứu theo từng loại riêng.
  */
@@ -16,7 +17,7 @@ type Ref = number[] | undefined
 type RawInsert = { h: number; bh: number; layer: number; x: number; y: number; sx: number; sy: number; rot: number; mode: number; n: number }
 type RawBlock = { h: number; name: string; bx: number; by: number; entities: number[]; anonymous: boolean }
 
-const WANTED = /"(entity|object)": "(INSERT|MINSERT|TEXT|MTEXT|BLOCK_HEADER|LAYER)"/
+const WANTED = /"(entity|object)": "(INSERT|MINSERT|TEXT|MTEXT|BLOCK_HEADER|LAYER|STYLE)"/
 
 const handleOf = (r: Ref) => (Array.isArray(r) && r.length ? Number(r[r.length - 1]) : 0)
 
@@ -24,7 +25,8 @@ export async function parseDwgJson(path: string): Promise<CadModel> {
   const layers = new Map<number, string>()
   const blocks = new Map<number, RawBlock>()
   const inserts: RawInsert[] = []
-  const texts: CadText[] = []
+  const rawTexts: { raw: string; style: number; x: number; y: number; h: number }[] = []
+  const styles = new Map<number, CadEncoding>()
   let version: string | undefined
   let skipped = 0
 
@@ -44,7 +46,9 @@ export async function parseDwgJson(path: string): Promise<CadModel> {
       }
     }
     const kind = m[2]
-    if (kind === 'LAYER') {
+    if (kind === 'STYLE') {
+      styles.set(handleOf(o.handle as Ref), fontEncoding(String(o.font_file ?? '')))
+    } else if (kind === 'LAYER') {
       layers.set(handleOf(o.handle as Ref), decodeLatin1String(String(o.name ?? '')))
     } else if (kind === 'BLOCK_HEADER') {
       const base = (o.base_pt as number[] | undefined) ?? [0, 0]
@@ -74,13 +78,19 @@ export async function parseDwgJson(path: string): Promise<CadModel> {
       })
     } else if (Number(o.entmode) === 2) {
       const raw = String((kind === 'TEXT' ? o.text_value : o.text) ?? '')
-      const text = cleanMtext(decodeLatin1String(raw))
       const p = (o.ins_pt as number[] | undefined) ?? [0, 0]
-      if (text) texts.push({ text, x: Number(p[0]) || 0, y: Number(p[1]) || 0, h: Number(kind === 'TEXT' ? o.height : o.text_height) || 0 })
+      if (raw) rawTexts.push({ raw, style: handleOf(o.style as Ref), x: Number(p[0]) || 0, y: Number(p[1]) || 0, h: Number(kind === 'TEXT' ? o.height : o.text_height) || 0 })
     }
   }
 
   await scanObjects(path, handle, (v) => (version = v))
+
+  // Giải mã chữ sau khi đã có đủ kiểu chữ (STYLE có thể nằm sau chữ trong tệp)
+  const texts: CadText[] = []
+  for (const t of rawTexts) {
+    const text = cleanMtext(decodeCadText(t.raw, styles.get(t.style) ?? null))
+    if (text) texts.push({ text, x: t.x, y: t.y, h: t.h })
+  }
 
   // Tên khối: khối ẩn danh (*U, *D...) đặt thêm mã để không trùng
   const blockName = (b: RawBlock) => (b.anonymous || b.name.startsWith('*') ? `${b.name || '*'}#${b.h}` : b.name)
