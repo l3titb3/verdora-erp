@@ -82,7 +82,7 @@ npm run build
 
 Sau đó mở lại phần mềm bằng lối tắt.
 
-Đọc bản vẽ DWG (mục 1C): giải nén bản Windows của LibreDWG 0.13.3 (`libredwg-0.13.3-win64.zip`, khoảng 13 MB, tải từ trang phát hành LibreDWG trên GitHub) vào `D:\VERDORA\verdora-erp\tools\libredwg`, sao cho có tệp `tools\libredwg\dwgread.exe`. Không cần AutoCAD. Thiếu thư mục này thì vẫn đọc được file DXF. Khóa API Anthropic (AI tùy chọn) lưu ở `data\anthropic-api-key.txt`: không nằm trong bản sao lưu cơ sở dữ liệu.
+Đọc bản vẽ DWG (mục 1C): giải nén bản Windows của LibreDWG 0.13.3 (`libredwg-0.13.3-win64.zip`, khoảng 13 MB, tải từ trang phát hành LibreDWG trên GitHub) vào `D:\VERDORA\verdora-erp\tools\libredwg`, sao cho có tệp `tools\libredwg\dwgread.exe`. Sau đó chép đè `dwgread.exe` bằng bản có vá chữ Unicode (dựng bằng `scripts/libredwg/build-windows.sh`, xem chú thích trong tệp): bản chính thức 0.13.3 trên Windows cắt cụt chữ tiếng Việt có dấu dạng Unicode trong tên khung, bảng ký hiệu (ví dụ "CHI TIẾT" thành "CHI TI"); số đếm cây không bị ảnh hưởng. Bản vá chạy độc lập, không cần `libredwg-0.dll`. Giữ bản cũ với tên `dwgread-goc.exe` để quay lại khi cần. Không cần AutoCAD. Thiếu thư mục này thì vẫn đọc được file DXF. Khóa API Anthropic (AI tùy chọn) lưu ở `data\anthropic-api-key.txt`: không nằm trong bản sao lưu cơ sở dữ liệu.
 
 ## Cách 2: Dịch vụ đám mây có sẵn
 

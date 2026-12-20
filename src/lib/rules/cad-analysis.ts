@@ -371,11 +371,13 @@ export function analyzeCad(model: CadModel, opts: { extraNames?: string[] } = {}
       const [name, v] = top[0]
       const second = top[1]?.[1] ?? 0
       if (v >= 3 && v >= sampled * 0.4 && second < v * 0.6) {
-        if (!res.suggestedName) {
+        if (!res.suggestedName && !res.evidence.candidates?.length) {
           res.suggestedName = name
           res.source = 'GHI_CHU_GAN'
           res.confidence = 'CAN_XAC_NHAN'
           res.note = `Ghi chú gần ký hiệu nhắc "${name}" (${v}/${sampled} vị trí lấy mẫu). Cần xác nhận.`
+        } else if (!res.suggestedName) {
+          res.note = `${res.note ?? ''} Lưu ý: ghi chú gần ký hiệu ghi "${name}".`.trim()
         } else if (normalizeName(res.suggestedName).startsWith(normalizeName(name)) || normalizeName(name).startsWith(normalizeName(res.suggestedName))) {
           res.note = `${res.note ?? ''} Ghi chú gần ký hiệu cũng ghi "${name}".`.trim()
         } else {
@@ -456,6 +458,15 @@ function classify(
   }
   if (nameM) {
     evidence.candidates = nameM.candidates
+    if (nameM.how === 'NHIEU_NGHIA') {
+      return {
+        suggestedName: null,
+        source: 'TEN_KY_HIEU',
+        confidence: 'CAN_XAC_NHAN',
+        note: `Tên khối "${block}" có nhiều cách hiểu: ${nameM.candidates.join(' hoặc ')}. Chọn đúng loài theo hồ sơ thiết kế, phần mềm không tự chọn.`,
+        evidence,
+      }
+    }
     if (nameM.how === 'EXACT') {
       const conflict = layerExact && normalizeName(layerExact) !== normalizeName(nameM.name)
       return {

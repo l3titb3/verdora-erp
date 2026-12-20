@@ -16,7 +16,7 @@ export const PLANT_NAMES: PlantName[] = [
   { name: 'Xà cừ' }, { name: 'Muồng đen' }, { name: 'Muồng hoa đào' }, { name: 'Hoa sữa' }, { name: 'Ngọc lan' }, { name: 'Hoàng lan' },
   { name: 'Sứ', aliases: ['Hoa sứ', 'Sứ đại', 'Đại'] }, { name: 'Sứ Thái' }, { name: 'Móng bò' }, { name: 'Lộc vừng đỏ' }, { name: 'Si' }, { name: 'Đa' },
   { name: 'Đa búp đỏ' }, { name: 'Sanh' }, { name: 'Bồ đề' }, { name: 'Gõ đỏ' }, { name: 'Cẩm lai' }, { name: 'Trắc' }, { name: 'Sưa' },
-  { name: 'Hoa ban' }, { name: 'Ô môi' }, { name: 'Điệp vàng' }, { name: 'Điệp' }, { name: 'Phượng tím' }, { name: 'Huỳnh liên' }, { name: 'Ngâu' },
+  { name: 'Hoa ban' }, { name: 'Ban tím' }, { name: 'Ô môi' }, { name: 'Điệp vàng' }, { name: 'Điệp' }, { name: 'Phượng tím' }, { name: 'Huỳnh liên' }, { name: 'Ngâu' },
   { name: 'Mít' }, { name: 'Vú sữa' }, { name: 'Nhãn' }, { name: 'Bưởi' }, { name: 'Khế' }, { name: 'Ổi' }, { name: 'Lựu' }, { name: 'Mận' },
   { name: 'Trứng cá' }, { name: 'Bàng vuông' }, { name: 'Phi lao' }, { name: 'Keo lá tràm' }, { name: 'Bạch đàn' }, { name: 'Tràm' }, { name: 'Cù tràm' },
   { name: 'Tùng la hán' }, { name: 'Tùng tháp' }, { name: 'Tùng bách tán' }, { name: 'Thông' }, { name: 'Thông ba lá' }, { name: 'Liễu' }, { name: 'Đào' }, { name: 'Mai' },
@@ -35,6 +35,12 @@ export const PLANT_NAMES: PlantName[] = [
   { name: 'Cỏ lá gừng' }, { name: 'Cỏ nhung' }, { name: 'Cỏ Nhật' }, { name: 'Cỏ lông heo' }, { name: 'Cỏ lan chi' }, { name: 'Cỏ Paspalum' }, { name: 'Cỏ Zoysia' },
 ]
 
+/**
+ * Tên khối viết tắt có nhiều cách hiểu: không tự chọn loài, người lập phải chọn đúng loài theo hồ sơ thiết kế.
+ * "BAN Tim" (KCN Dốc Đá Trắng): Giám đốc xác nhận 20/12/2026 có thể là Ban tím hoặc Bằng lăng tím.
+ */
+export const AMBIGUOUS_NAMES: { keys: string[]; candidates: string[] }[] = [{ keys: ['bantim'], candidates: ['Ban tím', 'Bằng lăng tím'] }]
+
 /** Tên khối chung chung (chỉ cho biết là cây, không cho biết loài) */
 const GENERIC_PLANT = /^(cay|caycanh|caybongmat|caybui|cbm|cb|cbui|cayxanh|tree|plant|shrub|cy|cx|cayle|caytrongdiem|cayhoa)\d*[a-z]?\d*$/
 
@@ -42,7 +48,7 @@ const GENERIC_PLANT = /^(cay|caycanh|caybongmat|caybui|cbm|cb|cbui|cayxanh|tree|
 const NOT_PLANT =
   /^(archtick|tick|dim|dimension|boxfilled|dot|arrow|muiten|north|huongbac|cross|snode|kcssnode|cos|caodo|khung|khungten|title|tieude|logo|hoga|den|denduong|denchieusang|cot|cotdien|ranh|matcat|matcatdienhinh|bienbao|ghe|xref|xr|viewport|grid|luoi)\d*[a-z]?\d*$/
 
-export type NameMatch = { name: string; how: 'EXACT' | 'CONTAINS' | 'ABBREV'; candidates: string[] }
+export type NameMatch = { name: string; how: 'EXACT' | 'CONTAINS' | 'ABBREV' | 'NHIEU_NGHIA'; candidates: string[] }
 
 type Entry = { name: string; key: string; words: string[] }
 
@@ -84,12 +90,15 @@ function stripSuffix(key: string): string {
 /**
  * So khớp một tên (khối hoặc lớp) với danh mục cây.
  * EXACT: trùng tên sau khi bỏ dấu, dấu cách, đuôi số. CONTAINS: tên khối chứa trọn tên cây (từ 5 chữ cái).
- * ABBREV: viết tắt theo chữ cái đầu. Hai loại sau luôn phải người lập xác nhận.
+ * ABBREV: viết tắt theo chữ cái đầu. NHIEU_NGHIA: tên viết tắt có nhiều cách hiểu (AMBIGUOUS_NAMES).
+ * Ba loại sau luôn phải người lập xác nhận.
  */
 export function matchPlantName(raw: string, dict: Entry[]): NameMatch | null {
   const full = compactName(raw)
   if (!full) return null
   const key = stripSuffix(full) || full
+  const ambiguous = AMBIGUOUS_NAMES.find((a) => a.keys.includes(key) || a.keys.includes(full))
+  if (ambiguous) return { name: ambiguous.candidates[0], how: 'NHIEU_NGHIA', candidates: ambiguous.candidates }
   const exact = dict.find((d) => d.key === key || d.key === full)
   if (exact) return { name: exact.name, how: 'EXACT', candidates: [exact.name] }
   const contains = dict.filter((d) => d.key.length >= 5 && key.includes(d.key))

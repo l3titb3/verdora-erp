@@ -31,6 +31,12 @@ describe('Nhận tên cây từ tên khối, tên lớp, ghi chú', () => {
     expect(matchPlantName('MHyen', dict)).toMatchObject({ name: 'Muồng hoàng yến', how: 'ABBREV' })
     expect(matchPlantName('LH', dict)?.candidates).toContain('Lát hoa')
   })
+  it('tên viết tắt nhiều cách hiểu: nêu đủ loài, không tự chọn', () => {
+    expect(matchPlantName('BAN Tim', dict)).toMatchObject({ how: 'NHIEU_NGHIA', candidates: ['Ban tím', 'Bằng lăng tím'] })
+    expect(matchPlantName('BANTIM_01', dict)?.how).toBe('NHIEU_NGHIA')
+    expect(matchPlantName('Ban tím', dict)?.how).toBe('NHIEU_NGHIA')
+    expect(matchPlantName('BANGLANG', dict)).toMatchObject({ name: 'Bằng lăng', how: 'EXACT' })
+  })
   it('ký hiệu kỹ thuật không phải cây', () => {
     expect(isNotPlantName('_ArchTick')).toBe(true)
     expect(isNotPlantName('XREF TMB')).toBe(true)
