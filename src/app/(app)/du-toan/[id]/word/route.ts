@@ -9,6 +9,7 @@ import { formatPercent, formatVnd, vndInWords } from '@/lib/rules/money'
 import { buildDocx, para, signatureTable, TEXT_WIDTH, type DocxBlock, type DocxRow, type DocxTable } from '@/lib/docx'
 import { companyLetterhead, docxResponse } from '@/lib/docx-company'
 import { transportFormula } from '@/lib/rules/transport'
+import { groupByItem, itemSummaries } from '@/lib/rules/estimate-pricing'
 
 const q4 = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 })
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -84,6 +85,25 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       { bold: true, cells: [{ text: '' }, { text: 'TỔNG CỘNG (GXD + LT)', colSpan: 2 }, { text: formatVnd(totals.total), align: 'right' }] },
     ],
   }
+  // Tổng hợp theo hạng mục khi dự toán có từ 2 hạng mục (mỗi hạng mục tính riêng theo cùng tỷ lệ)
+  const rates = { overheadBase: e.overheadBase === 'NC' ? 'NC' : 'T', overheadRate: e.overheadRate, undefinedRate: e.undefinedRate, profitRate: e.profitRate, campRate: e.campRate, vatRate: e.vatRate } as const
+  const itemRows = e.items.length >= 2 ? itemSummaries(e.items, lines, rates) : []
+  const itemBlocks: DocxBlock[] = itemRows.length
+    ? [
+        para([{ text: 'TỔNG HỢP THEO HẠNG MỤC', bold: true }], { before: 6, after: 3, keepNext: true }),
+        {
+          kind: 'table',
+          size: 11,
+          widths: [600, W - 600 - 3 * 1800, 1800, 1800, 1800],
+          rows: [
+            { header: true, bold: true, cells: ['STT', 'Hạng mục', 'Trực tiếp T', 'Trước thuế GXDTT', 'Tổng cộng (GXD + LT)'].map((x) => ({ text: x, align: 'center' as const, shade: 'E3EFE5' })) },
+            ...itemRows.map((g, i) => ({ cells: [{ text: String(i + 1), align: 'center' as const }, { text: g.name }, ...[g.totals.direct, g.totals.beforeVat, g.totals.total].map((v) => ({ text: formatVnd(v), align: 'right' as const }))] })),
+            { bold: true, cells: [{ text: '' }, { text: 'Cả công trình' }, ...[totals.direct, totals.beforeVat, totals.total].map((v) => ({ text: formatVnd(v), align: 'right' as const }))] },
+          ],
+        },
+        para('Cộng các hạng mục có thể lệch vài đồng so với dòng "Cả công trình" do làm tròn đến đồng từng khoản.', { size: 11, after: 6 }),
+      ]
+    : []
   const normSets = [...new Set(e.lines.map((l) => l.norm?.normSet.code).filter(Boolean))].join(', ') || '-'
   const basis =
     `Căn cứ: Thông tư 36/2026/TT-BXD (phương pháp, tỷ lệ chi phí); định mức ${normSets};` +
@@ -105,6 +125,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     para(basis, { size: 12, after: 6, align: 'both' }),
     summary,
     para([{ text: `Bằng chữ: ${vndInWords(totals.total)}.`, italic: true }], { after: 6 }),
+    ...itemBlocks,
     ...(e.rateNote ? [para(`Tỷ lệ chi phí: ${e.rateNote}`, { size: 12, align: 'both' })] : []),
     ...(e.campRate > 0 ? [para('Khoản nhà tạm tính GXDTT x tỷ lệ x (1 + thuế suất GTGT) theo Bảng 3.8; đối chiếu bản gốc Phụ lục III trước khi phát hành.', { size: 12 })] : []),
     ...referenceSets.map((s) => para(`Ghi chú: dùng định mức tham khảo "${s}" do tỉnh Khánh Hòa chưa ban hành định mức riêng.`, { size: 12 })),
@@ -112,7 +133,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     sign(W),
   ]
 
-  // Bảng chi tiết khổ ngang: chèn dòng nhóm khi đổi hạng mục
+  // Bảng chi tiết khổ ngang
   const dw = [500, 1200, 3587, 700, 1100, 1100, 1100, 1100, 1300, 1300, 1300]
   const detailRows: DocxRow[] = [
     {
@@ -137,27 +158,36 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       ],
     },
   ]
-  let section: string | null | undefined
-  lines.forEach((l, i) => {
-    if (l.section && l.section !== section) detailRows.push({ bold: true, cells: [{ text: '' }, { text: l.section, colSpan: 10 }] })
-    section = l.section
-    const notes = [
-      l.quantityNote,
-      l.kVl !== 1 || l.kNc !== 1 || l.kM !== 1 ? `Hệ số VL ${l.kVl}, NC ${l.kNc}, máy ${l.kM}: ${l.adjustReason ?? ''}` : null,
-      l.kind === 'VAN_CHUYEN' ? transportFormula(l.transport) : null,
-      l.source ? `Giá: ${l.source}` : null,
-    ].filter((x): x is string => !!x)
-    detailRows.push({
-      cells: [
-        { text: String(i + 1), align: 'center' },
-        { text: l.code },
-        { paras: [para(l.name), ...notes.map((n) => para([{ text: n, italic: true }]))] },
-        { text: l.unit, align: 'center' },
-        { text: q4(l.quantity), align: 'right' },
-        ...[l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM].map((v) => ({ text: formatVnd(v), align: 'right' as const })),
-      ],
-    })
-  })
+  // Có hạng mục: dòng tiêu đề hạng mục kèm cộng VL, NC, máy; trong hạng mục chèn dòng nhóm công việc; STT liên tục
+  const groups = e.items.length ? groupByItem(e.items, lines).filter((g) => g.lines.length) : [{ id: null, name: '', lines }]
+  let stt = 0
+  for (const g of groups) {
+    if (g.name) {
+      const s = g.lines.reduce((acc, l) => ({ vl: acc.vl + l.amountVl, nc: acc.nc + l.amountNc, m: acc.m + l.amountM }), { vl: 0, nc: 0, m: 0 })
+      detailRows.push({ bold: true, cells: [{ text: '' }, { text: `Hạng mục: ${g.name}`, colSpan: 7, shade: 'F2F2F2' }, ...[s.vl, s.nc, s.m].map((v) => ({ text: formatVnd(v), align: 'right' as const, shade: 'F2F2F2' }))] })
+    }
+    let section: string | null | undefined
+    for (const l of g.lines) {
+      if (l.section && l.section !== section) detailRows.push({ bold: true, cells: [{ text: '' }, { text: l.section, colSpan: 10 }] })
+      section = l.section
+      const notes = [
+        l.quantityNote,
+        l.kVl !== 1 || l.kNc !== 1 || l.kM !== 1 ? `Hệ số VL ${l.kVl}, NC ${l.kNc}, máy ${l.kM}: ${l.adjustReason ?? ''}` : null,
+        l.kind === 'VAN_CHUYEN' ? transportFormula(l.transport) : null,
+        l.source ? `Giá: ${l.source}` : null,
+      ].filter((x): x is string => !!x)
+      detailRows.push({
+        cells: [
+          { text: String(++stt), align: 'center' },
+          { text: l.code },
+          { paras: [para(l.name), ...notes.map((n) => para([{ text: n, italic: true }]))] },
+          { text: l.unit, align: 'center' },
+          { text: q4(l.quantity), align: 'right' },
+          ...[l.unitVl, l.unitNc, l.unitM, l.amountVl, l.amountNc, l.amountM].map((v) => ({ text: formatVnd(v), align: 'right' as const })),
+        ],
+      })
+    }
+  }
   detailRows.push({ bold: true, cells: [{ text: '' }, { text: 'Cộng', colSpan: 7 }, ...[totals.vl, totals.nc, totals.m].map((v) => ({ text: formatVnd(v), align: 'right' as const }))] })
 
   const mw = [600, 1500, 6187, 900, 1500, 1700, 1900]

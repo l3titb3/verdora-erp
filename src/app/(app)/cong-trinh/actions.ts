@@ -7,6 +7,8 @@ import { can } from '@/lib/permissions'
 import { audit } from '@/lib/audit'
 import { num, str, type ActionState } from '@/lib/action'
 import { visibleContract } from '@/lib/queries/access'
+import { getCompany } from '@/lib/settings'
+import { formatVnd } from '@/lib/rules/money'
 import { instantToDateOnly, parseDateOnly, todayVN } from '@/lib/rules/dates'
 import { PROJECT_STEPS, belowSurvivalStandard, survivalRate } from '@/lib/rules/project'
 import { parseDecimal, roundQuantity } from '@/lib/rules/estimate'
@@ -68,7 +70,7 @@ export async function addProgressReport(contractId: string, _prev: ActionState, 
   return done(contractId, 'Đã lưu báo cáo tiến độ')
 }
 
-/** Kiểm tra bảo hành định kỳ 15 ngày/lần, ghi tỷ lệ cây sống (QT-KT-01 bước 9; BM-KD-07) */
+/** Kiểm tra bảo hành định kỳ (QT-KT-01 bước 9: 15 ngày/lần), ghi tỷ lệ cây sống (QT-KT-01 bước 9; BM-KD-07) */
 export async function addWarrantyCheck(contractId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const loaded = await loadProject(contractId)
   if ('error' in loaded) return { error: loaded.error }
@@ -88,7 +90,8 @@ export async function addWarrantyCheck(contractId: string, _prev: ActionState, f
     await tx.warrantyCheck.create({ data: { contractId, checkDate, checkedQty, abnormalQty, survivalRate: rate, replaceBy, note: str(fd, 'note'), createdById: user.id } })
     await audit(tx, { userId: user.id, action: 'KIEM_TRA_BAO_HANH', entity: 'Contract', entityId: contractId, detail: `Tỷ lệ sống ${rate}%` })
   })
-  return done(contractId, belowSurvivalStandard(rate) ? `Đã lưu. Tỷ lệ cây sống ${rate}% dưới mức 95%: thay cây trong thời hạn cam kết.` : `Đã lưu. Tỷ lệ cây sống ${rate}%.`)
+  const company = await getCompany()
+  return done(contractId, belowSurvivalStandard(rate, company) ? `Đã lưu. Tỷ lệ cây sống ${rate}% dưới mức ${company.minSurvivalRate}%: thay cây trong thời hạn cam kết.` : `Đã lưu. Tỷ lệ cây sống ${rate}%.`)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -131,7 +134,7 @@ export async function approveBudget(contractId: string): Promise<ActionState> {
   return done(contractId, 'Đã duyệt dự toán')
 }
 
-/** Ghi chi phí thực tế. Mua ngoài dự toán quá 2.000.000 đồng/lần chờ Giám đốc duyệt (QT-KT-01 mục 4) */
+/** Ghi chi phí thực tế. Mua ngoài dự toán quá ngưỡng/lần (QT-KT-01 mục 4: 2.000.000 đồng) chờ Giám đốc duyệt */
 export async function addProjectCost(contractId: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const loaded = await loadProject(contractId)
   if ('error' in loaded) return { error: loaded.error }
@@ -159,7 +162,8 @@ export async function addProjectCost(contractId: string, _prev: ActionState, fd:
   if (quantity !== null && !estimateLineId) return { error: 'Ghi khối lượng thực tế thì chọn dòng công tác' }
   // Chưa có dự toán được duyệt thì mọi khoản chi đều là chi ngoài dự toán
   const inBudget = budget?.status === 'DA_DUYET' && fd.get('inBudget') === 'on'
-  const pending = costNeedsApproval({ inBudget, amount }) && !can.approveBudget(user)
+  const company = await getCompany()
+  const pending = costNeedsApproval({ inBudget, amount }, company) && !can.approveBudget(user)
   await prisma.$transaction(async (tx) => {
     await tx.projectCost.create({
       data: {
@@ -173,8 +177,8 @@ export async function addProjectCost(contractId: string, _prev: ActionState, fd:
     })
     await audit(tx, { userId: user.id, action: 'GHI_CHI_PHI', entity: 'Contract', entityId: contractId, detail: `${description}: ${amount}` })
   })
-  if (pending) return done(contractId, 'Đã ghi khoản chi ngoài dự toán trên 2.000.000 đồng. Chờ Giám đốc duyệt.')
-  return done(contractId, costNeedsChairReport({ inBudget, amount }) ? 'Đã ghi. Chi ngoài dự toán từ 10 triệu đồng: lập tờ trình, báo cáo Chủ tịch HĐTV.' : 'Đã ghi chi phí')
+  if (pending) return done(contractId, `Đã ghi khoản chi ngoài dự toán trên ${formatVnd(company.offBudgetApprovalLimit)} đồng. Chờ Giám đốc duyệt.`)
+  return done(contractId, costNeedsChairReport({ inBudget, amount }, company) ? `Đã ghi. Chi ngoài dự toán từ ${formatVnd(company.offBudgetChairReport)} đồng: lập tờ trình, báo cáo Chủ tịch HĐTV.` : 'Đã ghi chi phí')
 }
 
 /** Giám đốc duyệt hoặc không duyệt khoản chi ngoài dự toán */
@@ -204,8 +208,20 @@ export async function settleProject(contractId: string, _prev: ActionState, fd: 
   if (await prisma.projectCost.count({ where: { contractId, status: 'CHO_DUYET' } })) return { error: 'Còn khoản chi chờ duyệt. Xử lý trước khi chốt quyết toán.' }
   const settledRevenue = money(fd, 'settledRevenue')
   if (settledRevenue === null || settledRevenue <= 0) return { error: 'Nhập doanh thu thuần đã nghiệm thu (chưa VAT)' }
+  const company = await getCompany()
   await prisma.$transaction(async (tx) => {
-    await tx.projectBudget.update({ where: { contractId }, data: { settledRevenue, settlementNote: str(fd, 'settlementNote'), settledById: user.id, settledAt: new Date() } })
+    await tx.projectBudget.update({
+      where: { contractId },
+      data: {
+        settledRevenue,
+        settlementNote: str(fd, 'settlementNote'),
+        settledById: user.id,
+        settledAt: new Date(),
+        // Ghi lại tỷ lệ đang áp dụng để kết quả đã chốt không đổi khi sửa Thiết lập
+        settledOverheadRate: company.overheadRate,
+        settledWarrantyPct: company.warrantyReservePct,
+      },
+    })
     await audit(tx, { userId: user.id, action: 'CHOT_QUYET_TOAN', entity: 'Contract', entityId: contractId, detail: String(settledRevenue) })
   })
   return done(contractId, 'Đã chốt quyết toán công trình')

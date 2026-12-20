@@ -1,7 +1,6 @@
 import { roundVnd } from './money'
 import { grossMarginPercent, priceFromCost } from './pricing'
 import { brokerStandardRate, contributionFloorFor, type BrokerSegment } from './brokerage'
-import { WARRANTY_RESERVE_RATE } from './settlement'
 import { roundQuantity } from './estimate'
 
 /**
@@ -9,7 +8,7 @@ import { roundQuantity } from './estimate'
  * tính giá vốn, ba mức giá và cảnh báo theo quy chế nội bộ đã có trong phần mềm:
  * - Giá bán theo biên lợi nhuận gộp mục tiêu của mảng: Giá = Giá vốn / (1 - biên) (QT-KD-01 mục 3).
  * - Giá sàn: không thấp hơn biên LN gộp sàn của mảng (bán lẻ 30%, QT-KD-01 mục 3.2) và biên lợi nhuận đóng góp sàn
- *   sau chi phí môi giới (QC-KD-01 Điều 4), chi phí chung (CompanySetting.overheadRate) và dự phòng bảo hành 3% khi có
+ *   sau chi phí môi giới (QC-KD-01 Điều 4), chi phí chung (CompanySetting.overheadRate) và dự phòng bảo hành (CompanySetting.warrantyReservePct) khi có
  *   cam kết bảo hành (01.3) (Quy chế 05.1 Điều 3, 5).
  * Hao hụt và dự phòng phát sinh do người lập nhập; phần mềm không tự điền tỷ lệ nào.
  */
@@ -33,7 +32,9 @@ export type QuickLineInput = { kind: QuickKind; name: string; unit: string; quan
 
 export type QuickSegment = BrokerSegment & { name: string; targetMarginMin: number | null; targetMarginMax: number | null }
 
-export type QuickSettings = { overheadRate: number; quoteGdThreshold: number; gdSignLimit: number; hdtvThreshold: number }
+/** Tỷ lệ lấy từ Thiết lập công ty: chi phí chung (CPC), dự phòng bảo hành (Quy chế tài chính 01.3 Điều 11.3) */
+export type CostRates = { overheadRate: number; warrantyReservePct: number }
+export type QuickSettings = CostRates & { quoteGdThreshold: number; gdSignLimit: number; hdtvThreshold: number }
 
 export type QuickInput = {
   lines: QuickLineInput[]
@@ -86,10 +87,11 @@ export function quickLine(l: QuickLineInput): QuickLine {
   return { ...l, quantity: q, base, wastage: amount - base, amount }
 }
 
-export function analyzePrice(price: number, cost: number, segment: QuickSegment, input: Pick<QuickInput, 'hasBroker' | 'isRenewal' | 'warranty' | 'vatRate'>, overheadRate: number): PriceAnalysis {
+export function analyzePrice(price: number, cost: number, segment: QuickSegment, input: Pick<QuickInput, 'hasBroker' | 'isRenewal' | 'warranty' | 'vatRate'>, rates: CostRates): PriceAnalysis {
+  const { overheadRate, warrantyReservePct } = rates
   const brokerRate = input.hasBroker ? brokerStandardRate(segment, price, input.isRenewal) : 0
   const brokerFee = roundVnd((price * brokerRate) / 100)
-  const warrantyReserve = input.warranty ? roundVnd((price * WARRANTY_RESERVE_RATE) / 100) : 0
+  const warrantyReserve = input.warranty ? roundVnd((price * warrantyReservePct) / 100) : 0
   const overhead = roundVnd((price * overheadRate) / 100)
   const gross = price - cost
   const contribution = gross - brokerFee - warrantyReserve - overhead
@@ -114,7 +116,8 @@ export function analyzePrice(price: number, cost: number, segment: QuickSegment,
  * Giá LNĐG sàn = Giá vốn / (1 - (môi giới + bảo hành + chi phí chung + LNĐG sàn)/100); mức môi giới và việc áp dụng
  * sàn phụ thuộc giá trị (bán buôn từ 50 triệu) nên tính lại một lần theo giá vừa tìm được.
  */
-export function floorPrice(cost: number, segment: QuickSegment, input: Pick<QuickInput, 'hasBroker' | 'isRenewal' | 'warranty'>, overheadRate: number): { price: number; reason: string } | { error: string } | null {
+export function floorPrice(cost: number, segment: QuickSegment, input: Pick<QuickInput, 'hasBroker' | 'isRenewal' | 'warranty'>, rates: CostRates): { price: number; reason: string } | { error: string } | null {
+  const { overheadRate, warrantyReservePct } = rates
   const candidates: { price: number; reason: string }[] = []
   if (segment.floorMargin !== null) {
     // Biên LN gộp sau chi phí môi giới không thấp hơn sàn (quoteApprovalLevel)
@@ -129,10 +132,10 @@ export function floorPrice(cost: number, segment: QuickSegment, input: Pick<Quic
       const floor = contributionFloorFor(segment, guess)
       if (floor === null) break
       const broker = input.hasBroker ? brokerStandardRate(segment, guess, input.isRenewal) : 0
-      const deduct = broker + (input.warranty ? WARRANTY_RESERVE_RATE : 0) + overheadRate + floor
+      const deduct = broker + (input.warranty ? warrantyReservePct : 0) + overheadRate + floor
       if (deduct >= 100) return { error: `Chi phí chung, bảo hành, môi giới và biên LNĐG sàn cộng lại ${deduct}% doanh thu, không tính được giá sàn` }
       const p = roundVnd(cost / (1 - deduct / 100))
-      result = { price: p, reason: `biên LNĐG sàn ${floor}% sau ${[broker ? `môi giới ${broker}%` : null, input.warranty ? `dự phòng bảo hành ${WARRANTY_RESERVE_RATE}%` : null, `chi phí chung ${overheadRate}%`].filter(Boolean).join(', ')} (Quy chế 05.1 Điều 5)` }
+      result = { price: p, reason: `biên LNĐG sàn ${floor}% sau ${[broker ? `môi giới ${broker}%` : null, input.warranty ? `dự phòng bảo hành ${warrantyReservePct}%` : null, `chi phí chung ${overheadRate}%`].filter(Boolean).join(', ')} (Quy chế 05.1 Điều 5)` }
       if (p === guess) break
       guess = p
     }
@@ -151,7 +154,7 @@ export function quickPrice(input: QuickInput, segment: QuickSegment, settings: Q
   const contingency = roundVnd((direct * input.contingencyPct) / 100)
   const cost = direct + contingency
   const warnings: QuickWarning[] = []
-  const analyze = (p: number) => analyzePrice(p, cost, segment, input, settings.overheadRate)
+  const analyze = (p: number) => analyzePrice(p, cost, segment, input, settings)
 
   const missing = lines.filter((l) => l.unitCost === null)
   if (!lines.length) warnings.push({ tone: 'danger', text: 'Chưa có dòng chi phí nào.' })
@@ -174,7 +177,7 @@ export function quickPrice(input: QuickInput, segment: QuickSegment, settings: Q
   let recommended: PriceAnalysis | null = null
   let raisedToFloor = false
   if (cost > 0 && !missing.length) {
-    const f = floorPrice(cost, segment, input, settings.overheadRate)
+    const f = floorPrice(cost, segment, input, settings)
     if (f && 'error' in f) warnings.push({ tone: 'danger', text: f.error })
     else if (f) floor = f
     if (floor) levels.push({ key: 'FLOOR', label: 'Giá sàn (thấp nhất được phép)', analysis: analyze(floor.price) })

@@ -7,7 +7,6 @@ import { ScreenTitle } from '@/components/estimate-screen'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
 import { parseNumber } from '@/lib/action'
 import { QUICK_LEVELS, QUICK_LEVEL_LABEL } from '@/lib/rules/quick-price'
-import { WARRANTY_RESERVE_RATE } from '@/lib/rules/settlement'
 import { savePricingOptions } from '../../actions'
 
 export const metadata = { title: 'Giá bán, lãi lỗ' }
@@ -105,7 +104,7 @@ export default async function SellingPricePage({ params, searchParams }: { param
                 ['Biên LN đóng góp sàn', segment?.contributionFloor != null ? `${segment.contributionFloor}% (Quy chế 05.1 Điều 5)` : 'Không quy định'],
                 ['Chi phí chung (CPC)', `${formatPercent(company.overheadRate)} doanh thu (Thiết lập công ty)`],
                 ['Mức giá khuyến nghị', QUICK_LEVEL_LABEL[v.opts.level]],
-                ['Môi giới, tái ký, bảo hành', [e.hasBroker ? 'có môi giới' : 'không môi giới', e.isRenewal ? 'tái ký' : null, e.warranty ? `cam kết bảo hành (dự phòng ${WARRANTY_RESERVE_RATE}%)` : 'không cam kết bảo hành'].filter(Boolean).join(', ')],
+                ['Môi giới, tái ký, bảo hành', [e.hasBroker ? 'có môi giới' : 'không môi giới', e.isRenewal ? 'tái ký' : null, e.warranty ? `cam kết bảo hành (dự phòng ${company.warrantyReservePct}%)` : 'không cam kết bảo hành'].filter(Boolean).join(', ')],
               ]}
             />
             {canEditSales && (

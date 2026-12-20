@@ -4,7 +4,6 @@ import { projectProfitList } from '@/lib/queries/project-comparison'
 import { Badge, Card, EmptyState, PageHeader, Table, Td, Th, buttonClass } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { formatPercent, formatVnd } from '@/lib/rules/money'
-import { OVERRUN_REPORT_PERCENT } from '@/lib/rules/settlement'
 import { CONTRACT_STATUS_LABEL } from '@/lib/labels'
 
 export const metadata = { title: 'Lãi lỗ công trình' }
@@ -39,7 +38,7 @@ export default async function ProjectProfitPage() {
                   <Td className="num text-right">{formatVnd(c.budget?.settledRevenue ?? c.value)}</Td>
                   <Td className="num text-right">{formatVnd(f.budgetSpend)}</Td>
                   <Td className="num text-right">{formatVnd(f.actualSpend)}</Td>
-                  <Td className={cn('num text-right', f.overrun !== null && f.overrun >= OVERRUN_REPORT_PERCENT && 'font-semibold text-red-700')}>{f.overrun === null ? '-' : formatPercent(f.overrun, 1)}</Td>
+                  <Td className={cn('num text-right', f.overrun !== null && f.overrun >= company.overrunReportPct && 'font-semibold text-red-700')}>{f.overrun === null ? '-' : formatPercent(f.overrun, 1)}</Td>
                   <Td className="num text-right">{formatVnd(f.plan.contribution)}</Td>
                   <Td className={cn('num text-right', f.actual.contribution < 0 && 'font-semibold text-red-700')}>{formatVnd(f.actual.contribution)}</Td>
                   <Td className="num text-right">{formatPercent(f.actual.margin, 1)}</Td>
@@ -64,7 +63,7 @@ export default async function ProjectProfitPage() {
         ) : (
           <EmptyState title="Chưa có công trình">Công trình xuất hiện ở đây khi hợp đồng có mã công trình được ký.</EmptyState>
         )}
-        <p className="mt-2 text-xs text-muted">Vượt = (thực tế - kế hoạch) / kế hoạch chi phí trực tiếp; từ {OVERRUN_REPORT_PERCENT}% phải báo cáo Giám đốc bằng văn bản (QT-KT-01 mục 4). Công trình chưa quyết toán là số tạm tính.</p>
+        <p className="mt-2 text-xs text-muted">Vượt = (thực tế - kế hoạch) / kế hoạch chi phí trực tiếp; từ {company.overrunReportPct}% phải báo cáo Giám đốc bằng văn bản (QT-KT-01 mục 4). Công trình chưa quyết toán là số tạm tính.</p>
       </Card>
     </>
   )

@@ -166,6 +166,7 @@ Mã: `src/lib/rules/settlement.ts`. Số tiền chưa VAT, theo cột của mô 
 | LNĐG đã thu tính điểm | LNĐG x tỷ lệ tiền đã thu (chưa VAT) trên doanh thu; hợp đồng không đạt biên sàn: 0 | 05.1 Điều 7.3 ("không đạt biên sàn: không tính điểm"); 05.3 |
 
 - Tiền đã thu đổi về chưa VAT theo tỷ lệ giá trị trước thuế / tổng giá trị hợp đồng.
+- Các ngưỡng 2.000.000 đồng, 10.000.000 đồng, 5%, 3%, 10 ngày (bảng trên) và 15 ngày, 95% (mục 8a) là mức ban đầu theo văn bản dẫn chiếu, lưu tại Thiết lập > Thông tin công ty, mục "Công trình". Chỉ sửa khi văn bản tương ứng được sửa đổi. Khi chốt quyết toán, phần mềm ghi lại tỷ lệ chi phí chung và dự phòng bảo hành đang áp dụng; sửa Thiết lập sau đó không làm đổi kết quả công trình đã chốt.
 - Mô hình Excel 05.3 tính dự phòng 3% cho mọi dòng công trình, còn 01.3 chỉ tính khi có cam kết bảo hành. Giám đốc quyết định 14/12/2026: theo 01.3, chỉ tính khi có cam kết bảo hành.
 
 ## 8c. Báo cáo tuần, tháng (01.1, 01.2)
@@ -221,7 +222,149 @@ Mã: `src/lib/rules/tender.ts`. Màn hình: Theo dõi đấu thầu (`/dau-thau`
 - Gói thầu vốn nhà nước, dịch vụ công ích: không áp mức sàn chung, Giám đốc duyệt riêng trên Phiếu đánh giá (03.6 QT-KD-01 mục 3 khoản 2); không ký hợp đồng môi giới, không chi cho bên môi giới ngoài Công ty (03.12).
 - Thời hạn 02 ngày (bước 2) và 01 ngày (bước 5) tính theo ngày lịch vì quy trình không ghi "ngày làm việc".
 
-## 8f. Dự toán theo định mức, đơn giá Nhà nước (đặc tả GĐ1, Ken duyệt 18/12/2026)
+## 8f. Nhân sự, hợp đồng lao động (02.4, 02.6; BLLĐ; Điều lệ)
+
+Mã: `src/lib/rules/labor.ts`; số liệu thang lương, Lương chức danh: `prisma/data/luong-02-4.ts` (nạp bằng migration `20261220132000_nhan_su_hop_dong_lao_dong`). Màn hình: Nhân sự (`/nhan-su`), Thang lương, chức danh (`/nhan-su/thang-luong`).
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Thang lương | 13 nhóm B1 - D5, mức từng bậc chép nguyên văn Phụ lục 01 (LTT vùng II 5.080.000 đồng); kiểm thử đối chiếu bậc 1 D5 = LTT, B1 = 200%, mức tăng mỗi bậc | 02.4 Điều 3a, Phụ lục 01 |
+| Lương chức danh | 24 chức danh, hệ số, Lương chức danh, mã thang lương; kiểm thử Lương chức danh = hệ số x 5.080.000 làm tròn nghìn | 02.4 Điều 3b |
+| Lương trên hợp đồng | Mức của bậc trong nhóm của chức danh; thử việc 85% | 02.4 Điều 3a khoản 2, Điều 4.2; Điều 26 BLLĐ |
+| Loại văn bản, số | Thử việc HĐ-NS-02 (HĐTHV-VDR), HĐLĐ xác định / không xác định thời hạn HĐ-NS-01 (HĐLĐ-VDR, chung một dãy số), theo công trình HĐ-NS-01A (HĐLĐ-CT-VDR), phụ lục HĐ-NS-05 (PLHĐLĐ-VDR) | 02.6 |
+| Thời hạn | Xác định thời hạn, theo công trình: không quá 36 tháng. Thử việc: 180 / 60 / 30 ngày / 06 ngày làm việc theo công việc; chỉ thử việc 01 lần với một công việc | Điều 20, 25 BLLĐ |
+| Số lần ký xác định thời hạn | Đã ký 02 hợp đồng xác định thời hạn (gồm theo công trình) thì không soạn, không ký được hợp đồng xác định thời hạn thứ ba | Khoản 2 Điều 20 BLLĐ; 02.4 Điều 3c khoản 4, Điều 7a khoản 1 |
+| Trùng thời gian | Không ký hai hợp đồng cùng thời gian với một người | |
+| Người ký phía Công ty | Giám đốc: Chủ tịch HĐTV ghi nhận ký, bắt buộc số nghị quyết HĐTV. Phó Giám đốc là thành viên hoặc người có liên quan: Giám đốc ký, bắt buộc số nghị quyết HĐTV. Chức danh khác: Giám đốc | Điều lệ Điều 12.2.đ, 14.2.e; 02.4 Điều 3c khoản 4 |
+| Cảnh báo | Còn từ số ngày tại Thiết lập (ban đầu 30) đến khi hết hạn: nhắc thông báo bằng văn bản trước 15 ngày. Hết hạn chưa ký mới: hạn 30 ngày; quá 30 ngày thì hợp đồng đã ký trở thành không xác định thời hạn. Đang thử việc, hết thử việc. Kỳ xét nâng bậc 24 / 36 tháng | Điều 20, 27, 45 BLLĐ; 02.4 Điều 3c khoản 4, Điều 4.3 |
+| Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập hồ sơ, soạn hợp đồng: Giám đốc, Kế toán (Phòng HCKT). Nhân viên kinh doanh không xem | 02.1; 02.4 Điều 3b khoản 2 |
+
+- Hồ sơ nhân viên không lưu số định danh cá nhân, nơi cư trú, số tài khoản (Luật Bảo vệ dữ liệu cá nhân 91/2025, hồ sơ 08.1 dòng 12). Các thông tin này ghi trên hợp đồng giấy.
+- Ngoại lệ của khoản 2 Điều 20 (giám đốc doanh nghiệp có vốn nhà nước, người lao động cao tuổi, lao động nước ngoài, thành viên ban lãnh đạo công đoàn) chưa áp dụng cho Công ty nên phần mềm không có lựa chọn bỏ qua.
+- Chưa in mẫu hợp đồng từ phần mềm; hợp đồng giấy lập theo mẫu 02.6.
+
+## 8g. Chấm công, nghỉ phép, làm thêm giờ (02.3, 02.4, 02.7; BLLĐ; Nghị định 145/2020)
+
+Mã: `src/lib/rules/attendance.ts`. Màn hình: Chấm công, nghỉ phép (`/cham-cong`, `/cham-cong/nghi-phep`, `/cham-cong/lam-them`, `/cham-cong/ngay-le`).
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Ký hiệu chấm công | X đủ công, N nửa công, P phép năm, L lễ tết, R việc riêng có lương, K không lương, O ốm, M nghỉ do mưa bão, lệnh dừng thi công; đánh dấu ngày công trình ngoài 10 km | Mẫu BM-NS-15; Nội quy Điều 6; 02.4 Điều 6 |
+| Lịch làm việc | Thứ Hai - Thứ Bảy, trừ ngày lễ, tết do Kế toán nhập hằng năm; Thứ Bảy của khối văn phòng (làm buổi sáng) vẫn là 01 ngày theo lịch. Chủ nhật, ngày lễ không chấm X: làm việc thì ghi phiếu làm thêm | Nội quy Điều 3, 6 |
+| Phép năm | 12 ngày; đủ 05 năm làm việc thêm 01 ngày; chưa đủ 12 tháng tính theo tỷ lệ số tháng (tháng có từ 50% ngày làm việc theo lịch được tính), làm tròn, phần thập phân từ 0,5 làm tròn lên. Đơn vượt số ngày còn lại bị chặn | Điều 113, 114 BLLĐ; Nghị định 145/2020 Điều 66; Nội quy Điều 6.3 |
+| Đăng ký nghỉ | Trước 03 ngày làm việc; nghỉ từ 03 ngày: trước 07 ngày. Đăng ký muộn chỉ cảnh báo, Giám đốc quyết định | Nội quy Điều 6.3 |
+| Việc riêng có lương | Kết hôn 03 ngày, con kết hôn 01 ngày, tang 03 ngày | Điều 115 BLLĐ; Nội quy Điều 6.4 |
+| Duyệt | Đơn nghỉ, phiếu làm thêm giờ: Giám đốc duyệt (chưa có Trưởng bộ phận, PGĐ). Đơn được duyệt tự ghi ký hiệu nghỉ vào bảng công | Mẫu BM-NS-08, BM-NS-09; Nội quy Điều 4.1 |
+| Giới hạn làm thêm | Người lao động đồng ý; ngày thường không quá 04 giờ (50% của 08 giờ), ngày nghỉ hằng tuần, lễ, tết không quá 12 giờ; 40 giờ/tháng; 200 giờ/năm; tính cả phiếu đang chờ duyệt | Điều 107 BLLĐ; Nghị định 145/2020 Điều 59; Nội quy Điều 4.2 |
+| Tỷ lệ tiền làm thêm | Ban ngày 150% / 200% / 300%; ban đêm 200% (210% nếu đã làm thêm ban ngày cùng ngày) / 270% / 390%; ngày đang nghỉ phép, việc riêng có lương tính như ngày nghỉ có hưởng lương (300%). Căn cứ tính là Lương HĐLĐ / 26 / 08 giờ | Điều 98 BLLĐ; Nghị định 145/2020 Điều 57; 02.4 Điều 7.8 |
+| Chốt công | Giám đốc chốt khi không còn ngày chưa chấm, không còn đơn nghỉ, phiếu làm thêm chờ duyệt trong tháng. Tháng đã chốt không sửa được bảng công, đơn nghỉ, phiếu làm thêm, ngày lễ; mở lại phải ghi lý do | 02.4 Điều 11.3 |
+| Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Chấm công, ghi đơn, phiếu: Giám đốc, Kế toán. Duyệt, chốt: Giám đốc | 02.1; 02.4 Điều 11.3 |
+
+- Ngày công tính lương khi có ngày nghỉ không lương, vắng: Giám đốc chọn ngày 14/12/2026 cách "26 trừ số ngày nghỉ không lương" (mục 8h).
+- Phần mềm không có lịch làm việc ban đêm trong giờ bình thường (Nội quy Điều 3 không có ca đêm); làm việc ban đêm chỉ ghi qua phiếu làm thêm.
+- Nghỉ nửa ngày: chấm N trên bảng công (nửa ngày còn lại tính không lương); đơn nghỉ tính theo ngày.
+- Ngày lễ, tết không nạp sẵn: ngày Tết Âm lịch, ngày liền kề Quốc khánh, ngày nghỉ bù do Nhà nước thông báo hằng năm.
+
+## 8h. Bảng lương tháng (02.4 Điều 3, 5, 6, 7, 7a, 10, 11; 02.5; bảng 02.8)
+
+Mã: `src/lib/rules/payroll.ts` (hàm thuần, kiểm thử `tests/payroll.test.ts`), `src/lib/queries/payroll.ts`. Màn hình: Bảng lương (`/bang-luong`, `/bang-luong/tham-so`), phiếu lương `/in/phieu-luong/[tháng]`, tải Excel `/bang-luong/xuat`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Trình tự | Chốt công (Giám đốc) và KPI Công ty (Kế toán lập, Chủ tịch HĐTV xác nhận; Giám đốc không tự xác nhận) → Phòng HCKT lập bảng lương → Giám đốc duyệt → chi ngày 05. Chưa chốt công, chưa xác nhận KPI thì không lập được; xác nhận lại KPI, chốt lại công, đổi tham số sau lần tính thì phải tính lại mới duyệt được | 02.4 Điều 7.1, 11.3 |
+| KPI Công ty | 50% doanh thu thuần đã thu / kế hoạch + 50% lợi nhuận gộp / kế hoạch; mỗi chỉ tiêu tối đa 120%; lợi nhuận trước thuế âm thì tối đa 100% | 02.4 Điều 7.1; 02.8 "KPI cong ty" |
+| Vùng lương | Dưới 75%: chỉ Lương HĐLĐ; 75% đến 100%: thưởng năng suất = (Lương chức danh cá nhân - Lương HĐLĐ - phụ cấp) x KPI; trên 100%: Lương chức danh cá nhân x K (Ban Giám đốc 1,1; khác 1,0) và thưởng vượt chuẩn | 02.4 Điều 7.2, 7.3; 02.5 Điều 4 |
+| Lương chức danh cá nhân | Lương chức danh vị trí + (mức bậc hiện hưởng - mức bậc 1 của nhóm) | 02.4 Điều 3b; 02.8 |
+| Hệ số cá nhân | Điểm KPI cá nhân (0 đến 120) từ 80: 1,0; từ 70: 0,7; dưới 70: 0; bị kỷ luật trong tháng tối đa 0,7. Điểm của Giám đốc do Chủ tịch HĐTV nhập. Nhân sự cố định thiếu điểm thì không duyệt được khi KPI Công ty từ 75% | 02.4 Điều 7.4; 02.5 Điều 4, 5, 6.1 |
+| Quỹ lương | Trích 20,5% doanh thu thuần; được chi 75% số trích. Hệ số giới hạn quỹ = (Quỹ được chi - Lương HĐLĐ của nhân sự cố định) / Tổng thưởng năng suất, tối đa 1. Thưởng vượt chuẩn chỉ khi vùng 3 và hệ số quỹ bằng 1, chia theo trọng số Lương chức danh cá nhân x K x hệ số cá nhân x ngày công | 02.4 Điều 3c, 7.5, 7.6; 02.8 |
+| Ngày công tính lương | Nhân sự cố định: 26 trừ số ngày làm việc theo lịch không hưởng lương (Giám đốc chọn 14/12/2026); lao động công trình: số ngày công thực tế | 02.4 Điều 7.2, 7a |
+| Thử việc | Lương 85% theo hợp đồng thử việc; thưởng năng suất x 85%; không đóng bảo hiểm; khấu trừ thuế 10% | 02.4 Điều 4.2, 7a; BLLĐ Điều 26 |
+| Phụ cấp, hỗ trợ | Tiền ăn giữa ca 30.000 đồng/ngày làm việc (N tính nửa ngày); hỗ trợ điện thoại, xăng xe theo vị trí (tính theo ngày công, không quá mức tháng); xăng xe công trình ngoài 10 km 20.000 đồng/ngày cho vị trí được đánh dấu | 02.4 Điều 6 |
+| Ngừng việc do mưa bão, lệnh dừng thi công (M) | Lương tối thiểu vùng / 26 x số ngày | BLLĐ Điều 99 khoản 3 |
+| Làm thêm giờ | Lương giờ = (Lương HĐLĐ + phụ cấp lương) / 26 / 8 x giờ x tỷ lệ (mục 8g). Phần cao hơn lương giờ bình thường không tính thu nhập chịu thuế | 02.4 Điều 7.8; Luật Thuế TNCN |
+| Bảo hiểm | Trên Lương HĐLĐ + phụ cấp lương: người lao động 8% / 1,5% / 1%; Công ty 17,5% / 3% / 1% và KPCĐ 2%. Hợp đồng từ đủ 01 tháng, không gồm thử việc; tháng không làm việc, không hưởng lương từ 14 ngày thì không đóng | Luật BHXH 41/2024; 02.4 Điều 7.10, 7.11, 7a khoản 4 |
+| Thuế TNCN | Hợp đồng từ 03 tháng: biểu lũy tiến 5 bậc sau giảm trừ bảo hiểm, bản thân 15,5 triệu, người phụ thuộc 6,2 triệu. Dưới 03 tháng, thử việc: khấu trừ 10% khi thu nhập từ 5 triệu, trừ khi đã nộp cam kết. Không tính chịu thuế: tiền ăn ca đến 730.000 đồng/tháng, hỗ trợ điện thoại, xăng xe | Nghị định 253/2026; 02.4 Điều 6, 7a |
+| Khấu trừ khác | Tạm ứng, bồi thường; ghi nội dung; không vượt tiền lương còn lại. Bồi thường thiệt hại không quá 30% tiền lương thực trả (phần mềm hiện mức tối đa để đối chiếu) | BLLĐ Điều 102 |
+| Sau khi duyệt | Không sửa bảng lương, không bỏ xác nhận KPI, không mở lại công tháng; Giám đốc mở lại bảng lương phải ghi lý do | 02.4 Điều 11 |
+| Quyền | Xem, in, tải Excel: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập, tính lại, nhập điểm, khấu trừ: Giám đốc, Kế toán. Xác nhận KPI Công ty, nhập điểm KPI Giám đốc: Chủ tịch HĐTV. Duyệt: Giám đốc. Sửa tham số: Giám đốc. Nhân viên có tài khoản xem phiếu lương của mình khi bảng lương đã duyệt | 02.4 Điều 2.3, 7.1, 11.3 |
+
+- Tiền ăn giữa ca: phần mềm theo 02.4 (vượt 730.000 đồng/tháng tính thu nhập chịu thuế); bảng 02.8 loại trừ toàn bộ. Chờ Giám đốc chọn (thẻ quyết định 14/12/2026).
+- Hỗ trợ điện thoại của Nhân viên bán hàng, Tổ trưởng, Phó phòng kinh doanh chưa ghi rõ trong 02.4 Điều 6: để 0, Giám đốc nhập tại Tham số tính lương nếu áp dụng.
+- Chưa áp dụng mức trần tiền lương đóng bảo hiểm (Lương HĐLĐ của Công ty thấp hơn nhiều so với mức trần).
+- Lao động công trình: phần mềm tính theo tháng; trả lương hằng tuần hoặc không quá 15 ngày một lần (02.4 Điều 7a khoản 3) thì tạm ứng trong kỳ, ghi vào khấu trừ khác khi lập bảng lương tháng.
+- Điểm KPI cá nhân: nhân viên có phiếu KPI đã duyệt (mục 8i) lấy điểm, kỷ luật từ phiếu khi tính lại; nhân viên chưa có phiếu thì nhập tay tại bảng lương.
+
+## 8i. KPI cá nhân (02.5; tệp 02.9 "KPI phòng ban - cá nhân")
+
+Mã: `src/lib/rules/kpi.ts` (hàm thuần, kiểm thử `tests/kpi.test.ts` đối chiếu phiếu mẫu KPI_01, KPI_07, KPI_08, KPI_10 của 02.9), `src/lib/queries/kpi.ts`. Màn hình: KPI cá nhân (`/kpi`, `/kpi/[id]`, `/kpi/bo-chi-tieu`), phiếu in `/in/phieu-kpi/[id]`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Phạm vi | Giám đốc quyết định 14/12/2026: hiện chỉ xây dựng KPI cấp phòng; KPI cấp Ban điều hành (Giám đốc, Phó Giám đốc; bộ KPI_01, KPI_02, KPI_05) xây dựng sau. Phần mềm không lập phiếu cho vị trí thuộc Ban Giám đốc, các bộ này ghi "Chưa áp dụng". Điểm KPI Giám đốc trên bảng lương do Chủ tịch HĐTV nhập. Luồng phiếu Giám đốc (Chủ tịch HĐTV giao, duyệt) và Phó Giám đốc (70/30) giữ sẵn trong mã, bật bằng hằng số `BOARD_KPI_ENABLED` khi ban hành | Quyết định của Giám đốc 14/12/2026; 02.5 Điều 6.1 |
+| Bộ chỉ tiêu mẫu | 12 bộ KPI_01 đến KPI_12 nạp nguyên văn từ sheet "Bo chi tieu" (tên, loại, trọng số). Vị trí gán bộ mặc định: GĐ KPI_01; PGĐ KD KPI_02; NV KD dự án KPI_03; NV Marketing KPI_04; PGĐ KT KPI_05; Giám sát KPI_06; Tổ trưởng KPI_07; KTV, công nhân chăm sóc, lao động phổ thông KPI_08; Thủ kho KPI_09; Lái xe KPI_10; Kế toán tổng hợp KPI_11; HC-NS KPI_12. Vị trí khác lập phiếu tự xây dựng | 02.5 Chương III; 02.9 |
+| Trình tự | Phòng HCKT lập phiếu, nhập kế hoạch → Giám đốc giao chỉ tiêu → Phòng HCKT nhập thực hiện, bằng chứng, kỷ luật, sự cố an toàn → Giám đốc duyệt, công bố. Phiếu của Giám đốc do Chủ tịch HĐTV giao, duyệt. Giao sau ngày 05 thì ghi chú | 02.5 Điều 2.4, 6a, 12 |
+| Kiểm tra khi giao | Chặn: tổng trọng số khác 100%, trọng số không dương, chỉ tiêu Cao/Thấp chưa có kế hoạch. Cảnh báo (người giao quyết định): số chỉ tiêu ngoài 04 đến 06, chỉ tiêu dưới 10%, định tính trên 30% | 02.5 Điều 2.2, 2.3 |
+| Tỷ lệ hoàn thành | Cao: thực hiện / kế hoạch; Thấp: kế hoạch / thực hiện (thực hiện 0 thì 120%); Đạt: 1 = 100%, 0 = 0%; Định tính 1 đến 5: 0%, 60%, 85%, 100%, 110%. Cao, Thấp tối đa 120% (tham số "Tỷ lệ tối đa mỗi chỉ tiêu" của bảng lương) | 02.5 Điều 3 |
+| Điểm | Điểm chỉ tiêu = tỷ lệ x trọng số, làm tròn 0,1 như hàm ROUND của Excel; tổng điểm = tổng các chỉ tiêu | 02.5 Điều 3; 02.9 |
+| Phó Giám đốc | 70% điểm phiếu + 30% điểm KPI Giám đốc tháng đã duyệt; chưa duyệt phiếu Giám đốc thì chưa duyệt được phiếu PGĐ | 02.5 Điều 6a.1; 02.9 "Tong hop thang" |
+| Xếp loại, hệ số | A+ từ 110; A từ 100; B từ 90; C từ 80; D từ 70; E dưới 70. Hệ số điều chỉnh cá nhân theo tham số bảng lương; bị kỷ luật hoặc chịu trách nhiệm sự cố an toàn lao động trong tháng tối đa 0,7 | 02.5 Điều 4, 5 |
+| Theo dõi xếp loại E | Cảnh báo khi E 02 tháng liên tiếp (đào tạo lại, bố trí phù hợp) và khi E từ 03 tháng trong 06 tháng (thường xuyên không hoàn thành công việc) | 02.5 Điều 4 |
+| Liên kết bảng lương | Phiếu đã duyệt: điểm và cờ kỷ luật (gồm sự cố an toàn) chuyển sang bảng lương khi tính lại, không sửa tay tại bảng lương. Còn phiếu chưa duyệt thì không duyệt được bảng lương; phiếu thay đổi sau lần tính thì phải tính lại. Bảng lương đã duyệt thì không duyệt, mở lại phiếu của tháng | 02.4 Điều 7.4, 11.3 |
+| Quyền | Xem: Giám đốc, Chủ tịch HĐTV, Kế toán. Lập, soạn chỉ tiêu, nhập kết quả: Giám đốc, Kế toán. Giao, duyệt, mở lại (ghi lý do): Giám đốc; phiếu Giám đốc: Chủ tịch HĐTV | 02.5 Điều 6a, 12 |
+
+- Bộ KPI_08 (kỹ thuật viên, công nhân chăm sóc, lao động phổ thông) có định tính 50%, khác Điều 2.3 (tối đa 30%). Giám đốc quyết định 14/12/2026: giữ KPI_08 như 02.9, bổ sung ngoại lệ cho lao động trực tiếp vào 02.5 Điều 2.3 khi cập nhật hồ sơ. Phần mềm giữ cảnh báo, vẫn giao được phiếu.
+- Bộ chỉ tiêu Giám đốc (KPI_01: 07 chỉ tiêu, 01 chỉ tiêu 5%) và việc đánh giá Giám đốc theo tháng hay quý, năm (02.5 Điều 6) để lại khi xây dựng KPI cấp Ban điều hành.
+- Chưa có đánh giá quý, năm (02.5 Điều 13) và bước cá nhân tự chấm trên phần mềm; Phòng HCKT nhập kết quả sau khi quản lý trực tiếp chấm trên giấy.
+
+## 8j. Phân bổ lợi nhuận: thưởng đội thi công, điểm đóng góp, Quỹ hiệu quả quý (05.1 Điều 2, 6, 7, 8, 9 - 9d; mô hình 05.3)
+
+Mã: `src/lib/rules/profit-share.ts` (hàm thuần, kiểm thử `tests/profit-share.test.ts` đối chiếu ví dụ trong mô hình 05.3 đã tính lại bằng LibreOffice: điểm KD 10.778.667, KT 28.778.667, ĐH 14.389.333; thưởng đội 2.250.000; quỹ Quý 4 11.884.000, chi ngay 8.318.800, giữ lại 3.565.200), `src/lib/queries/profit-share.ts`. Màn hình: Quỹ hiệu quả quý (`/quy-hieu-qua`, `/quy-hieu-qua/tham-so`), thẻ "Thưởng đội thi công" và "Vai trò chịu trách nhiệm giảm điểm" trong trang hợp đồng, bản in `/in/quy-hieu-qua/[quý]`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Thưởng đội | MIN(5% LNĐG; 10% tiền công của đội) x tỷ lệ đã thu tiền. Bằng 0 khi không đạt biên sàn, LNĐG không dương, thiếu 01 trong 04 điều kiện hoặc tổ đội giao khoán. Tiền công mặc định lấy chi phí nhân công trực tiếp đã duyệt | 05.1 Điều 2.2, 6.1, 6.2, 6.4 |
+| Chia trong đội | Điểm = ngày công x hệ số tay nghề (Tổ trưởng 1,3; thợ chính 1,1; thợ phụ 1,0) x hệ số đánh giá 0 đến 1,2; phần mỗi người làm tròn đồng | 05.1 Điều 6.3 |
+| Lập, duyệt phiếu thưởng đội | Phòng HCKT, Giám đốc hoặc người phụ trách Kỹ thuật lập; Giám đốc duyệt sau nghiệm thu (chốt số tiền theo tiền đã thu lúc duyệt); Phòng HCKT ghi nhận đã chi; Giám đốc mở lại (ghi lý do) khi chưa chi | 05.1 Điều 2.4, 6.3, 6.4 |
+| Điểm đóng góp | LNĐG đã thu tiền của hợp đồng đạt biên sàn x tỷ lệ vai trò Kinh doanh 40%, Kỹ thuật 40%, Điều hành 20%, ghi cho người trên Phiếu giao vai trò. Hợp đồng có chi phí phát triển khách hàng trả cho chính người phụ trách Kinh doanh: không tính điểm Kinh doanh. Vai trò chịu trách nhiệm vượt dự toán từ 5%, khiếu nại có căn cứ: giảm 50% | 05.1 Điều 7.1 - 7.3 |
+| Ghi điểm theo quý | Hợp đồng có mã công trình, đã nghiệm thu hoàn thành trước cuối quý. Điểm quý = LNĐG đã thu lũy kế đến cuối quý trừ phần đã ghi ở các quý HĐTV đã phê duyệt (tiền thu sau ghi vào quý thu) | 05.1 Điều 2.1, 7.4; 05.3 |
+| Lợi nhuận trước thưởng, điều kiện | LN gộp - chi phí chung thực tế - thưởng đội (Kế toán nhập từ sổ kế toán). Trích khi đủ 05 điều kiện: LN quý dương, LN lũy kế năm (sau bù các quý trước, trừ quỹ đã trích) dương, dòng tiền thuần quý dương, dư tiền đủ 02 tháng chi phí cố định, nợ quá hạn trên 30 ngày không vượt 15% (phần mềm gợi ý từ sổ công nợ) | 05.1 Điều 9, 9a; 05.3 "Quy" |
+| Mức trích, phân chia | Quỹ = 15% LN trước thưởng. Chưa có nhân sự cố định ngoài BGĐ (không có dòng lương nhân viên trong các bảng lương đã duyệt của quý): 100% chia BGĐ theo điểm. Có: BGĐ 60% theo điểm; nhân viên 40% theo lương chức danh x KPI bình quân / 100 x số tháng, KPI bình quân dưới 70 không được chia | 05.1 Điều 9a, 9b.1, 9b.2 |
+| Chi trả | Chi ngay 70% trong 15 ngày từ ngày HĐTV phê duyệt; giữ lại 30% đến quyết toán năm | 05.1 Điều 9c |
+| Trình tự, quyền | Kế toán (hoặc Giám đốc) lập số liệu; Giám đốc đề xuất; Chủ tịch HĐTV ghi số nghị quyết, phê duyệt. Giám đốc không có nút phê duyệt. Phải duyệt theo thứ tự quý trong năm. Trả lại để sửa: Giám đốc hoặc Chủ tịch HĐTV khi đang chờ duyệt; mở lại quỹ đã duyệt: Chủ tịch HĐTV, khi quý sau chưa trình | 05.1 Điều 8, 9d.1 |
+| Tham số | Các tỷ lệ trên lưu ở "Tham số phân bổ lợi nhuận", Giám đốc sửa sau khi có nghị quyết HĐTV; quỹ đã lập lưu tham số tại thời điểm tính | 05.1 Điều 13 |
+
+Cách phần mềm hiểu quy chế ở những điểm 05.1 chưa ghi rõ (chờ Giám đốc xác nhận):
+- Điểm của người không thuộc Ban Giám đốc (khi giao vai trò cho nhân viên) chỉ ghi nhận, không chia tầng Ban Giám đốc.
+- Tầng có tiền nhưng không ai đủ điều kiện nhận (ví dụ chưa có điểm đóng góp): phần mềm không tự chia lại, chỉ cảnh báo để Giám đốc trình HĐTV quyết định.
+- Vai trò chịu trách nhiệm giảm điểm do Giám đốc chọn trong trang hợp đồng; phần mềm cảnh báo hợp đồng vượt dự toán từ 5% chưa chọn.
+- Lương chức danh tầng nhân viên lấy từ dòng lương tháng cuối cùng trong quý của người đó.
+- Chia theo phòng khi có từ 02 phòng chuyên môn (Điều 9b.3) chưa làm: phần mềm chia chung toàn Công ty để tham khảo và cảnh báo.
+- Dịch vụ định kỳ xét theo quý (Điều 6.5) chưa tách riêng; phiếu thưởng đội lập theo hợp đồng.
+- Khoản chi quỹ, thưởng đội tính thuế TNCN cùng lương: Kế toán ghi vào "Thưởng khác" của bảng lương tháng chi trả (Điều 9d.2); phần mềm chưa tự chuyển.
+- Phần mỗi người làm tròn đến đồng như Excel 05.3; tổng có thể lệch quỹ vài đồng.
+
+## 8k. Công nhật, khoán việc (02.4 Điều 7.9, 7a; 02.6 Mẫu HĐ-NS-01A, HĐ-NS-03; BLLĐ; NĐ 253/2026, NĐ 320/2025)
+
+Mã: `src/lib/rules/casual.ts` (hàm thuần, kiểm thử `tests/casual.test.ts`), `src/lib/queries/casual.ts`. Màn hình: Công nhật, khoán (`/cong-nhat`, `/cong-nhat/nguoi-lam`, `/cong-nhat/moi`, `/cong-nhat/[id]`), bản in `/in/cong-nhat/[id]`.
+
+| Quy tắc | Phần mềm | Căn cứ |
+|---|---|---|
+| Hình thức | Công nhật: hợp đồng lao động dưới 01 tháng, Công ty chấm công, trả theo ngày công. Khoán việc: hợp đồng dịch vụ, thanh toán theo khối lượng nghiệm thu, không chấm công, không điều hành (phiếu khoán luôn nhắc điều này). Tổ đội, nhà thầu phụ có tư cách kinh doanh dùng hợp đồng giao khoán 03.8, ghi chi phí công trình như khoản chi thông thường | 02.4 Điều 7a.1; 02.6; Điều 13 BLLĐ |
+| Hồ sơ người làm | Chỉ họ tên, điện thoại, đã có mã số thuế (có/không), năm nộp bản cam kết. Không lưu số căn cước, địa chỉ, số tài khoản | Quyết định 14/12/2026 (B1) |
+| Đơn giá ngày công | Không thấp hơn lương tối thiểu giờ vùng II x 8 giờ (24.400 x 8 = 195.200 đồng) | 02.4 Điều 7.9, 7a.2 |
+| Kỳ trả | Mỗi phiếu công nhật không quá 15 ngày; số ngày công không vượt số ngày của kỳ; chỉ lập cho việc đã làm | 02.4 Điều 7a.3 |
+| Từ đủ 01 tháng | Phiếu đủ 01 tháng bị chặn (chuyển sang hồ sơ nhân viên, hợp đồng lao động, đóng bảo hiểm). Các kỳ công nhật liền nhau (cách nhau không quá 01 ngày) của cùng người cộng lại đủ 01 tháng: cảnh báo người duyệt | Luật BHXH 2024 Điều 2; 02.4 Điều 7a.4 |
+| Khoản trả thêm thay bảo hiểm | Công nhật: tiền công x tổng tỷ lệ Công ty đóng BHXH, BHYT, BHTN (17,5% + 3% + 1% = 21,5%), trả cùng kỳ, ghi riêng trên bảng thanh toán | Điều 168.3 BLLĐ; 02.4 Điều 7a.4 (bản sửa 14/12/2026) |
+| Thuế TNCN | Thu nhập của lần chi trả (tiền công + khoản trả thêm) từ 5.000.000 đồng: khấu trừ 10%, trừ người đã nộp bản cam kết cho năm chi trả (chỉ người có mã số thuế). Trang danh sách tổng hợp thuế đã khấu trừ theo tháng chi trả, theo người nhận | NĐ 253/2026 Điều 50.2; 02.4 Điều 7a.5 |
+| Duyệt, chi phí công trình | Phòng HCKT lập; Giám đốc duyệt; phiếu gắn công trình thì ghi chi phí nhân công (tiền công + khoản trả thêm, ngày = ngày kết thúc, số chứng từ = số phiếu, đánh dấu trong/ngoài dự toán). Giám đốc mở lại (ghi lý do) khi chưa chi: xóa khoản chi phí đã ghi. Công trình đã chốt quyết toán: không ghi thêm | 02.4 Điều 7a.6, 11.3; 01.3 Điều 8 |
+| Chi trả | Phòng HCKT ghi ngày chi, hình thức. Khoản thực nhận từ 5.000.000 đồng phải chuyển khoản; tiền mặt dưới mức này phải ghi lý do | 02.4 Điều 7a.3, 11.1; NĐ 320/2025 Điều 9 |
+| Tham số | Lương tối thiểu giờ, kỳ trả tối đa, ngưỡng chuyển khoản nằm ở "Tham số tính lương" (nhóm Công nhật, khoán); tỷ lệ bảo hiểm, tỷ lệ và ngưỡng khấu trừ dùng chung với bảng lương. Phiếu lưu số tiền, tỷ lệ tại thời điểm lập | 02.4 |
+
+Cách phần mềm hiểu ở những điểm chưa ghi rõ (Kế toán dịch vụ, Giám đốc xác nhận):
+- Khoản trả thêm thay bảo hiểm được tính vào thu nhập chịu thuế của lần chi trả (là khoản tiền trả cùng tiền lương).
+- Ngưỡng 5.000.000 đồng xét trên từng phiếu (từng lần chi trả).
+- Trả tiền mặt dưới 5.000.000 đồng vẫn cho phép, kèm lý do; từ 5.000.000 đồng bị chặn.
+## 8l. Dự toán theo định mức, đơn giá Nhà nước (đặc tả GĐ1, Ken duyệt 18/12/2026)
 
 Mã: `src/lib/rules/estimate.ts` (hàm thuần, kiểm thử `tests/estimate.test.ts` với 18 công tác của file 11.11 KCN Dốc Đá Trắng). Màn hình: Dự toán theo định mức (`/du-toan`), Định mức, bảng giá (`/du-toan/danh-muc`), in (`/in/du-toan-chi-tiet/[id]`), Excel (`/du-toan/[id]/xuat`).
 
@@ -240,7 +383,7 @@ Mã: `src/lib/rules/estimate.ts` (hàm thuần, kiểm thử `tests/estimate.tes
 - Khoản nhà tạm: bản công bố Phụ lục III ghi "GXDTT x Tỷ lệ x TGTGT"; phần mềm tính GXDTT × tỷ lệ × (1 + thuế suất GTGT). Kế toán đối chiếu bản gốc.
 - Chưa nạp hao phí định mức chính thức của TT 38/2026 (cần file phụ lục các chương) và bảng giá nhân công theo QĐ 646/QĐ-SXD (cần phụ lục). Nhập qua màn hình Định mức, bảng giá; Giám đốc đối chiếu bản gốc rồi duyệt.
 
-## 8g. Dự toán giai đoạn 2, 3: nhập Excel, xuất Word, liên kết, bù giá, so sánh thực tế, lãi lỗ
+## 8m. Dự toán giai đoạn 2, 3: nhập Excel, xuất Word, liên kết, bù giá, so sánh thực tế, lãi lỗ
 
 Mã: `src/lib/rules/estimate-import.ts`, `src/lib/rules/price-adjustment.ts`, `src/lib/rules/project-variance.ts` (kiểm thử `tests/estimate-import.test.ts`, `tests/price-adjustment.test.ts`, `tests/project-variance.test.ts`); truy vấn `src/lib/queries/project-comparison.ts`. Màn hình: Nhập khối lượng (trang dự toán, mẫu `/du-toan/mau-nhap-khoi-luong`), Word (`/du-toan/[id]/word`), Bù giá (`/du-toan/[id]/bu-gia`), So sánh dự toán với thực tế (`/cong-trinh/[id]/so-sanh`), Lãi lỗ công trình (`/cong-trinh/lai-lo`).
 
@@ -257,7 +400,7 @@ Mã: `src/lib/rules/estimate-import.ts`, `src/lib/rules/price-adjustment.ts`, `s
 - Cước vận chuyển vật liệu đến hiện trường (Ken chốt 19/12/2026: làm khung, thông số nhập tay vì biến động theo thị trường; phần mềm không nạp sẵn số nào). Mã `src/lib/rules/transport.ts`, kiểm thử `tests/transport.test.ts`. Mỗi dòng cước ghi vật liệu, loại xe, cự ly, đơn vị tính cước, khối lượng (nhập, hoặc lấy khối lượng vật liệu trong bảng tổng hợp × hệ số đổi đơn vị), nguồn đơn giá cước (bắt buộc). Đơn giá cước = đơn giá trọn gói, hoặc đơn giá theo km × cự ly, hoặc giá ca xe ÷ (tải trọng mỗi chuyến × số chuyến mỗi ca); cộng bốc xếp nếu có; làm tròn đến đồng. Thành tiền cộng vào chi phí vật liệu (giá vật liệu đến hiện trường), không đưa vào bảng tổng hợp vật tư và bù giá. Khối lượng dòng cước không tự cập nhật khi sửa công tác.
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261219080000_du_toan_so_sanh_thuc_te` và `20261219100000_du_toan_cuoc_van_chuyen`.
 
-## 8h. Tính giá nhanh cho người không chuyên dự toán (Ken yêu cầu 19/12/2026)
+## 8n. Tính giá nhanh cho người không chuyên dự toán (Ken yêu cầu 19/12/2026)
 
 Mã: `src/lib/rules/quick-price.ts` (kiểm thử `tests/quick-price.test.ts`), truy vấn `src/lib/queries/quick-price.ts`. Màn hình: Tính giá nhanh (`/tinh-gia`). Số phiếu `TG-VDR-YYYY-NNN`.
 
@@ -274,7 +417,7 @@ Mã: `src/lib/rules/quick-price.ts` (kiểm thử `tests/quick-price.test.ts`), 
 
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261219150000_tinh_gia_nhanh`.
 
-## 8i. Dự toán theo hạng mục, mẫu cấu kiện, giá bán và lãi lỗ (Ken duyệt mẫu giao diện 20/12/2026)
+## 8o. Dự toán theo hạng mục, mẫu cấu kiện, giá bán và lãi lỗ (Ken duyệt mẫu giao diện 20/12/2026)
 
 Mã: `src/lib/rules/estimate-pricing.ts`, `src/lib/rules/estimate-templates.ts` (kiểm thử `tests/estimate-pricing.test.ts`), truy vấn `src/lib/queries/estimate-view.ts`. Màn hình: khung `/du-toan/[id]` và các trang con `hang-muc`, `mau-cau-kien`, `vat-tu`, `can-cu-gia`, `van-chuyen`, `don-gia`, `tong-hop`, `tong-muc-dau-tu`, `gia-ban`, `co-cau-gia`, `thuyet-minh`, `thong-tin`.
 
@@ -283,14 +426,16 @@ Mã: `src/lib/rules/estimate-pricing.ts`, `src/lib/rules/estimate-templates.ts` 
 | Hạng mục | Dự toán chia nhiều hạng mục; mỗi dòng thuộc một hạng mục hoặc phần chung. Xóa hạng mục thì dòng chuyển về phần chung. Tổng hợp kinh phí từng hạng mục dùng cùng tỷ lệ của dự toán, làm tròn từng hạng mục nên cộng có thể lệch vài đồng so với cả công trình. Phiên bản mới chép cả hạng mục. Dự toán cũ có ô "Hạng mục" được chuyển thành một hạng mục | Ken góp ý 20/12/2026 (dashboard tổng các hạng mục) |
 | Mẫu cấu kiện | 4 mẫu: giàn hoa giấy trên nền đá, hố cây bóng mát, thảm cỏ nền đá, nền đất. Hệ số theo công thức khối lượng file KCN Dốc Đá Trắng bản 11.11 (44 giàn ra đúng tuyến N1, 68 giàn ra đúng D2); đắp đất móng giàn là hệ số quy đổi 1,42 m3/giàn từ khối lượng file nguồn. Mã định mức phải đã duyệt, cùng đơn vị với mẫu; cây, cọc chọn từ báo giá đã duyệt. Thiếu một mã thì không thêm dòng nào | Mẫu giao diện mục 1B |
 | Giá vốn | Chi phí trực tiếp T của dự toán (VL + NC + M, gồm cước vận chuyển). Chưa gồm dự phòng nội bộ, lãi vay | Mẫu giao diện mục 7 |
-| Giá sàn, khuyến nghị | Dùng chung quy tắc Tính giá nhanh (mục 8h): giá theo biên mục tiêu của mảng (mức thấp, giữa, cao), không thấp hơn giá sàn. Mảng lấy theo lựa chọn ở mục 7, không chọn thì theo cơ hội bán hàng, không có cơ hội thì mặc định Thi công cảnh quan | QT-KD-01 mục 3; 05.1 Điều 3, 5; QC-KD-01 Điều 4 |
+| Giá sàn, khuyến nghị | Dùng chung quy tắc Tính giá nhanh (mục 8n): giá theo biên mục tiêu của mảng (mức thấp, giữa, cao), không thấp hơn giá sàn. Mảng lấy theo lựa chọn ở mục 7, không chọn thì theo cơ hội bán hàng, không có cơ hội thì mặc định Thi công cảnh quan | QT-KD-01 mục 3; 05.1 Điều 3, 5; QC-KD-01 Điều 4 |
 | Kết luận lãi lỗ | Lỗ: lợi nhuận đóng góp (giá − giá vốn − môi giới − dự phòng bảo hành − chi phí chung) âm. Dưới giá sàn: còn lãi nhưng thấp hơn giá sàn. Đạt quy chế: từ giá sàn trở lên. Phương án "bán bằng dự toán Nhà nước" dùng chi phí xây dựng trước thuế GXDTT | 05.1 Điều 5 |
 | Tổng mức đầu tư | Chỉ chi phí xây dựng (GXD + nhà tạm) lấy từ dự toán; các khoản bồi thường, thiết bị, quản lý dự án, tư vấn, khác, dự phòng nhập tay, có số thì bắt buộc ghi căn cứ. Phần mềm không tự điền tỷ lệ | Không bịa số |
 | Thuyết minh | Tự soạn từ số liệu của dự toán (căn cứ, phương pháp, giá trị, bằng chữ, giá bán đề xuất nội bộ, lưu ý); người lập đọc lại trước khi đưa vào hồ sơ | Ken góp ý 20/12/2026 |
 | Quyền | Thông số giá bán và tổng mức đầu tư không làm đổi dự toán nên người lập, Giám đốc sửa được ở mọi trạng thái; dòng công tác, hạng mục chỉ sửa khi dự toán nháp | Đặc tả GĐ1 |
+| Xuất Excel, Word | Bảng chi tiết nhóm theo hạng mục (dòng tiêu đề kèm cộng VL, NC, máy), STT liên tục. Excel có thêm sheet "Hang muc" (VL, NC, máy, T, GXDTT, GTGT, GXD, LT, tổng của từng hạng mục và cả công trình); Word có bảng "Tổng hợp theo hạng mục" khi có từ 2 hạng mục. Mỗi hạng mục tính riêng theo cùng tỷ lệ nên cộng các hạng mục có thể lệch vài đồng so với cả công trình, có ghi chú trên file | Ken góp ý 20/12/2026 |
 
 - Đọc bản vẽ CAD (mục 1C) làm ở đợt sau.
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261220120000_du_toan_hang_muc`.
+- Bản gộp 20/12/2026: 7 migration nhóm B (nhân sự, chấm công, lương, KPI, phân bổ lợi nhuận, công nhật) đổi tên thành `20261220131000` đến `20261220137000` để áp sau migration dự toán; máy đã cập nhật chỉ cần `npm run db:deploy`.
 
 ## 9. Điểm còn chờ quyết định
 

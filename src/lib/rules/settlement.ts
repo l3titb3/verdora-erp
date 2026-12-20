@@ -5,16 +5,25 @@ import { roundVnd } from './money'
  * của mô hình 05.3 (cột E - W); hạn mức chi theo QT-KT-01 mục 4 và Quy chế tài chính 01.3 Điều 8, Điều 11.3.
  */
 
-/** Dự phòng bảo hành cây: 3% doanh thu thi công và bán cây có cam kết bảo hành (01.3 Điều 11.3) */
-export const WARRANTY_RESERVE_RATE = 3
-/** Chỉ huy công trình không được mua ngoài dự toán quá 2.000.000 đồng/lần khi chưa có phê duyệt của Giám đốc (QT-KT-01 mục 4) */
-export const OFF_BUDGET_APPROVAL_LIMIT = 2_000_000
-/** Chi ngoài dự toán từ 10 triệu đồng/lần: Giám đốc duyệt, báo cáo CT HĐTV, có tờ trình (01.3 Điều 8) */
-export const OFF_BUDGET_CHAIR_REPORT = 10_000_000
-/** Tổng chi vượt dự toán từ 5% phải báo cáo Giám đốc bằng văn bản (QT-KT-01 mục 4); điểm vai trò chịu trách nhiệm giảm 50% (05.1 Điều 7.3) */
-export const OVERRUN_REPORT_PERCENT = 5
-/** Lập Bảng quyết toán trong 10 ngày sau nghiệm thu (05.1 Điều 4.3; QT-KT-01 bước 8) */
-export const SETTLEMENT_DAYS = 10
+/**
+ * Ngưỡng của quy trình công trình, lấy từ Thiết lập > Thông tin công ty (CompanySetting), không viết cứng trong mã.
+ * Mức ban đầu (giá trị mặc định của CSDL) theo văn bản dẫn chiếu:
+ * - offBudgetApprovalLimit 2.000.000 đ: Chỉ huy công trình không mua ngoài dự toán quá mức này/lần khi chưa có phê duyệt của Giám đốc (QT-KT-01 mục 4)
+ * - offBudgetChairReport 10.000.000 đ: chi ngoài dự toán từ mức này/lần có tờ trình, báo cáo CT HĐTV (01.3 Điều 8)
+ * - overrunReportPct 5%: tổng chi vượt dự toán từ mức này báo cáo Giám đốc bằng văn bản (QT-KT-01 mục 4; 05.1 Điều 7.3)
+ * - warrantyReservePct 3%: dự phòng bảo hành cây trên doanh thu có cam kết bảo hành (01.3 Điều 11.3)
+ * - settlementDays 10: lập Bảng quyết toán trong số ngày này sau nghiệm thu (05.1 Điều 4.3; QT-KT-01 bước 8)
+ * - minSurvivalRate 95%, warrantyCheckDays 15: tỷ lệ cây sống tối thiểu, kiểm tra bảo hành định kỳ (QT-KT-01 bước 9)
+ */
+export type ProjectLimits = {
+  offBudgetApprovalLimit: number
+  offBudgetChairReport: number
+  overrunReportPct: number
+  warrantyReservePct: number
+  settlementDays: number
+  minSurvivalRate: number
+  warrantyCheckDays: number
+}
 
 export const COST_CATEGORIES = ['VAT_TU', 'NHAN_CONG', 'MAY_VC', 'KHAC'] as const
 export type CostCategory = (typeof COST_CATEGORIES)[number]
@@ -41,8 +50,10 @@ export type ProfitInput = {
   revenue: number
   /** Chi phí trực tiếp theo khoản mục (cột F, G, H, J) */
   costs: CostSet
-  /** Có trích dự phòng bảo hành 3% (cột I) */
+  /** Có trích dự phòng bảo hành (cột I) */
   warrantyReserve: boolean
+  /** Tỷ lệ dự phòng bảo hành (% doanh thu), Thiết lập; 01.3 Điều 11.3: 3% */
+  warrantyReservePct: number
   /** Chi phí môi giới, phát triển khách hàng của hợp đồng (cột M) */
   brokerFee: number
   /** Chi phí chung tạm tính (% doanh thu), năm 2027: 14% */
@@ -70,7 +81,7 @@ export type ProfitResult = {
 
 /** Lợi nhuận đóng góp của công trình theo 05.1 Điều 3, 5 (cột I, N - W sheet "Cong trinh" 05.3) */
 export function projectProfit(i: ProfitInput): ProfitResult {
-  const reserve = i.warrantyReserve ? roundVnd((i.revenue * WARRANTY_RESERVE_RATE) / 100) : 0
+  const reserve = i.warrantyReserve ? roundVnd((i.revenue * i.warrantyReservePct) / 100) : 0
   const directCost = sumCosts(i.costs) + reserve + i.brokerFee
   const gross = i.revenue - directCost
   const overhead = roundVnd((i.revenue * i.overheadRate) / 100)
@@ -82,19 +93,33 @@ export function projectProfit(i: ProfitInput): ProfitResult {
   return { reserve, directCost, gross, overhead, contribution, margin, meetsFloor, collectedRatio, contributionCollected: meetsFloor ? roundVnd(contribution * collectedRatio) : 0 }
 }
 
+/**
+ * Tỷ lệ chi phí chung, dự phòng bảo hành áp dụng cho một công trình: đã chốt quyết toán thì dùng tỷ lệ ghi lúc chốt,
+ * chưa chốt thì dùng tỷ lệ hiện hành tại Thiết lập.
+ */
+export function projectRates(
+  budget: { settledAt: Date | null; settledOverheadRate: number | null; settledWarrantyPct: number | null } | null,
+  company: { overheadRate: number; warrantyReservePct: number },
+): { overheadRate: number; warrantyReservePct: number } {
+  if (budget?.settledAt) {
+    return { overheadRate: budget.settledOverheadRate ?? company.overheadRate, warrantyReservePct: budget.settledWarrantyPct ?? company.warrantyReservePct }
+  }
+  return { overheadRate: company.overheadRate, warrantyReservePct: company.warrantyReservePct }
+}
+
 /** Tiền đã thu chưa VAT: quy đổi số tiền thu (gồm VAT) theo tỷ lệ giá trị chưa VAT / tổng giá trị hợp đồng */
 export function collectedExVat(paidInclVat: number, contract: { value: number; total: number }): number {
   return contract.total > 0 ? roundVnd((paidInclVat * contract.value) / contract.total) : 0
 }
 
-/** Khoản mua ngoài dự toán quá 2.000.000 đồng/lần phải chờ Giám đốc duyệt */
-export function costNeedsApproval(c: { inBudget: boolean; amount: number }): boolean {
-  return !c.inBudget && c.amount > OFF_BUDGET_APPROVAL_LIMIT
+/** Khoản mua ngoài dự toán quá ngưỡng/lần (QT-KT-01 mục 4: 2.000.000 đồng) phải chờ Giám đốc duyệt */
+export function costNeedsApproval(c: { inBudget: boolean; amount: number }, lim: Pick<ProjectLimits, 'offBudgetApprovalLimit'>): boolean {
+  return !c.inBudget && c.amount > lim.offBudgetApprovalLimit
 }
 
-/** Chi ngoài dự toán từ 10 triệu đồng/lần: báo cáo CT HĐTV, có tờ trình */
-export function costNeedsChairReport(c: { inBudget: boolean; amount: number }): boolean {
-  return !c.inBudget && c.amount >= OFF_BUDGET_CHAIR_REPORT
+/** Chi ngoài dự toán từ ngưỡng/lần (01.3 Điều 8: 10 triệu đồng): báo cáo CT HĐTV, có tờ trình */
+export function costNeedsChairReport(c: { inBudget: boolean; amount: number }, lim: Pick<ProjectLimits, 'offBudgetChairReport'>): boolean {
+  return !c.inBudget && c.amount >= lim.offBudgetChairReport
 }
 
 /** Phần trăm vượt dự toán của tổng chi trực tiếp (không gồm dự phòng bảo hành, chi phí môi giới); null khi dự toán bằng 0 */
@@ -103,7 +128,7 @@ export function overrunPercent(budget: number, actual: number): number | null {
   return ((actual - budget) / budget) * 100
 }
 
-export function mustReportOverrun(budget: number, actual: number): boolean {
+export function mustReportOverrun(budget: number, actual: number, lim: Pick<ProjectLimits, 'overrunReportPct'>): boolean {
   const p = overrunPercent(budget, actual)
-  return p !== null && p >= OVERRUN_REPORT_PERCENT
+  return p !== null && p >= lim.overrunReportPct
 }

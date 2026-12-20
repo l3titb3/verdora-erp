@@ -32,6 +32,13 @@ export default async function CompanyPage() {
         ['Môi giới: chi đợt 1', `${c.brokerFirstPct}% khoản chi, không vượt ${c.brokerDepositCap}% tiền cọc`],
         ['HĐ môi giới bên ngoài cần CT HĐTV chấp thuận từ', `${formatVnd(c.brokerChairLimit)} đ khoản chi dự kiến`],
         ['Dự toán: cảnh báo bảng giá vật liệu cũ hơn', `${c.estimatePriceStaleMonths} tháng`],
+        ['Công trình: mua ngoài dự toán chờ GĐ duyệt khi trên', `${formatVnd(c.offBudgetApprovalLimit)} đ/lần (QT-KT-01 mục 4)`],
+        ['Công trình: chi ngoài dự toán báo cáo CT HĐTV từ', `${formatVnd(c.offBudgetChairReport)} đ/lần (Quy chế tài chính Điều 8)`],
+        ['Công trình: vượt dự toán báo cáo GĐ từ', `${c.overrunReportPct}% (QT-KT-01 mục 4)`],
+        ['Dự phòng bảo hành cây', `${c.warrantyReservePct}% doanh thu có cam kết bảo hành (Quy chế tài chính Điều 11.3)`],
+        ['Lập Bảng quyết toán trong', `${c.settlementDays} ngày sau nghiệm thu (05.1 Điều 4.3)`],
+        ['Bảo hành: kiểm tra định kỳ, tỷ lệ cây sống tối thiểu', `${c.warrantyCheckDays} ngày/lần, ${c.minSurvivalRate}% (QT-KT-01 bước 9)`],
+        ['Nhắc trước hạn hợp đồng lao động, kỳ xét nâng bậc', `${c.laborWarnDays} ngày (02.4 Điều 3c khoản 4)`],
       ]}
     />
   )
@@ -95,6 +102,21 @@ export default async function CompanyPage() {
           <h3 className="mb-3 mt-6 text-sm font-bold">Dự toán theo định mức</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Cảnh báo bảng giá vật liệu cũ hơn (tháng)" hint="0: không cảnh báo"><Input name="estimatePriceStaleMonths" defaultValue={c.estimatePriceStaleMonths} inputMode="numeric" /></Field>
+          </div>
+          <h3 className="mb-3 mt-6 text-sm font-bold">Công trình: dự toán, quyết toán, bảo hành (QT-KT-01; Quy chế tài chính 01.3; 05.1)</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Mua ngoài dự toán chờ GĐ duyệt khi trên (đồng/lần)" hint="QT-KT-01 mục 4"><Input name="offBudgetApprovalLimit" defaultValue={c.offBudgetApprovalLimit} inputMode="numeric" /></Field>
+            <Field label="Chi ngoài dự toán báo cáo CT HĐTV từ (đồng/lần)" hint="Quy chế tài chính Điều 8"><Input name="offBudgetChairReport" defaultValue={c.offBudgetChairReport} inputMode="numeric" /></Field>
+            <Field label="Vượt dự toán báo cáo GĐ từ (%)" hint="QT-KT-01 mục 4"><Input name="overrunReportPct" defaultValue={c.overrunReportPct} inputMode="decimal" /></Field>
+            <Field label="Dự phòng bảo hành cây (% DT)" hint="Quy chế tài chính Điều 11.3"><Input name="warrantyReservePct" defaultValue={c.warrantyReservePct} inputMode="decimal" /></Field>
+            <Field label="Lập quyết toán trong (ngày sau nghiệm thu)" hint="05.1 Điều 4.3; QT-KT-01 bước 8"><Input name="settlementDays" defaultValue={c.settlementDays} inputMode="numeric" /></Field>
+            <Field label="Kiểm tra bảo hành (ngày/lần)" hint="QT-KT-01 bước 9"><Input name="warrantyCheckDays" defaultValue={c.warrantyCheckDays} inputMode="numeric" /></Field>
+            <Field label="Tỷ lệ cây sống tối thiểu (%)" hint="QT-KT-01 bước 9"><Input name="minSurvivalRate" defaultValue={c.minSurvivalRate} inputMode="decimal" /></Field>
+          </div>
+          <p className="mt-2 text-xs text-muted">Công trình đã chốt quyết toán giữ tỷ lệ chi phí chung, dự phòng bảo hành tại ngày chốt.</p>
+          <h3 className="mb-3 mt-6 text-sm font-bold">Nhân sự</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Nhắc trước hạn HĐLĐ, kỳ nâng bậc (ngày)" hint="02.4 Điều 3c khoản 4: trước khi hết hạn 30 ngày"><Input name="laborWarnDays" defaultValue={c.laborWarnDays} inputMode="numeric" /></Field>
           </div>
           <div className="mt-4">
             <Checkbox name="demoData" label="Đang dùng dữ liệu mẫu (hiện dải cảnh báo trên mọi trang)" defaultChecked={c.demoData} />
