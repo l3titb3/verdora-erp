@@ -84,6 +84,7 @@ model User {
   priceTablesApproved  PriceTable[]         @relation("PriceTableApprover")
   estimatesCreated     Estimate[]           @relation("EstimateCreator")
   estimatesApproved    Estimate[]           @relation("EstimateApprover")
+  estimatesArchived    Estimate[]           @relation("EstimateArchiver")
   quickPrices          QuickPrice[]
   employee             Employee?            @relation("EmployeeUser")
   laborCreated         LaborContract[]      @relation("LaborCreator")
@@ -1379,6 +1380,10 @@ model Estimate {
   warranty        Boolean         @default(false)
   /// Tổng mức đầu tư tham khảo: { [khoản]: { amount, note } } nhập tay, chi phí xây dựng lấy từ dự toán
   investorCosts   Json?
+  /// Lưu trữ khi dự toán đã hoàn thành (đã duyệt hoặc đã thay thế): ẩn khỏi danh sách đang dùng, chỉ xem; mở lại được
+  archivedAt      DateTime?
+  archivedById    String?
+  archivedBy      User?           @relation("EstimateArchiver", fields: [archivedById], references: [id])
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   items           EstimateItem[]

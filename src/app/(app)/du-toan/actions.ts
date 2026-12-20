@@ -704,6 +704,7 @@ export async function newVersion(id: string): Promise<ActionState> {
   const user = await requireUser()
   const e = await visibleEstimate(user, id)
   if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
   if (e.status !== 'DA_DUYET') return { error: 'Chỉ tạo phiên bản mới từ dự toán đã duyệt' }
   const exists = await prisma.estimate.findUnique({ where: { previousId: id } })
   if (exists) return { error: `Đã có phiên bản lần ${exists.version}` }
@@ -752,6 +753,7 @@ export async function createQuoteFromEstimate(id: string): Promise<ActionState> 
   const user = await requireUser()
   if (!can.sell(user)) return { error: 'Bạn không có quyền lập báo giá' }
   const e = await visibleEstimate(user, id)
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
   if (e.status !== 'DA_DUYET') return { error: 'Chỉ lập báo giá từ dự toán đã duyệt' }
   if (e.quoteId) return { error: 'Dự toán đã có báo giá' }
   if (!e.opportunityId) return { error: 'Gắn dự toán với cơ hội bán hàng để lấy khách hàng, mảng kinh doanh' }
@@ -816,6 +818,7 @@ async function estimateContractId(e: Estimate): Promise<string | null> {
 export async function pushToBudget(id: string): Promise<ActionState> {
   const user = await requireUser()
   const e = await visibleEstimate(user, id)
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
   if (e.status !== 'DA_DUYET') return { error: 'Chỉ dùng dự toán đã duyệt' }
   const contractId = await estimateContractId(e)
   if (!contractId) return { error: 'Gắn dự toán với hợp đồng trước' }
@@ -861,6 +864,7 @@ export async function pushToBudget(id: string): Promise<ActionState> {
 export async function linkEstimate(id: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireUser()
   const e = await visibleEstimate(user, id)
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
   if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
   if (e.status === 'THAY_THE') return { error: 'Dự toán đã được thay thế bằng phiên bản mới' }
   const opportunityId = str(fd, 'opportunityId')
@@ -1053,6 +1057,7 @@ export async function savePricingOptions(id: string, _prev: ActionState, fd: For
   const user = await requireUser()
   const e = await visibleEstimate(user, id)
   if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
   const segmentId = str(fd, 'segmentId')
   if (segmentId && !(await prisma.segment.findUnique({ where: { id: segmentId }, select: { id: true } }))) return { error: 'Mảng kinh doanh không hợp lệ' }
   const level = str(fd, 'priceLevel') ?? 'MID'
@@ -1069,6 +1074,7 @@ export async function saveInvestorCosts(id: string, _prev: ActionState, fd: Form
   const user = await requireUser()
   const e = await visibleEstimate(user, id)
   if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền sửa dự toán này' }
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ. Mở lại trước khi thao tác.' }
   const data: Record<string, { amount: number | null; note: string | null }> = {}
   for (const k of INVESTOR_COST_KEYS) {
     const v = decimalField(fd, `${k}Amount`)
@@ -1082,4 +1088,48 @@ export async function saveInvestorCosts(id: string, _prev: ActionState, fd: Form
     await audit(tx, { userId: user.id, action: 'SUA_TMDT', entity: 'Estimate', entityId: id })
   })
   return done(id, 'Đã lưu tổng mức đầu tư')
+}
+
+/** Xóa dự toán nháp (kể cả bị trả lại) chưa lập báo giá, chưa đổ vào dự toán công trình. Dự toán đã duyệt không xóa, chỉ lưu trữ */
+export async function deleteEstimate(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  const e = await visibleEstimate(user, id)
+  if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền xóa dự toán này' }
+  if (e.status !== 'NHAP') return { error: 'Chỉ xóa được dự toán nháp. Dự toán đã trình hoặc đã duyệt thì lưu trữ.' }
+  if (e.quoteId) return { error: 'Dự toán đã lập báo giá, không xóa được' }
+  const budgets = await prisma.projectBudget.count({ where: { estimateId: id } })
+  if (budgets) return { error: 'Dự toán đã đổ vào dự toán công trình, không xóa được' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.delete({ where: { id } })
+    await audit(tx, { userId: user.id, action: 'XOA', entity: 'Estimate', entityId: id, detail: `${e.number} lần ${e.version}: ${e.title}` })
+  })
+  revalidatePath('/du-toan')
+  redirect(e.previousId ? `/du-toan/${e.previousId}` : '/du-toan')
+}
+
+/** Lưu trữ dự toán đã hoàn thành (đã duyệt hoặc đã thay thế): ẩn khỏi danh sách đang dùng, chỉ xem */
+export async function archiveEstimate(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  const e = await visibleEstimate(user, id)
+  if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền lưu trữ dự toán này' }
+  if (e.status !== 'DA_DUYET' && e.status !== 'THAY_THE') return { error: 'Chỉ lưu trữ dự toán đã duyệt hoặc đã thay thế. Dự toán nháp không dùng nữa thì xóa.' }
+  if (e.archivedAt) return { error: 'Dự toán đã lưu trữ' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: { archivedAt: new Date(), archivedById: user.id } })
+    await audit(tx, { userId: user.id, action: 'LUU_TRU', entity: 'Estimate', entityId: id })
+  })
+  return done(id, 'Đã lưu trữ dự toán')
+}
+
+/** Mở lại dự toán đã lưu trữ: Giám đốc hoặc người đã lưu trữ */
+export async function unarchiveEstimate(id: string): Promise<ActionState> {
+  const user = await requireUser()
+  const e = await visibleEstimate(user, id)
+  if (!e.archivedAt) return { error: 'Dự toán chưa lưu trữ' }
+  if (!can.approveEstimate(user) && e.archivedById !== user.id) return { error: 'Chỉ Giám đốc hoặc người đã lưu trữ được mở lại' }
+  await prisma.$transaction(async (tx) => {
+    await tx.estimate.update({ where: { id }, data: { archivedAt: null, archivedById: null } })
+    await audit(tx, { userId: user.id, action: 'MO_LAI', entity: 'Estimate', entityId: id })
+  })
+  return done(id, 'Đã mở lại dự toán')
 }

@@ -87,6 +87,8 @@ Mở **Dự toán theo định mức**, chọn hoặc lập dự toán. Mỗi d�
 
 Mục 0 Tổng quan cho biết ngay mỗi hạng mục bao nhiêu tiền và cảnh báo lãi lỗ.
 
+Nút trên đầu khung dự toán: **Đóng** về danh sách. **Xóa dự toán** chỉ hiện với dự toán nháp chưa lập báo giá, xóa hẳn, không khôi phục. **Lưu trữ** hiện với dự toán đã duyệt (đã hoàn thành): dự toán ẩn khỏi danh sách, chỉ xem, in, xuất; xem lại ở lọc "Đã lưu trữ", bấm **Mở lại** khi cần dùng tiếp.
+
 ## Dự toán - quyết toán công trình
 
 - Trong hợp đồng có mã công trình, thẻ "Dự toán - quyết toán công trình": bấm "Lập dự toán". Số mặc định lấy từ giá vốn báo giá theo nhóm A-D; sửa nếu cần rồi "Lưu dự toán". Giám đốc bấm "Duyệt dự toán".

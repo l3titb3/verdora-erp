@@ -6,12 +6,15 @@ import { Badge, Notice, buttonClass } from '@/components/ui'
 import { EstimateMenu, EstimateSteps } from '@/components/estimate-nav'
 import { formatVnd } from '@/lib/rules/money'
 import { ESTIMATE_STATUS_LABEL, ESTIMATE_STATUS_TONE } from '@/lib/labels'
+import { ActionForm } from '@/components/action-form'
+import { formatDateTime } from '@/lib/rules/dates'
+import { archiveEstimate, deleteEstimate, unarchiveEstimate } from '../actions'
 
 /** Khung chung của một dự toán: tầng Dự án > Công trình > Hạng mục, 4 ô tổng, các bước và menu màn hình */
 export default async function EstimateLayout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params
   const v = await estimateView(id)
-  const { e, totals, pricing, items } = v
+  const { e, base, totals, pricing, items, canDelete, canArchive, canUnarchive } = v
   const rec = pricing?.recommended ?? null
   const verdict = pricing?.scenarios.find((s) => s.key === 'STATE')?.verdict
   const kpi = (label: string, value: ReactNode, sub: ReactNode, color: string) => (
@@ -38,11 +41,30 @@ export default async function EstimateLayout({ children, params }: { children: R
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={ESTIMATE_STATUS_TONE[e.status] ?? 'gray'}>{ESTIMATE_STATUS_LABEL[e.status] ?? e.status}</Badge>
+          {base.archivedAt && <Badge tone="gray">Đã lưu trữ</Badge>}
           <Link href={`/in/du-toan-chi-tiet/${id}`} className={buttonClass('secondary', 'sm')} target="_blank">In dự toán</Link>
           <a href={`/du-toan/${id}/xuat`} className={buttonClass('secondary', 'sm')}>Xuất Excel</a>
           <a href={`/du-toan/${id}/word`} className={buttonClass('secondary', 'sm')}>Xuất Word</a>
+          {canArchive && (
+            <ActionForm action={archiveEstimate.bind(null, id)} submitLabel="Lưu trữ" variant="secondary" size="sm" inline confirm="Lưu trữ dự toán đã hoàn thành? Dự toán ẩn khỏi danh sách đang dùng, chỉ xem được; mở lại khi cần." />
+          )}
+          {canDelete && (
+            <ActionForm action={deleteEstimate.bind(null, id)} submitLabel="Xóa dự toán" variant="danger" size="sm" inline confirm="Xóa hẳn dự toán nháp này cùng toàn bộ hạng mục, công tác? Không khôi phục được." />
+          )}
+          <Link href="/du-toan" className={buttonClass('secondary', 'sm')} title="Đóng dự toán, về danh sách">Đóng</Link>
         </div>
       </div>
+
+      {base.archivedAt && (
+        <div className="mb-4">
+          <Notice tone="amber">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>Dự toán đã lưu trữ lúc {formatDateTime(base.archivedAt)}: chỉ xem, in, xuất file. Muốn lập báo giá, tạo phiên bản mới hoặc sửa thông số thì mở lại.</span>
+              {canUnarchive && <ActionForm action={unarchiveEstimate.bind(null, id)} submitLabel="Mở lại" variant="secondary" size="sm" inline />}
+            </div>
+          </Notice>
+        </div>
+      )}
 
       {e.next && (
         <div className="mb-4"><Notice tone="indigo">Đã có phiên bản mới: <Link className="font-semibold underline" href={`/du-toan/${e.next.id}`}>{estimateNumberLabel(e.next)}</Link>.</Notice></div>

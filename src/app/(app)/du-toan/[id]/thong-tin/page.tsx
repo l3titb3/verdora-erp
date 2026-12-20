@@ -27,7 +27,8 @@ export const metadata = { title: 'Thông tin, phê duyệt dự toán' }
 export default async function EstimateInfoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { user, base, e, canEdit } = await estimateView(id)
-  const canLink = (e.status === 'CHO_DUYET' || e.status === 'DA_DUYET') && can.estimate(user) && can.editEstimate(user, base)
+  const archived = !!base.archivedAt
+  const canLink = !archived && (e.status === 'CHO_DUYET' || e.status === 'DA_DUYET') && can.estimate(user) && can.editEstimate(user, base)
   const linkedContract = e.contract ?? (e.quoteId ? await prisma.contract.findFirst({ where: { quoteId: e.quoteId, status: { not: 'HUY' } }, select: { id: true, number: true, title: true, projectCode: true } }) : null)
   const budget = linkedContract ? await prisma.projectBudget.findUnique({ where: { contractId: linkedContract.id }, select: { estimateId: true } }) : null
   const opts = canEdit || canLink ? await estimateFormOptions(user) : null
@@ -92,7 +93,7 @@ export default async function EstimateInfoPage({ params }: { params: Promise<{ i
                   </ActionForm>
                 </>
               )}
-              {e.status === 'DA_DUYET' && !e.next && can.estimate(user) && can.editEstimate(user, base) && (
+              {e.status === 'DA_DUYET' && !archived && !e.next && can.estimate(user) && can.editEstimate(user, base) && (
                 <ActionForm action={newVersion.bind(null, id)} submitLabel="Tạo phiên bản mới để sửa" variant="secondary" size="sm" />
               )}
             </div>
@@ -108,7 +109,7 @@ export default async function EstimateInfoPage({ params }: { params: Promise<{ i
             </Card>
           )}
 
-          {e.status === 'DA_DUYET' && (
+          {e.status === 'DA_DUYET' && !archived && (
             <Card title="Dùng dự toán">
               <div className="space-y-3 text-sm">
                 {e.quoteId ? (
