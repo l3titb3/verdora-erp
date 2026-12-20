@@ -1091,7 +1091,7 @@ export async function saveInvestorCosts(id: string, _prev: ActionState, fd: Form
 }
 
 /** Xóa dự toán nháp (kể cả bị trả lại) chưa lập báo giá, chưa đổ vào dự toán công trình. Dự toán đã duyệt không xóa, chỉ lưu trữ */
-export async function deleteEstimate(id: string): Promise<ActionState> {
+export async function deleteEstimate(id: string, _prev?: ActionState, fd?: FormData): Promise<ActionState> {
   const user = await requireUser()
   const e = await visibleEstimate(user, id)
   if (!can.estimate(user) || !can.editEstimate(user, e)) return { error: 'Bạn không có quyền xóa dự toán này' }
@@ -1104,7 +1104,8 @@ export async function deleteEstimate(id: string): Promise<ActionState> {
     await audit(tx, { userId: user.id, action: 'XOA', entity: 'Estimate', entityId: id, detail: `${e.number} lần ${e.version}: ${e.title}` })
   })
   revalidatePath('/du-toan')
-  redirect(e.previousId ? `/du-toan/${e.previousId}` : '/du-toan')
+  // Xóa từ danh sách thì ở lại danh sách; xóa trong trang dự toán thì về phiên bản trước (nếu có)
+  redirect(fd?.get('ve') !== 'danh-sach' && e.previousId ? `/du-toan/${e.previousId}` : '/du-toan')
 }
 
 /** Lưu trữ dự toán đã hoàn thành (đã duyệt hoặc đã thay thế): ẩn khỏi danh sách đang dùng, chỉ xem */
