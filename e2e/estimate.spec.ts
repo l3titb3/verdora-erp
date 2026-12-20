@@ -336,6 +336,7 @@ test('dự toán theo định mức: nhập định mức, bảng giá thử ngh
   await expect(myRow(gd)).toHaveCount(0)
   await gd.goto('/du-toan?loc=luu-tru')
   await myRow(gd).getByRole('button', { name: 'Mở lại' }).click()
+  await expect(myRow(gd)).toHaveCount(0)
   await gd.goto('/du-toan')
   await expect(myRow(gd)).toHaveCount(1)
   // Kế toán không có nút thao tác trên danh sách
