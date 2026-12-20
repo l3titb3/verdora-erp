@@ -112,4 +112,33 @@ export const can = {
   editQuickPrice: (u: U, p: { createdById: string }) => is(u, 'GIAM_DOC') || p.createdById === u.id,
   /** Duyệt dự toán, định mức, bảng giá: Giám đốc */
   approveEstimate: (u: U) => is(u, 'GIAM_DOC'),
+  /** Hồ sơ nhân viên, hợp đồng lao động, tiền lương: Giám đốc, Chủ tịch HĐTV (lương Ban Giám đốc do HĐTV chấp thuận), Phòng HCKT */
+  viewHr: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Lập hồ sơ nhân viên, soạn hợp đồng lao động: Phòng HCKT (02.1), Giám đốc */
+  manageHr: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /**
+   * Duyệt đơn nghỉ, phiếu làm thêm giờ, chốt công tháng: Giám đốc (Nội quy Điều 4.1; Mẫu BM-NS-08, BM-NS-09; 02.4 Điều 11.3
+   * "Phó Giám đốc phụ trách, Trưởng bộ phận chốt công": chưa bổ nhiệm nên Giám đốc trực tiếp đảm nhiệm)
+   */
+  approveTime: (u: U) => is(u, 'GIAM_DOC'),
+  /** Duyệt, mở lại bảng lương tháng (02.4 Điều 11.3: Giám đốc duyệt ngày 04) */
+  approvePayroll: (u: U) => is(u, 'GIAM_DOC'),
+  /**
+   * Giao chỉ tiêu, duyệt kết quả KPI cá nhân (02.5 Điều 12 bước 1, 6): Giám đốc; phiếu KPI của Giám đốc do Chủ tịch HĐTV giao và
+   * đánh giá (02.5 Điều 6, 6a khoản 1)
+   */
+  decideKpi: (u: U, sheet: { forDirector: boolean }) => (sheet.forDirector ? u.isChairman : is(u, 'GIAM_DOC')),
+  /** Xem phân bổ lợi nhuận, Quỹ hiệu quả quý (05.1 Điều 2.4: công khai cho người được hưởng; HĐTV phê duyệt) */
+  viewProfitShare: (u: U) => u.isChairman || is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Lập số liệu phân bổ: Phòng HCKT (Kế toán), Giám đốc (05.1 Điều 2.4, 9d) */
+  manageProfitShare: (u: U) => is(u, 'GIAM_DOC', 'KE_TOAN'),
+  /** Duyệt thưởng đội thi công (05.1 Điều 2.4); đề xuất Quỹ hiệu quả quý trình HĐTV (Điều 9d) */
+  proposeFund: (u: U) => is(u, 'GIAM_DOC'),
+  /** HĐTV phê duyệt Quỹ hiệu quả quý; phần của Giám đốc do Chủ tịch HĐTV biểu quyết, Giám đốc không tự duyệt (05.1 Điều 9d) */
+  approveFund: (u: U) => u.isChairman,
+  /**
+   * Ghi nhận ký hợp đồng lao động: người ký phía Công ty. Hợp đồng với Giám đốc: Chủ tịch HĐTV ký theo nghị quyết HĐTV
+   * (Điều lệ Điều 12.2.đ); hợp đồng khác: Giám đốc
+   */
+  signLabor: (u: U, signer: 'GIAM_DOC' | 'CHU_TICH_HDTV') => (signer === 'CHU_TICH_HDTV' ? u.isChairman : is(u, 'GIAM_DOC')),
 }

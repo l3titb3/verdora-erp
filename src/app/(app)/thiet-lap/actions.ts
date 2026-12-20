@@ -96,12 +96,22 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
     totalAssets: num(fd, 'totalAssets'),
     hdtvContractPct: num(fd, 'hdtvContractPct'),
     estimatePriceStaleMonths: num(fd, 'estimatePriceStaleMonths'),
+    offBudgetApprovalLimit: num(fd, 'offBudgetApprovalLimit'),
+    offBudgetChairReport: num(fd, 'offBudgetChairReport'),
+    overrunReportPct: num(fd, 'overrunReportPct'),
+    warrantyReservePct: num(fd, 'warrantyReservePct'),
+    settlementDays: num(fd, 'settlementDays'),
+    minSurvivalRate: num(fd, 'minSurvivalRate'),
+    warrantyCheckDays: num(fd, 'warrantyCheckDays'),
+    laborWarnDays: num(fd, 'laborWarnDays'),
   }
   if (Object.values(numbers).some((v) => v === null || v < 0)) return { error: 'Tham số phải là số không âm' }
-  for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap, numbers.hdtvContractPct]) {
+  for (const v of [numbers.overheadRate, numbers.brokerMinRate, numbers.brokerFirstPct, numbers.brokerDepositCap, numbers.hdtvContractPct, numbers.overrunReportPct, numbers.warrantyReservePct]) {
     if (v! >= 100) return { error: 'Tỷ lệ phải nhỏ hơn 100%' }
   }
   if (numbers.pgdSignLimit! >= numbers.gdSignLimit!) return { error: 'Hạn mức ký của PGĐ phải nhỏ hơn hạn mức của Giám đốc' }
+  if (numbers.minSurvivalRate! > 100) return { error: 'Tỷ lệ cây sống tối thiểu không vượt 100%' }
+  if (numbers.settlementDays! < 1 || numbers.warrantyCheckDays! < 1) return { error: 'Số ngày lập quyết toán, chu kỳ kiểm tra bảo hành phải từ 1 ngày' }
   await prisma.companySetting.update({
     where: { id: 1 },
     data: {
@@ -128,6 +138,14 @@ export async function saveCompany(_prev: ActionState, fd: FormData): Promise<Act
       brokerDepositCap: numbers.brokerDepositCap!,
       brokerChairLimit: numbers.brokerChairLimit!,
       estimatePriceStaleMonths: Math.round(numbers.estimatePriceStaleMonths!),
+      offBudgetApprovalLimit: numbers.offBudgetApprovalLimit!,
+      offBudgetChairReport: numbers.offBudgetChairReport!,
+      overrunReportPct: numbers.overrunReportPct!,
+      warrantyReservePct: numbers.warrantyReservePct!,
+      settlementDays: Math.round(numbers.settlementDays!),
+      minSurvivalRate: numbers.minSurvivalRate!,
+      warrantyCheckDays: Math.round(numbers.warrantyCheckDays!),
+      laborWarnDays: Math.round(numbers.laborWarnDays!),
       demoData: fd.get('demoData') === 'on',
     },
   })

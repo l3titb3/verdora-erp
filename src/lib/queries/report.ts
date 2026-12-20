@@ -6,8 +6,8 @@ import { contractScope, opportunityScope, quoteScope, receivableScope, retailSco
 import { ACTIVITY_LABEL, CONTRACT_STATUS_LABEL, PAYMENT_METHOD_LABEL, PLAN_LINES, QUOTE_STATUS_LABEL, RETAIL_CHANNEL_LABEL, STAGE_LABEL } from '../labels'
 import { addDays, dateOnlyToInstant, formatDate, formatDateTime, instantToDateOnly, todayVN } from '../rules/dates'
 import { agingBucket } from '../rules/aging'
-import { currentStep, isStepOverdue, MIN_SURVIVAL_RATE, PROJECT_STEPS } from '../rules/project'
-import { emptyCosts, OVERRUN_REPORT_PERCENT, overrunPercent, projectProfit, sumCosts, type CostCategory } from '../rules/settlement'
+import { currentStep, isStepOverdue, PROJECT_STEPS } from '../rules/project'
+import { emptyCosts, overrunPercent, projectProfit, projectRates, sumCosts, type CostCategory } from '../rules/settlement'
 import { inPeriod, type ReportPeriod } from '../rules/report-period'
 import type { ReportBlock, ReportData, ReportSheet } from '../report-format'
 import { SIGNED_STATUSES } from './dashboard'
@@ -313,7 +313,7 @@ export async function buildReport(user: SessionUser, period: ReportPeriod): Prom
   // ---- Công trình (tình trạng tại thời điểm lập báo cáo; % hoàn thành, kiểm tra bảo hành đến ngày cuối kỳ)
   const projectRows = projects.map((c) => {
     const dates = { codeDate: c.approvedAt ? instantToDateOnly(c.approvedAt) : null, startDate: c.startDate, acceptedDate: c.completedAt ? instantToDateOnly(c.completedAt) : null }
-    const late = PROJECT_STEPS.filter((s) => isStepOverdue(s.step, dates, c.projectSteps, today)).map((s) => s.step)
+    const late = PROJECT_STEPS.filter((s) => isStepOverdue(s.step, dates, c.projectSteps, today, company)).map((s) => s.step)
     const step = currentStep(c.projectSteps)
     const b = c.budget
     const budgetSpend = b ? b.materials + b.labor + b.machinery + b.other : null
@@ -354,7 +354,7 @@ export async function buildReport(user: SessionUser, period: ReportPeriod): Prom
         ],
         rows: projectRows,
         empty: 'Không có công trình đang thực hiện.',
-        note: `Bước quá hạn tính tại ngày lập báo cáo. Chi phí chưa gồm dự phòng bảo hành, chi phí môi giới. Vượt dự toán từ ${OVERRUN_REPORT_PERCENT}% phải báo cáo Giám đốc bằng văn bản (QT-KT-01 mục 4). Tỷ lệ cây sống tối thiểu ${MIN_SURVIVAL_RATE}%.`,
+        note: `Bước quá hạn tính tại ngày lập báo cáo. Chi phí chưa gồm dự phòng bảo hành, chi phí môi giới. Vượt dự toán từ ${company.overrunReportPct}% phải báo cáo Giám đốc bằng văn bản (QT-KT-01 mục 4). Tỷ lệ cây sống tối thiểu ${company.minSurvivalRate}%.`,
       },
     ],
   }
@@ -421,7 +421,7 @@ export async function buildReport(user: SessionUser, period: ReportPeriod): Prom
         costs,
         warrantyReserve: b.warrantyReserve,
         brokerFee: c.brokerFee,
-        overheadRate: company.overheadRate,
+        ...projectRates(b, company),
         contributionFloor: c.segment.contributionFloor,
         collected: 0,
       })

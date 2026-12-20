@@ -71,7 +71,7 @@ Bảng dự toán BM-KD-14 chia dòng theo "Nhóm chi phí" chọn trên từng 
 
 ## Theo dõi tiến độ công trình (QT-KT-01)
 
-- Menu "Tiến độ công trình" liệt kê công trình đang thực hiện, đang bảo hành; cột "Cần xử lý" báo bước quá hạn, quá hạn kiểm tra bảo hành, tỷ lệ cây sống dưới 95%.
+- Menu "Tiến độ công trình" liệt kê công trình đang thực hiện, đang bảo hành; cột "Cần xử lý" báo bước quá hạn, quá hạn kiểm tra bảo hành, tỷ lệ cây sống dưới mức tối thiểu tại Thiết lập (ban đầu 95%).
 - Trong hợp đồng, thẻ "Tiến độ công trình": mở "Cập nhật bước" để nhập ngày dự kiến, ngày hoàn thành, số hồ sơ của từng bước trong 10 bước.
 - "+ Báo cáo tiến độ": ghi nội dung trong ngày, phần trăm hoàn thành lũy kế, đường dẫn ảnh (bước 5).
 - Sau khi bấm "Ghi nhận nghiệm thu / giao xong", phần mềm tính thời hạn bảo hành và lịch kiểm tra 15 ngày/lần. Mỗi lần kiểm tra nhập số cây kiểm tra, số cây bất thường, thời hạn thay thế; in biên bản BM-KD-07 để hai bên ký.
@@ -90,8 +90,8 @@ Mục 0 Tổng quan cho biết ngay mỗi hạng mục bao nhiêu tiền và c�
 ## Dự toán - quyết toán công trình
 
 - Trong hợp đồng có mã công trình, thẻ "Dự toán - quyết toán công trình": bấm "Lập dự toán". Số mặc định lấy từ giá vốn báo giá theo nhóm A-D; sửa nếu cần rồi "Lưu dự toán". Giám đốc bấm "Duyệt dự toán".
-- "+ Ghi chi phí": nhập ngày, khoản mục, nội dung, số tiền chưa VAT, số chứng từ. Bỏ chọn "Khoản chi nằm trong dự toán đã duyệt" với khoản mua ngoài dự toán; khoản trên 2.000.000 đồng chờ Giám đốc bấm "Duyệt" hoặc "Không duyệt".
-- Bảng so sánh dự toán với thực tế cập nhật ngay; tổng chi vượt dự toán từ 5% hiện cảnh báo đỏ.
+- "+ Ghi chi phí": nhập ngày, khoản mục, nội dung, số tiền chưa VAT, số chứng từ. Bỏ chọn "Khoản chi nằm trong dự toán đã duyệt" với khoản mua ngoài dự toán; khoản trên ngưỡng tại Thiết lập (ban đầu 2.000.000 đồng) chờ Giám đốc bấm "Duyệt" hoặc "Không duyệt".
+- Bảng so sánh dự toán với thực tế cập nhật ngay; tổng chi vượt dự toán từ ngưỡng tại Thiết lập (ban đầu 5%) hiện cảnh báo đỏ.
 - Sau nghiệm thu, Giám đốc mở "Chốt quyết toán", nhập doanh thu thuần đã nghiệm thu (chưa VAT) và bấm chốt trong 10 ngày.
 
 ## Báo cáo tuần, tháng
@@ -118,6 +118,64 @@ Mục 0 Tổng quan cho biết ngay mỗi hạng mục bao nhiêu tiền và c�
 - Nộp hồ sơ xong, Giám đốc ghi giá dự thầu đã phê duyệt, thời điểm nộp, số biên nhận nộp thầu, bảo lãnh dự thầu.
 - Có kết quả: ghi trúng thầu, không trúng thầu hoặc gói thầu bị hủy, nhà thầu và giá trúng thầu, bảo lãnh thực hiện hợp đồng, gắn hợp đồng đã lập ở mục Hợp đồng, ghi rút kinh nghiệm.
 - Danh sách mặc định chỉ hiện gói đang theo dõi, đã quyết định tham dự, đã nộp; chọn "Tất cả" để xem cả gói đã có kết quả.
+
+## Nhân sự, hợp đồng lao động
+
+- Menu "Nhân sự, hợp đồng LĐ" (Giám đốc, Chủ tịch HĐTV, Kế toán). Cột "Cần xử lý" báo hợp đồng sắp hết hạn, đã hết hạn, hết thử việc, đến kỳ xét nâng bậc; các việc này cũng hiện ở "Việc cần làm" của Giám đốc, Kế toán.
+- "+ Nhân viên": họ tên, chức danh, ngày vào làm. Không nhập số định danh, nơi cư trú, số tài khoản.
+- Trang nhân viên, mục "Soạn hợp đồng, phụ lục": chọn loại văn bản, chức danh, bậc, ngày bắt đầu, ngày kết thúc (thử việc: chọn thêm loại công việc). Lương tự lấy theo thang lương; thử việc 85%. Bấm "Lưu bản nháp".
+- Người ký phía Công ty bấm "Ghi nhận đã ký": Giám đốc với hợp đồng nhân viên; Chủ tịch HĐTV với hợp đồng của Giám đốc, kèm số nghị quyết HĐTV.
+- Nâng bậc, đổi chức danh trong thời hạn hợp đồng: soạn "Phụ lục hợp đồng lao động", ngày bắt đầu là ngày có hiệu lực.
+- Chấm dứt: mở "Chấm dứt hợp đồng" ở dòng hợp đồng, ghi ngày làm việc cuối cùng, lý do; chọn "Nhân viên nghỉ việc từ ngày này" nếu nghỉ hẳn.
+- "Thang lương, chức danh": xem Phụ lục 01 và bảng Lương chức danh của Quy chế tiền lương 02.4.
+
+## Chấm công, nghỉ phép, làm thêm giờ
+
+- Menu "Chấm công, nghỉ phép" (Giám đốc, Chủ tịch HĐTV, Kế toán).
+- Đầu năm: mục "Ngày nghỉ lễ, tết" nhập các ngày nghỉ theo thông báo của Nhà nước (kể cả ngày nghỉ bù).
+- Đầu tháng: "Bảng chấm công" chọn tháng, bấm "Điền công theo lịch" (ngày làm việc ghi X, ngày lễ ghi L; chỉ điền ngày còn trống). Bấm tên nhân viên để sửa từng ngày theo ký hiệu BM-NS-15 và đánh dấu ngày công trình ngoài 10 km.
+- Đơn nghỉ (BM-NS-08): mục "Nghỉ phép, nghỉ việc riêng" ghi đơn; Giám đốc bấm "Duyệt" hoặc "Không duyệt" (ghi lý do). Đơn được duyệt tự ghi P, R, K hoặc O vào bảng công. Bảng "Phép năm" cho biết số ngày được nghỉ, đã nghỉ, còn lại.
+- Phiếu làm thêm giờ (BM-NS-09): mục "Làm thêm giờ" ghi từng người, từng ngày; ban ngày và ban đêm ghi hai phiếu. Phần mềm tự xác định ngày thường, ngày nghỉ hằng tuần, ngày lễ và chặn khi vượt giới hạn giờ. Giám đốc duyệt.
+- Đơn nghỉ, phiếu làm thêm chờ duyệt hiện ở "Việc cần làm" của Giám đốc.
+- Trước ngày 02 tháng sau: Giám đốc bấm "Chốt công tháng". Cần sửa sau khi chốt: Giám đốc "Mở lại công tháng" và ghi lý do.
+
+## KPI cá nhân
+
+- Menu "KPI cá nhân" (Giám đốc, Chủ tịch HĐTV, Kế toán), chọn tháng. "Bộ chỉ tiêu mẫu" xem 12 bộ chỉ tiêu theo 02.9.
+- Trước ngày 05: Kế toán bấm "Lập phiếu theo bộ chỉ tiêu mặc định" (hoặc "Lập phiếu" từng người, chọn bộ chỉ tiêu). Mở phiếu, nhập kế hoạch từng chỉ tiêu, sửa tên, trọng số nếu cần, bấm "Lưu chỉ tiêu". Tỷ lệ nhập dạng số thập phân (5% gõ 0,05).
+- Giám đốc vào "Việc cần làm" hoặc mở phiếu, bấm "Giao chỉ tiêu".
+- Hiện chỉ áp dụng KPI cấp phòng: Giám đốc, Phó Giám đốc chưa lập phiếu (KPI cấp Ban điều hành xây dựng sau). Điểm KPI Giám đốc trên bảng lương do Chủ tịch HĐTV nhập.
+- Đầu tháng sau: Kế toán nhập số thực hiện (chỉ tiêu Đạt gõ 1 hoặc 0; định tính gõ điểm 1 đến 5), bằng chứng, đánh dấu kỷ luật hoặc sự cố an toàn, bấm "Lưu kết quả". Giám đốc bấm "Duyệt kết quả". Cần sửa: "Mở lại kết quả" và ghi lý do.
+- "In phiếu" để ký giấy (người được đánh giá, quản lý trực tiếp, người duyệt).
+- Sau khi duyệt hết phiếu: vào Bảng lương bấm "Tính lại" để lấy điểm.
+
+## Thưởng đội thi công, Quỹ hiệu quả quý (05.1)
+
+- Thưởng đội: trong trang hợp đồng có mã công trình, thẻ "Thưởng đội thi công, chăm sóc". Người phụ trách Kỹ thuật hoặc Kế toán đánh dấu 04 điều kiện, kiểm tra tiền công của đội, nhập thành viên (tay nghề, ngày công, hệ số đánh giá), bấm "Lưu phiếu thưởng đội". Sau nghiệm thu, Giám đốc vào "Việc cần làm" hoặc trang hợp đồng bấm "Duyệt thưởng đội". Kế toán chi xong bấm "Ghi nhận đã chi".
+- Vai trò chịu trách nhiệm giảm điểm: Giám đốc mở "Vai trò chịu trách nhiệm giảm điểm" trong thẻ "Phiếu giao vai trò" của hợp đồng vượt dự toán từ 5% hoặc bị khiếu nại có căn cứ, chọn vai trò và ghi lý do.
+- Quỹ quý: menu "Quỹ hiệu quả quý" (Giám đốc, Chủ tịch HĐTV, Kế toán), mặc định mở quý trước. Trước ngày 15 tháng đầu quý sau, Kế toán nhập doanh thu thuần, lợi nhuận gộp, chi phí chung thực tế, thưởng đội, tỷ lệ nợ quá hạn, đánh dấu 02 điều kiện dòng tiền và số dư tiền, bấm "Tính quỹ". Duyệt bảng lương các tháng trong quý trước khi tính để có tầng nhân viên.
+- Giám đốc bấm "Đề xuất trình HĐTV". Chủ tịch HĐTV nhập số nghị quyết, bấm "HĐTV phê duyệt". Cần sửa: "Trả lại để sửa" (ghi lý do).
+- "In bảng chia" để trình ký và lấy chữ ký người nhận (cột Ký nhận). Kế toán ghi khoản chi vào "Thưởng khác" của bảng lương tháng chi trả để khấu trừ thuế TNCN.
+- "Tham số": Giám đốc sửa tỷ lệ khi HĐTV sửa quy chế.
+
+## Công nhật, khoán việc
+
+- Menu "Công nhật, khoán" (Giám đốc, Chủ tịch HĐTV xem; Kế toán, Giám đốc lập). Bấm "Người làm" để thêm người: họ tên, điện thoại, đã có mã số thuế, năm nộp bản cam kết (nếu có). Hợp đồng, giấy tờ, số tài khoản giữ ở hồ sơ giấy.
+- Lập phiếu: bấm "+ Phiếu thanh toán", chọn người làm, hình thức, công trình (nếu có), thời gian, nội dung. Công nhật nhập số ngày công, đơn giá ngày công (mỗi phiếu không quá 15 ngày). Khoán việc nhập khối lượng nghiệm thu, đơn vị, đơn giá khoán. Phần mềm tự tính khoản trả thêm thay bảo hiểm (công nhật), thuế TNCN khấu trừ, số thực nhận.
+- Giám đốc vào "Việc cần làm" hoặc trang phiếu bấm "Duyệt phiếu". Phiếu gắn công trình tự ghi vào chi phí nhân công của công trình. Cần sửa sau khi duyệt: "Mở lại phiếu" (ghi lý do).
+- Kế toán chi xong bấm "Ghi nhận đã chi" (ngày chi, chuyển khoản hoặc tiền mặt). "In bảng thanh toán" để trình ký và lấy chữ ký người nhận.
+- Cuối tháng xem bảng "Tổng hợp thuế TNCN đã khấu trừ" ở trang danh sách để kê khai thuế, cấp chứng từ khấu trừ.
+- Người làm liên tục từ đủ 01 tháng: lập hồ sơ nhân viên, hợp đồng lao động ở mục Nhân sự, không lập phiếu công nhật.
+
+## Bảng lương
+
+- Menu "Bảng lương" (Giám đốc, Chủ tịch HĐTV, Kế toán). Mặc định mở tháng trước.
+- Bước 1: Giám đốc chốt công tháng (mục Chấm công).
+- Bước 2: Kế toán nhập KPI Công ty (kế hoạch, thực hiện doanh thu thuần đã thu, lợi nhuận gộp, lợi nhuận trước thuế, doanh thu thuần) và bấm "Lưu KPI Công ty". Chủ tịch HĐTV vào "Việc cần làm" hoặc trang Bảng lương bấm "Xác nhận KPI Công ty".
+- Bước 3: Kế toán bấm "Lập bảng lương". Nhân viên có phiếu KPI đã duyệt (mục KPI cá nhân) tự lấy điểm. Ở phần 4 nhập điểm KPI cá nhân cho người chưa có phiếu, đánh dấu kỷ luật, thưởng khác (ví dụ thưởng phát triển khách hàng QC-KD-01), khấu trừ (tạm ứng, bồi thường) rồi bấm "Lưu và tính lại". Điểm KPI của Giám đốc do Chủ tịch HĐTV nhập.
+- Bước 4: Giám đốc bấm "Duyệt bảng lương". Sau khi duyệt: "In phiếu lương" để in hoặc lưu PDF từng người (bấm tên nhân viên) hoặc cả tháng; "Tải Excel" để chuyển kế toán, ngân hàng.
+- Sửa hồ sơ nhân viên (số người phụ thuộc, cam kết thu nhập), hợp đồng lao động sau khi lập thì bấm "Tính lại".
+- "Tham số tính lương": Giám đốc sửa khi quy chế hoặc pháp luật thay đổi (lương tối thiểu vùng, tỷ lệ bảo hiểm, giảm trừ gia cảnh, biểu thuế) và hỗ trợ điện thoại, xăng xe theo vị trí.
 
 ## Ghi số tiền
 
