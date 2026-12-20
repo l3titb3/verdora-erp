@@ -85,6 +85,7 @@ model User {
   estimatesCreated     Estimate[]           @relation("EstimateCreator")
   estimatesApproved    Estimate[]           @relation("EstimateApprover")
   estimatesArchived    Estimate[]           @relation("EstimateArchiver")
+  cadDrawings          CadDrawing[]
   quickPrices          QuickPrice[]
   employee             Employee?            @relation("EmployeeUser")
   laborCreated         LaborContract[]      @relation("LaborCreator")
@@ -1288,6 +1289,7 @@ model PriceItem {
   resource     CostResource @relation(fields: [resourceId], references: [id])
   price        Float
   note         String?
+  cadSymbols   CadSymbol[]
 
   @@unique([priceTableId, resourceId])
 }
@@ -1388,6 +1390,7 @@ model Estimate {
   updatedAt       DateTime        @updatedAt
   items           EstimateItem[]
   lines           EstimateLine[]
+  cadDrawings     CadDrawing[]
 
   @@unique([year, seq, version])
   @@index([status])
@@ -1451,6 +1454,7 @@ model EstimateLine {
   amountNc     Float            @default(0)
   amountM      Float            @default(0)
   projectCosts ProjectCost[]
+  cadSymbols   CadSymbol[]
 }
 
 /// Phiếu tính giá nhanh: người lập nhập tay chi phí sơ bộ, phần mềm tính giá vốn, giá sàn, giá khuyến nghị theo quy chế
@@ -2232,4 +2236,62 @@ model CasualPayment {
   @@index([workerId, fromDate])
   @@index([contractId])
   @@index([status])
+}
+
+/// 1C. Đọc bản vẽ CAD 2D (Ken chốt 20/12/2026): kết quả đọc một file DWG/DXF; file gốc không lưu, chỉ lưu kết quả và mã SHA-256
+model CadDrawing {
+  id          String      @id @default(cuid())
+  estimateId  String
+  estimate    Estimate    @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  fileName    String
+  fileSize    Int
+  sha256      String
+  format      String
+  version     String?
+  /// Khu vực (từng bản vẽ trong file): [{ key, title, kind, selected, bbox, count }]
+  areas       Json
+  /// Điểm xem trước theo khu vực
+  preview     Json
+  /// { inserts, texts, expanded, skipped, ignored }
+  stats       Json
+  createdById String
+  createdBy   User        @relation(fields: [createdById], references: [id])
+  createdAt   DateTime    @default(now())
+  /// Lần gần nhất nhờ AI phân loại ký hiệu còn thiếu (tùy chọn, cần khóa API do Giám đốc nhập)
+  aiAt        DateTime?
+  aiModel     String?
+  symbols     CadSymbol[]
+
+  @@index([estimateId])
+}
+
+/// Một ký hiệu (khối) trên bản vẽ: số lượng theo khu vực, gợi ý tự động và quyết định của người lập
+model CadSymbol {
+  id            String        @id @default(cuid())
+  drawingId     String
+  drawing       CadDrawing    @relation(fields: [drawingId], references: [id], onDelete: Cascade)
+  key           String
+  block         String
+  parent        String?
+  layers        Json
+  areaCounts    Json
+  legendCount   Int           @default(0)
+  /// Gợi ý tự động: BANG_KY_HIEU | TEN_KY_HIEU | TEN_LOP | GHI_CHU_GAN | AI
+  source        String?
+  /// CHAC | CAN_XAC_NHAN | CHUA_NHAN_RA | KHONG_PHAI_CAY
+  confidence    String
+  suggestedName String?
+  note          String?
+  evidence      Json
+  /// Quyết định của người lập: CAY | KHONG_PHAI_CAY | null (chưa rõ, không đưa vào dự toán)
+  decision      String?
+  plantName     String?
+  priceItemId   String?
+  priceItem     PriceItem?    @relation(fields: [priceItemId], references: [id], onDelete: SetNull)
+  confirmedAt   DateTime?
+  pushedLineId  String?
+  pushedLine    EstimateLine? @relation(fields: [pushedLineId], references: [id], onDelete: SetNull)
+  sortOrder     Int           @default(0)
+
+  @@unique([drawingId, key])
 }

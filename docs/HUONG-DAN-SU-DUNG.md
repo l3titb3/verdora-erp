@@ -87,6 +87,15 @@ Mở **Dự toán theo định mức**, chọn hoặc lập dự toán. Mỗi d�
 
 Mục 0 Tổng quan cho biết ngay mỗi hạng mục bao nhiêu tiền và cảnh báo lãi lỗ.
 
+**Mục 1C Đọc bản vẽ CAD** (mặt bằng 2D, file .dwg hoặc .dxf):
+
+1. Bấm chọn file, **Tải lên và đọc**. Phần mềm tự tách các bản vẽ trong file (mặt bằng, hình chi tiết, bảng ký hiệu), tự đọc bảng ký hiệu và gợi ý tên cây cho từng ký hiệu.
+2. **Bước 1** chọn khu vực cần đếm. Mặc định chỉ chọn mặt bằng lớn nhất; hình chi tiết thường vẽ lại một đoạn mặt bằng, chọn thêm sẽ đếm trùng.
+3. **Bước 2** soát từng ký hiệu: dòng "Chắc chắn" đã chọn sẵn là cây; dòng "Cần xác nhận", "Chưa nhận ra" phải chọn Cây / Không phải cây / Bỏ qua, ghi tên cây, chọn hạng mục báo giá (nút **Gợi ý giá theo tên cây** điền giúp khi tên trùng). Bấm **Lưu xác nhận**.
+4. **Bước 3** chọn hạng mục, bấm **Đưa vào dự toán**. Mỗi loại cây thành một dòng báo giá, diễn giải ghi rõ file và số từng ký hiệu.
+
+AI là tùy chọn: Giám đốc nhập khóa API Anthropic ở cuối trang thì có thêm nút **Nhờ AI phân loại ký hiệu còn thiếu**; kết quả AI vẫn phải xác nhận. Máy chủ cần thư mục `tools\libredwg` (LibreDWG) để đọc DWG; chưa có thì lưu bản vẽ thành DXF rồi tải lên.
+
 Nút trên đầu khung dự toán: **Đóng** về danh sách. **Xóa dự toán** chỉ hiện với dự toán nháp chưa lập báo giá, xóa hẳn, không khôi phục. **Lưu trữ** hiện với dự toán đã duyệt (đã hoàn thành): dự toán ẩn khỏi danh sách, chỉ xem, in, xuất; xem lại ở lọc "Đã lưu trữ", bấm **Mở lại** khi cần dùng tiếp.
 
 ## Dự toán - quyết toán công trình
