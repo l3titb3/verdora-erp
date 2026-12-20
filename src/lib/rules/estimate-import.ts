@@ -32,9 +32,9 @@ export function normalizeText(s: string): string {
     .trim()
 }
 
-/** So đơn vị: bỏ khoảng trắng, dấu chấm, m³ = m3, m² = m2 */
+/** So đơn vị: bỏ khoảng trắng, dấu chấm, m³ = m3, m² = m2; "1m2" = "m2" (định mức ghi đơn vị 1 m2, bảng khối lượng ghi m2) */
 export function normalizeUnit(s: string): string {
-  return normalizeText(s).replace(/³/g, '3').replace(/²/g, '2').replace(/[\s.]/g, '')
+  return normalizeText(s).replace(/³/g, '3').replace(/²/g, '2').replace(/[\s.]/g, '').replace(/^1(?=[a-z])/, '')
 }
 
 type Columns = { code: number; quantity: number; section?: number; name?: number; unit?: number; note?: number }

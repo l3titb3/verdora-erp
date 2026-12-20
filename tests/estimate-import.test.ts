@@ -99,5 +99,10 @@ describe('ghép mã với định mức, báo giá đã duyệt', () => {
   it('so đơn vị bỏ khoảng trắng, chuẩn m3', () => {
     expect(normalizeUnit('100 m³')).toBe(normalizeUnit('100m3'))
     expect(normalizeUnit('m2')).not.toBe(normalizeUnit('m3'))
+    // Dốc Đá Trắng: định mức SB.82220 ghi "1m2", bảng khối lượng ghi "m2"
+    expect(normalizeUnit('1m2')).toBe(normalizeUnit('m2'))
+    expect(normalizeUnit('1 m²')).toBe(normalizeUnit('m2'))
+    expect(normalizeUnit('100m3')).not.toBe(normalizeUnit('m3'))
+    expect(normalizeUnit('10m')).not.toBe(normalizeUnit('m'))
   })
 })
