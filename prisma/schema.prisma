@@ -193,6 +193,7 @@ model Segment {
   contracts     Contract[]
   tenders       Tender[]
   quickPrices   QuickPrice[]
+  estimates     Estimate[]
 }
 
 /// Danh mục hàng hóa - dịch vụ (theo file 04.3)
@@ -1276,6 +1277,8 @@ model Estimate {
   previousId      String?         @unique
   previous        Estimate?       @relation("EstimateVersion", fields: [previousId], references: [id])
   next            Estimate?       @relation("EstimateVersion")
+  /// Dự án (tầng trên cùng: Dự án > Công trình > Hạng mục)
+  projectName     String?
   title           String
   item            String?
   location        String?
@@ -1315,8 +1318,18 @@ model Estimate {
   approvedBy      User?           @relation("EstimateApprover", fields: [approvedById], references: [id])
   approvedAt      DateTime?
   quoteId         String?
+  /// Thông số giá bán, lãi lỗ (không làm đổi dự toán): mảng kinh doanh, mức giá, môi giới, tái ký, cam kết bảo hành
+  segmentId       String?
+  segment         Segment?        @relation(fields: [segmentId], references: [id])
+  priceLevel      String          @default("MID")
+  hasBroker       Boolean         @default(false)
+  isRenewal       Boolean         @default(false)
+  warranty        Boolean         @default(false)
+  /// Tổng mức đầu tư tham khảo: { [khoản]: { amount, note } } nhập tay, chi phí xây dựng lấy từ dự toán
+  investorCosts   Json?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+  items           EstimateItem[]
   lines           EstimateLine[]
 
   @@unique([year, seq, version])
@@ -1330,12 +1343,27 @@ enum EstimateLineKind {
   VAN_CHUYEN
 }
 
+/// Hạng mục của dự toán (tuyến, khu vực); dòng không gắn hạng mục thuộc phần chung
+model EstimateItem {
+  id         String         @id @default(cuid())
+  estimateId String
+  estimate   Estimate       @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  sortOrder  Int
+  name       String
+  note       String?
+  lines      EstimateLine[]
+
+  @@index([estimateId])
+}
+
 /// Dòng công tác. Hao phí, đơn giá chụp lại khi lưu (components); bảng giá đổi sau không làm đổi dự toán
 model EstimateLine {
   id           String           @id @default(cuid())
   estimateId   String
   estimate     Estimate         @relation(fields: [estimateId], references: [id], onDelete: Cascade)
   sortOrder    Int
+  itemId       String?
+  item         EstimateItem?    @relation(fields: [itemId], references: [id], onDelete: SetNull)
   section      String?
   kind         EstimateLineKind
   normId       String?

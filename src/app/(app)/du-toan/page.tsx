@@ -67,7 +67,7 @@ export default async function EstimatesPage({ searchParams }: { searchParams: Pr
                     <Td><Link href={`/du-toan/${e.id}`} className="font-semibold text-brand hover:underline">{estimateNumberLabel(e)}</Link></Td>
                     <Td>
                       <div className="font-medium">{e.title}</div>
-                      <div className="text-xs text-muted">{[e.item, e.location, e.opportunity?.customer.name, e.contract ? `HĐ ${e.contract.number}` : null].filter(Boolean).join(' · ')}</div>
+                      <div className="text-xs text-muted">{[e.projectName, e.item, e.location, e.opportunity?.customer.name, e.contract ? `HĐ ${e.contract.number}` : null].filter(Boolean).join(' · ')}</div>
                     </Td>
                     <Td className="text-sm">{formatDate(e.estimateDate)}</Td>
                     <Td className="num text-right">{formatVnd(t.total)}</Td>

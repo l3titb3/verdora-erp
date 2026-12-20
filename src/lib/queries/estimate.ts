@@ -76,7 +76,9 @@ export async function loadEstimate(id: string) {
     include: {
       createdBy: { select: { name: true, title: true } },
       approvedBy: { select: { name: true, title: true } },
-      opportunity: { select: { id: true, title: true, customer: { select: { name: true } } } },
+      opportunity: { select: { id: true, title: true, segment: true, customer: { select: { name: true } } } },
+      segment: true,
+      items: { orderBy: { sortOrder: 'asc' } },
       contract: { select: { id: true, number: true, title: true, projectCode: true } },
       laborTable: { include: { legalBasis: true } },
       machineTable: { include: { legalBasis: true } },

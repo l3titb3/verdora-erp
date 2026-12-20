@@ -274,6 +274,24 @@ Mã: `src/lib/rules/quick-price.ts` (kiểm thử `tests/quick-price.test.ts`), 
 
 - Máy chủ cần chạy `npm run db:deploy` để áp migration `20261219150000_tinh_gia_nhanh`.
 
+## 8i. Dự toán theo hạng mục, mẫu cấu kiện, giá bán và lãi lỗ (Ken duyệt mẫu giao diện 20/12/2026)
+
+Mã: `src/lib/rules/estimate-pricing.ts`, `src/lib/rules/estimate-templates.ts` (kiểm thử `tests/estimate-pricing.test.ts`), truy vấn `src/lib/queries/estimate-view.ts`. Màn hình: khung `/du-toan/[id]` và các trang con `hang-muc`, `mau-cau-kien`, `vat-tu`, `can-cu-gia`, `van-chuyen`, `don-gia`, `tong-hop`, `tong-muc-dau-tu`, `gia-ban`, `co-cau-gia`, `thuyet-minh`, `thong-tin`.
+
+| Nội dung | Quy tắc | Căn cứ |
+|---|---|---|
+| Hạng mục | Dự toán chia nhiều hạng mục; mỗi dòng thuộc một hạng mục hoặc phần chung. Xóa hạng mục thì dòng chuyển về phần chung. Tổng hợp kinh phí từng hạng mục dùng cùng tỷ lệ của dự toán, làm tròn từng hạng mục nên cộng có thể lệch vài đồng so với cả công trình. Phiên bản mới chép cả hạng mục. Dự toán cũ có ô "Hạng mục" được chuyển thành một hạng mục | Ken góp ý 20/12/2026 (dashboard tổng các hạng mục) |
+| Mẫu cấu kiện | 4 mẫu: giàn hoa giấy trên nền đá, hố cây bóng mát, thảm cỏ nền đá, nền đất. Hệ số theo công thức khối lượng file KCN Dốc Đá Trắng bản 11.11 (44 giàn ra đúng tuyến N1, 68 giàn ra đúng D2); đắp đất móng giàn là hệ số quy đổi 1,42 m3/giàn từ khối lượng file nguồn. Mã định mức phải đã duyệt, cùng đơn vị với mẫu; cây, cọc chọn từ báo giá đã duyệt. Thiếu một mã thì không thêm dòng nào | Mẫu giao diện mục 1B |
+| Giá vốn | Chi phí trực tiếp T của dự toán (VL + NC + M, gồm cước vận chuyển). Chưa gồm dự phòng nội bộ, lãi vay | Mẫu giao diện mục 7 |
+| Giá sàn, khuyến nghị | Dùng chung quy tắc Tính giá nhanh (mục 8h): giá theo biên mục tiêu của mảng (mức thấp, giữa, cao), không thấp hơn giá sàn. Mảng lấy theo lựa chọn ở mục 7, không chọn thì theo cơ hội bán hàng, không có cơ hội thì mặc định Thi công cảnh quan | QT-KD-01 mục 3; 05.1 Điều 3, 5; QC-KD-01 Điều 4 |
+| Kết luận lãi lỗ | Lỗ: lợi nhuận đóng góp (giá − giá vốn − môi giới − dự phòng bảo hành − chi phí chung) âm. Dưới giá sàn: còn lãi nhưng thấp hơn giá sàn. Đạt quy chế: từ giá sàn trở lên. Phương án "bán bằng dự toán Nhà nước" dùng chi phí xây dựng trước thuế GXDTT | 05.1 Điều 5 |
+| Tổng mức đầu tư | Chỉ chi phí xây dựng (GXD + nhà tạm) lấy từ dự toán; các khoản bồi thường, thiết bị, quản lý dự án, tư vấn, khác, dự phòng nhập tay, có số thì bắt buộc ghi căn cứ. Phần mềm không tự điền tỷ lệ | Không bịa số |
+| Thuyết minh | Tự soạn từ số liệu của dự toán (căn cứ, phương pháp, giá trị, bằng chữ, giá bán đề xuất nội bộ, lưu ý); người lập đọc lại trước khi đưa vào hồ sơ | Ken góp ý 20/12/2026 |
+| Quyền | Thông số giá bán và tổng mức đầu tư không làm đổi dự toán nên người lập, Giám đốc sửa được ở mọi trạng thái; dòng công tác, hạng mục chỉ sửa khi dự toán nháp | Đặc tả GĐ1 |
+
+- Đọc bản vẽ CAD (mục 1C) làm ở đợt sau.
+- Máy chủ cần chạy `npm run db:deploy` để áp migration `20261220120000_du_toan_hang_muc`.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.
