@@ -5,7 +5,7 @@ import { quickPrice, type QuickInput, type QuickSegment } from '../src/lib/rules
 const THI_CONG: QuickSegment = { name: 'Thi công cảnh quan', targetMarginMin: 25, targetMarginMax: 35, floorMargin: null, contributionFloor: 15, largeOrderMinValue: null, brokerRate: 5, brokerRenewalRate: null }
 const BAN_LE: QuickSegment = { name: 'Bán lẻ cây, chậu', targetMarginMin: 40, targetMarginMax: 50, floorMargin: 30, contributionFloor: null, largeOrderMinValue: null, brokerRate: null, brokerRenewalRate: null }
 const MOI: QuickSegment = { name: 'Mảng mới', targetMarginMin: null, targetMarginMax: null, floorMargin: null, contributionFloor: null, largeOrderMinValue: null, brokerRate: null, brokerRenewalRate: null }
-const settings = { overheadRate: 14, quoteGdThreshold: 50_000_000, gdSignLimit: 250_000_000, hdtvThreshold: 500_000_000 }
+const settings = { overheadRate: 14, warrantyReservePct: 3, quoteGdThreshold: 50_000_000, gdSignLimit: 250_000_000, hdtvThreshold: 500_000_000 }
 
 const base: QuickInput = {
   lines: [

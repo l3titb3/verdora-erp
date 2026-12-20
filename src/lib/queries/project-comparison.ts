@@ -5,7 +5,7 @@ import { getCompany } from '../settings'
 import { visibleContract } from './access'
 import { loadEstimate, summarizeEstimate } from './estimate'
 import { categoryVariance, lineVariance } from '../rules/project-variance'
-import { collectedExVat, emptyCosts, overrunPercent, projectProfit, QUOTE_GROUP_TO_CATEGORY, sumCosts, type CostCategory, type CostSet } from '../rules/settlement'
+import { collectedExVat, emptyCosts, overrunPercent, projectProfit, projectRates, QUOTE_GROUP_TO_CATEGORY, sumCosts, type CostCategory, type CostSet } from '../rules/settlement'
 
 const PROJECT_STATUSES = ['DA_KY', 'HOAN_THANH', 'THANH_LY'] as const
 
@@ -44,7 +44,7 @@ export function projectFinance(c: FinanceContract, company: Company) {
   }
   const reserveOn = b ? b.warrantyReserve : !!c.warrantyDays
   const paid = c.receivables.reduce((s, r) => s + r.paidAmount, 0)
-  const common = { warrantyReserve: reserveOn, brokerFee: c.brokerFee, overheadRate: company.overheadRate, contributionFloor: c.segment.contributionFloor }
+  const common = { warrantyReserve: reserveOn, brokerFee: c.brokerFee, ...projectRates(b, company), contributionFloor: c.segment.contributionFloor }
   const plan = projectProfit({ ...common, revenue: c.value, costs: budgetCosts, collected: 0 })
   const actual = projectProfit({ ...common, revenue: b?.settledRevenue ?? c.value, costs: actualCosts, collected: collectedExVat(paid, c) })
   const budgetSpend = sumCosts(budgetCosts)

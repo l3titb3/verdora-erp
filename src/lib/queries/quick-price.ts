@@ -20,7 +20,7 @@ export async function loadQuickPrice(id: string) {
 
 export type LoadedQuickPrice = Awaited<ReturnType<typeof loadQuickPrice>>
 
-type Company = { overheadRate: number; quoteGdThreshold: number; gdSignLimit: number; totalAssets: number; hdtvContractPct: number }
+type Company = { overheadRate: number; warrantyReservePct: number; quoteGdThreshold: number; gdSignLimit: number; totalAssets: number; hdtvContractPct: number }
 
 /** Tính kết quả phiếu theo quy chế hiện hành trong Thiết lập (chi phí chung, ngưỡng duyệt) và thông số mảng */
 export function computeQuickPrice(
@@ -46,7 +46,7 @@ export function computeQuickPrice(
       level,
     },
     p.segment,
-    { overheadRate: company.overheadRate, quoteGdThreshold: company.quoteGdThreshold, gdSignLimit: company.gdSignLimit, hdtvThreshold: hdtvContractThreshold(company) },
+    { overheadRate: company.overheadRate, warrantyReservePct: company.warrantyReservePct, quoteGdThreshold: company.quoteGdThreshold, gdSignLimit: company.gdSignLimit, hdtvThreshold: hdtvContractThreshold(company) },
   )
 }
 

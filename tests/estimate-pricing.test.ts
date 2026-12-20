@@ -6,7 +6,7 @@ import { TEMPLATES, expandTemplate, findTemplate } from '../src/lib/rules/estima
 // Thông số mảng Thi công theo dữ liệu khởi tạo (QT-KD-01, 05.1, QC-KD-01); chi phí chung 14% (CompanySetting)
 const THI_CONG: QuickSegment = { name: 'Thi công cảnh quan', targetMarginMin: 25, targetMarginMax: 35, floorMargin: null, contributionFloor: 15, largeOrderMinValue: null, brokerRate: 5, brokerRenewalRate: null }
 const MOI: QuickSegment = { name: 'Mảng mới', targetMarginMin: null, targetMarginMax: null, floorMargin: null, contributionFloor: null, largeOrderMinValue: null, brokerRate: null, brokerRenewalRate: null }
-const settings = { overheadRate: 14, quoteGdThreshold: 50_000_000, gdSignLimit: 250_000_000, hdtvThreshold: 500_000_000 }
+const settings = { overheadRate: 14, warrantyReservePct: 3, quoteGdThreshold: 50_000_000, gdSignLimit: 250_000_000, hdtvThreshold: 500_000_000 }
 const opts = { hasBroker: false, isRenewal: false, warranty: false, vatRate: 8, level: 'MID' as const }
 
 describe('giá bán, lãi lỗ của dự toán (số mẫu giao diện KCN Dốc Đá Trắng, Ken duyệt 20/12/2026)', () => {

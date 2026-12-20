@@ -34,7 +34,7 @@ export const estimateView = cache(async (id: string) => {
   const segment = e.segment ?? e.opportunity?.segment ?? (await prisma.segment.findUnique({ where: { id: DEFAULT_ESTIMATE_SEGMENT } }))
   const level: QuickLevel = (QUICK_LEVELS as readonly string[]).includes(e.priceLevel) ? (e.priceLevel as QuickLevel) : 'MID'
   const opts: PricingOptions = { hasBroker: e.hasBroker, isRenewal: e.isRenewal, warranty: e.warranty, vatRate: e.vatRate, level }
-  const settings = { overheadRate: company.overheadRate, quoteGdThreshold: company.quoteGdThreshold, gdSignLimit: company.gdSignLimit, hdtvThreshold: hdtvContractThreshold(company) }
+  const settings = { overheadRate: company.overheadRate, warrantyReservePct: company.warrantyReservePct, quoteGdThreshold: company.quoteGdThreshold, gdSignLimit: company.gdSignLimit, hdtvThreshold: hdtvContractThreshold(company) }
   const priceFor = (cost: number, statePrice?: number, testPrice?: number | null) => (segment ? estimatePricing(cost, segment, opts, settings, { statePrice, testPrice }) : null)
   const pricing = priceFor(summary.totals.direct, summary.totals.beforeVat)
   const items = itemSummaries(e.items, summary.lines, rates).map((g) => ({ ...g, pricing: priceFor(g.totals.direct, g.totals.beforeVat) }))

@@ -58,7 +58,7 @@ export function estimatePricing(
   extra: { statePrice?: number; testPrice?: number | null } = {},
 ): EstimatePricing {
   const warnings: QuickWarning[] = []
-  const analyze = (p: number) => analyzePrice(p, cost, segment, opts, settings.overheadRate)
+  const analyze = (p: number) => analyzePrice(p, cost, segment, opts, settings)
   const targetMargin = targetMarginFor(segment, opts.level)
   const scenarios: PricedScenario[] = []
   let floor: { price: number; reason: string } | null = null
@@ -69,7 +69,7 @@ export function estimatePricing(
   if (segment.floorMargin === null && segment.contributionFloor === null) warnings.push({ tone: 'warning', text: `Mảng "${segment.name}" chưa có biên lợi nhuận sàn: báo giá phải trình Giám đốc duyệt.` })
   if (cost <= 0) return { cost, targetMargin, floor, recommended, raisedToFloor, scenarios, warnings }
 
-  const f = floorPrice(cost, segment, opts, settings.overheadRate)
+  const f = floorPrice(cost, segment, opts, settings)
   if (f && 'error' in f) warnings.push({ tone: 'danger', text: f.error })
   else if (f) floor = f
   const push = (key: string, label: string, price: number, note?: string) => {
