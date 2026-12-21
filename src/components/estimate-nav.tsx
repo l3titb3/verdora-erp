@@ -39,6 +39,7 @@ export const ESTIMATE_NAV: { title: string; items: NavItem[] }[] = [
     title: 'IV. Hồ sơ',
     items: [
       { no: '9', label: 'Thông tin, phê duyệt, in, xuất', path: '/thong-tin' },
+      { no: '9B', label: 'Báo giá gửi khách', path: '/bao-gia-gui-khach' },
       { no: '10', label: 'Định mức, bảng giá', path: 'DANH_MUC' },
     ],
   },
@@ -48,7 +49,7 @@ const STEPS: { no: string; label: string; paths: string[] }[] = [
   { no: '1', label: 'Khối lượng', paths: ['', '/hang-muc', '/mau-cau-kien', '/doc-ban-ve'] },
   { no: '2', label: 'Giá vật tư, máy', paths: ['/vat-tu', '/can-cu-gia', '/van-chuyen', '/don-gia', '/bu-gia'] },
   { no: '3', label: 'Tổng hợp, giá bán', paths: ['/tong-hop', '/tong-muc-dau-tu', '/gia-ban', '/co-cau-gia', '/thuyet-minh'] },
-  { no: '4', label: 'Phê duyệt, in, xuất', paths: ['/thong-tin'] },
+  { no: '4', label: 'Phê duyệt, in, xuất', paths: ['/thong-tin', '/bao-gia-gui-khach'] },
 ]
 
 function href(id: string, path: string) {

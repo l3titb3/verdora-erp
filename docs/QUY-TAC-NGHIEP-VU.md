@@ -460,6 +460,14 @@ Mã: quy tắc `src/lib/rules/cad-text.ts`, `cad-plants.ts`, `cad-analysis.ts`, 
 
 - Migration `20261220170000_doc_ban_ve_cad` (thêm bảng `CadDrawing`, `CadSymbol`, không đổi dữ liệu cũ).
 
+## 8q. Danh mục nạp sẵn, báo giá gửi khách từ dự toán (Ken yêu cầu 21/12/2026)
+
+- Nạp danh mục mẫu (Định mức, bảng giá > thẻ Định mức): 18 mã định mức kèm hao phí, 49 tài nguyên, bảng giá nhân công, ca máy, vật liệu (đến hiện trường) và báo giá 16 loại cây, cỏ, cọc chống của Công ty TNHH Khát Vọng Trẻ Ninh Sơn, lấy nguyên văn file "11.11 Copy of Tien luong cay xanh.xls" (hồ sơ dự toán KCN Dốc Đá Trắng, bộ đối chiếu Ken đồng ý 18/12/2026). Dữ liệu: `src/lib/catalog/doc-da-trang-1111.ts`; quy tắc: `src/lib/rules/catalog-seed.ts`.
+- Tất cả nạp ở trạng thái nháp; bảng giá gắn văn bản "HSDT-DDT-11.11" mức xác minh C nên dự toán dùng sẽ có cảnh báo. Hao phí là số đơn vị tư vấn đã dùng, chưa đối chiếu phụ lục gốc TT 38/2026/TT-BXD. Phần đã có bỏ qua, tài nguyên trùng mã khác loại hoặc đơn vị thì dừng, không ghi đè. SB.82220 thuộc Phụ lục VI (phần sửa chữa), các mã khác Phụ lục II.
+- Giám đốc có nút duyệt tất cả định mức nháp, tất cả bảng giá nháp; lịch sử ghi từng mã, từng bảng.
+- Báo giá gửi khách (mục 9B của dự toán): phạm vi cả công trình hoặc từng hạng mục; mức giá chưa VAT chọn giữa giá khuyến nghị, giá sàn, giá cao, dự toán Nhà nước GXDTT hoặc nhập tay (lưu theo phạm vi). Đơn giá bán = chi phí trực tiếp một đơn vị x (mức giá / T của phạm vi), làm tròn theo bước 1, 100 hoặc 1.000 đồng; thành tiền = khối lượng x đơn giá. Đơn vị định mức có hệ số (100m3, 1m2) đổi về đơn vị gốc. Cộng các dòng có thể lệch mức giá đã chọn do làm tròn: màn hình hiện số lệch, không tự sửa. Quy tắc: `src/lib/rules/estimate-quote.ts`.
+- File Word theo bố cục báo giá chuẩn Ken chốt 15/12/2026 (Nút giao Ngọc Hội): Cộng, Thuế GTGT theo thuế suất của dự toán, Tổng cộng, Làm tròn đến nghìn, Bằng chữ, Ghi chú, khối ký Giám đốc, chân trang BM-KD-02. Dự toán chưa duyệt hoặc dùng bảng giá thử nghiệm thì in dòng cảnh báo không gửi khách.
+
 ## 9. Điểm còn chờ quyết định
 
 1. **Thủ quỹ.** Giám đốc quyết định 13/12/2026: lâu dài là nhân viên do Giám đốc bổ nhiệm, trước mắt Giám đốc giữ quỹ. Hồ sơ 01.1 (NQ Điều 3a) và 01.2 cần sửa cho thống nhất. Phần mềm chưa có sổ quỹ nên chưa bị ảnh hưởng.

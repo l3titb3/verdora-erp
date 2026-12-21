@@ -8,7 +8,8 @@ import { Checkbox, Field, FormGrid, Input, Select, Textarea } from '@/components
 import { formatDate } from '@/lib/rules/dates'
 import { cn } from '@/lib/cn'
 import { COST_RATE_KIND_LABEL, PRICE_TABLE_KIND_LABEL, RESOURCE_KIND_LABEL, VERIFY_LABEL } from '@/lib/labels'
-import { createNorm, createPriceTable, saveLegalBasis, saveResources, updateCostRate } from './actions'
+import { approveDraftNorms, approveDraftPriceTables, createNorm, createPriceTable, loadSeedCatalog, saveLegalBasis, saveResources, updateCostRate } from './actions'
+import { SEED_NORMS, SEED_PLANT_QUOTE, SEED_RESOURCES } from '@/lib/catalog/doc-da-trang-1111'
 
 export const metadata = { title: 'Định mức, bảng giá' }
 
@@ -27,6 +28,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams
   const tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as string) : 'van-ban'
   const edit = can.manageNorms(user)
+  const approve = can.approveEstimate(user)
   const q = sp.q?.trim()
 
   return (
@@ -45,8 +47,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       </nav>
       {tab === 'van-ban' && <LegalTab edit={edit} />}
       {tab === 'tai-nguyen' && <ResourceTab edit={edit} q={q} />}
-      {tab === 'dinh-muc' && <NormTab edit={edit} q={q} />}
-      {tab === 'bang-gia' && <PriceTab edit={edit} />}
+      {tab === 'dinh-muc' && <NormTab edit={edit} approve={approve} q={q} />}
+      {tab === 'bang-gia' && <PriceTab edit={edit} approve={approve} />}
       {tab === 'ty-le' && <RateTab edit={edit} />}
     </>
   )
@@ -149,7 +151,7 @@ async function ResourceTab({ edit, q }: { edit: boolean; q?: string }) {
   )
 }
 
-async function NormTab({ edit, q }: { edit: boolean; q?: string }) {
+async function NormTab({ edit, approve, q }: { edit: boolean; approve: boolean; q?: string }) {
   const [sets, norms] = await Promise.all([
     prisma.normSet.findMany({ orderBy: { code: 'asc' }, include: { legalBasis: { select: { code: true } } } }),
     prisma.norm.findMany({
@@ -159,11 +161,21 @@ async function NormTab({ edit, q }: { edit: boolean; q?: string }) {
       include: { normSet: { select: { code: true, referenceOnly: true } }, _count: { select: { components: true } } },
     }),
   ])
+  const drafts = approve ? await prisma.norm.count({ where: { status: 'NHAP', components: { some: {} } } }) : 0
   return (
     <div className="space-y-4">
       <Notice>
-        Hao phí nhập nguyên văn theo phụ lục định mức gốc (TT 38/2026/TT-BXD, QĐ 38/QĐ-BXD), không chép từ file của đơn vị tư vấn. Giám đốc đối chiếu bản gốc rồi duyệt; định mức đã duyệt bị khóa.
+        Hao phí phải khớp phụ lục định mức gốc (TT 38/2026/TT-BXD, QĐ 38/QĐ-BXD). Danh mục nạp sẵn từ file 11.11 là số đơn vị tư vấn đã dùng, nạp ở trạng thái nháp: Giám đốc đối chiếu bản gốc rồi duyệt; định mức đã duyệt bị khóa.
       </Notice>
+      {edit && <SeedCard />}
+      {approve && (
+        <Notice tone={drafts ? 'amber' : 'green'}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{drafts ? `${drafts} mã định mức nháp đang chờ duyệt. Dự toán chỉ dùng được mã đã duyệt.` : 'Không còn mã định mức nháp chờ duyệt.'}</span>
+            <ActionForm action={approveDraftNorms} submitLabel="Duyệt tất cả mã nháp" size="sm" variant="secondary" inline confirm={`Duyệt ${drafts} mã định mức nháp? Chỉ duyệt khi đã đối chiếu hao phí với phụ lục gốc. Định mức đã duyệt bị khóa.`} />
+          </div>
+        </Notice>
+      )}
       <Card title="Bộ định mức">
         <ul className="space-y-1 text-sm">
           {sets.map((s) => (
@@ -213,13 +225,22 @@ async function NormTab({ edit, q }: { edit: boolean; q?: string }) {
   )
 }
 
-async function PriceTab({ edit }: { edit: boolean }) {
+async function PriceTab({ edit, approve }: { edit: boolean; approve: boolean }) {
   const [tables, bases] = await Promise.all([
     prisma.priceTable.findMany({ orderBy: [{ kind: 'asc' }, { effectiveDate: 'desc' }], include: { legalBasis: { select: { code: true } }, _count: { select: { items: true } } } }),
     prisma.legalBasis.findMany({ orderBy: { code: 'asc' }, select: { id: true, code: true, title: true } }),
   ])
+  const drafts = approve ? tables.filter((t) => t.status === 'NHAP' && t._count.items > 0).length : 0
   return (
     <div className="space-y-4">
+      {approve && (
+        <Notice tone={drafts ? 'amber' : 'green'}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>{drafts ? `${drafts} bảng giá nháp đang chờ duyệt. Dự toán chỉ dùng được bảng đã duyệt.` : 'Không còn bảng giá nháp chờ duyệt.'}</span>
+            <ActionForm action={approveDraftPriceTables} submitLabel="Duyệt tất cả bảng nháp" size="sm" variant="secondary" inline confirm={`Duyệt ${drafts} bảng giá nháp? Bảng đã duyệt bị khóa; giá thay đổi thì lập bảng mới.`} />
+          </div>
+        </Notice>
+      )}
       <Notice tone="indigo">
         Giá lưu chưa VAT. Bảng đã duyệt bị khóa; khi Sở Xây dựng công bố giá tháng mới hoặc nhà cung cấp báo giá lại thì lập bảng mới. Bảng thử nghiệm (ví dụ số liệu file 11.11 Dốc Đá Trắng) chỉ để kiểm tra phần mềm; dự toán dùng bảng này in dòng cảnh báo.
       </Notice>
@@ -265,6 +286,29 @@ async function PriceTab({ edit }: { edit: boolean }) {
         </Card>
       )}
     </div>
+  )
+}
+
+/** Nạp sẵn danh mục từ file 11.11 Dốc Đá Trắng: người dùng không cần nhớ mã định mức */
+async function SeedCard() {
+  const codes = SEED_NORMS.map((n) => n.code)
+  const have = await prisma.norm.count({ where: { code: { in: codes } } })
+  return (
+    <Card title="Nạp sẵn danh mục mẫu (không cần nhớ mã)">
+      <p className="text-sm">
+        Nạp một lần {SEED_NORMS.length} mã định mức kèm hao phí (đào hố, phá đá, xúc và vận chuyển đất đá, bê tông, ván khuôn, cốt thép, gia công lắp dựng khung giàn, sơn), {SEED_RESOURCES.length} tài nguyên, bảng giá nhân công, ca máy, vật liệu và báo giá {SEED_PLANT_QUOTE.items.length} loại cây, cỏ, cọc chống từ hồ sơ dự toán KCN Dốc Đá Trắng (file 11.11).
+        Sau khi nạp, ô chọn mã ở màn hình Dự toán hạng mục và Mẫu cấu kiện hiện sẵn tên công tác; dán bảng khối lượng chỉ cần đúng mã như file tư vấn.
+      </p>
+      <p className="mt-2 text-xs text-muted">
+        Tất cả ở trạng thái nháp, chưa dùng được cho đến khi Giám đốc duyệt. Hao phí, giá là số đơn vị tư vấn đã dùng, chưa đối chiếu phụ lục gốc TT 38/2026 và công bố giá của Sở Xây dựng; giá vật liệu đã gồm cước đến hiện trường Dốc Đá Trắng.
+        Phần đã có thì bỏ qua, không ghi đè. {have ? `Đã có ${have}/${codes.length} mã trong danh mục.` : ''}
+      </p>
+      <ActionForm action={loadSeedCatalog} submitLabel="Nạp danh mục mẫu" size="sm" className="mt-3">
+        <Field label="Ngày áp dụng của giá trong file 11.11" required hint="File không ghi ngày; mặc định ngày 11/11/2026 suy theo tên file, sửa nếu biết ngày đúng">
+          <Input type="date" name="effectiveDate" defaultValue="2026-11-11" className="max-w-48" />
+        </Field>
+      </ActionForm>
+    </Card>
   )
 }
 

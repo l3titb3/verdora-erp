@@ -1382,6 +1382,8 @@ model Estimate {
   warranty        Boolean         @default(false)
   /// Tổng mức đầu tư tham khảo: { [khoản]: { amount, note } } nhập tay, chi phí xây dựng lấy từ dự toán
   investorCosts   Json?
+  /// Thông số báo giá gửi khách lập từ dự toán (mức giá, cách trình bày, ghi chú): xem src/lib/rules/estimate-quote.ts
+  quoteDoc        Json?
   /// Lưu trữ khi dự toán đã hoàn thành (đã duyệt hoặc đã thay thế): ẩn khỏi danh sách đang dùng, chỉ xem; mở lại được
   archivedAt      DateTime?
   archivedById    String?

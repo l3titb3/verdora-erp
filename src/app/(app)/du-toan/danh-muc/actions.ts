@@ -11,6 +11,8 @@ import { bool, num, str, type ActionState } from '@/lib/action'
 import { parseDateOnly } from '@/lib/rules/dates'
 import { roundVnd } from '@/lib/rules/money'
 import { parseComponentLines, parseDecimal } from '@/lib/rules/estimate'
+import { planCatalogSeed, seedPriceRows } from '@/lib/rules/catalog-seed'
+import { SEED_NORMS, SEED_PLANT_QUOTE, SEED_PRICES, SEED_RESOURCES, SEED_SOURCE } from '@/lib/catalog/doc-da-trang-1111'
 
 const NO_RIGHT = 'Chỉ Giám đốc, PGĐ Kỹ thuật - Thi công nhập định mức, bảng giá'
 const KINDS: ResourceKind[] = ['VL', 'NC', 'MAY']
@@ -300,4 +302,121 @@ export async function updateCostRate(id: string, _prev: ActionState, fd: FormDat
   })
   refresh()
   return { ok: 'Đã lưu' }
+}
+
+/** Văn bản căn cứ của bảng giá nạp sẵn: hồ sơ tư vấn, mức xác minh C (dự toán dùng sẽ có cảnh báo) */
+const SEED_BASIS = {
+  code: 'HSDT-DDT-11.11',
+  title: 'Hồ sơ dự toán KCN Dốc Đá Trắng của đơn vị tư vấn (file "11.11 Copy of Tien luong cay xanh.xls")',
+  issuer: 'Đơn vị tư vấn lập dự toán',
+  note: 'Giá nhân công, ca máy, vật liệu (đến hiện trường) và hao phí đơn vị tư vấn đã dùng. Chưa đối chiếu công bố giá của Sở Xây dựng và phụ lục gốc TT 38/2026/TT-BXD.',
+}
+const SEED_TABLE_NAMES = {
+  NHAN_CONG: 'Giá nhân công theo hồ sơ dự toán KCN Dốc Đá Trắng (file 11.11)',
+  CA_MAY: 'Giá ca máy theo hồ sơ dự toán KCN Dốc Đá Trắng (file 11.11)',
+  VAT_LIEU: 'Giá vật liệu đến hiện trường KCN Dốc Đá Trắng (file 11.11)',
+  BAO_GIA: 'Báo giá cây xanh Khát Vọng Trẻ Ninh Sơn (file 11.11)',
+} as const
+
+/**
+ * Nạp sẵn danh mục từ file 11.11 (Ken yêu cầu 21/12/2026): 49 tài nguyên, 18 mã định mức kèm hao phí, 3 bảng giá
+ * nhân công, ca máy, vật liệu và báo giá cây xanh 16 dòng. Tất cả ở trạng thái nháp; Giám đốc đối chiếu rồi duyệt.
+ * Chạy lại được: phần đã có thì bỏ qua, không ghi đè.
+ */
+export async function loadSeedCatalog(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.manageNorms(user)) return { error: NO_RIGHT }
+  const effectiveDate = parseDateOnly(str(fd, 'effectiveDate'))
+  if (!effectiveDate) return { error: 'Chọn ngày áp dụng của giá trong file 11.11' }
+  const [resources, norms, sets, tables] = await Promise.all([
+    prisma.costResource.findMany({ where: { code: { in: SEED_RESOURCES.map((r) => r.code).concat(SEED_PLANT_QUOTE.items.map((i) => i[0])) } }, select: { id: true, code: true, kind: true, unit: true } }),
+    prisma.norm.findMany({ where: { code: { in: SEED_NORMS.map((n) => n.code) } }, select: { code: true, normSet: { select: { code: true } } } }),
+    prisma.normSet.findMany({ select: { id: true, code: true } }),
+    prisma.priceTable.findMany({ where: { name: { in: Object.values(SEED_TABLE_NAMES) } }, select: { name: true } }),
+  ])
+  const plantResources = SEED_PLANT_QUOTE.items.map(([code, name, unit]) => ({ code, name, unit, kind: 'VL' as const }))
+  const plan = planCatalogSeed(
+    { resources: [...SEED_RESOURCES, ...plantResources], norms: SEED_NORMS },
+    { resources, norms: norms.map((n) => ({ setCode: n.normSet.code, code: n.code })), setCodes: sets.map((s) => s.code) },
+  )
+  if (plan.errors.length) return { error: plan.errors.slice(0, 3).join('; ') }
+  const doneTables = new Set(tables.map((t) => t.name))
+  const counts = { resources: plan.newResources.length, norms: plan.newNorms.length, tables: 0 }
+  await prisma.$transaction(async (tx) => {
+    const basis = await tx.legalBasis.upsert({ where: { code: SEED_BASIS.code }, create: { ...SEED_BASIS, verify: 'C' }, update: {} })
+    if (plan.newResources.length) await tx.costResource.createMany({ data: plan.newResources })
+    const ids = new Map((await tx.costResource.findMany({ where: { code: { in: [...SEED_RESOURCES, ...plantResources].map((r) => r.code) } }, select: { id: true, code: true } })).map((r) => [r.code, r.id]))
+    const setId = new Map(sets.map((s) => [s.code, s.id]))
+    for (const n of plan.newNorms) {
+      await tx.norm.create({
+        data: {
+          normSetId: setId.get(n.setCode)!,
+          code: n.code,
+          name: n.name,
+          unit: n.unit,
+          note: `Nạp sẵn từ ${SEED_SOURCE}, ${n.source}. Hao phí theo hồ sơ tư vấn, chưa đối chiếu phụ lục gốc TT 38/2026/TT-BXD.`,
+          enteredById: user.id,
+          components: { create: n.components.map(([code, quantity], i) => ({ resourceId: ids.get(code)!, quantity, sortOrder: i })) },
+        },
+      })
+    }
+    const tableSpecs: Array<{ kind: PriceTableKind; rows: { code: string; price: number }[] }> = [
+      { kind: 'NHAN_CONG', rows: seedPriceRows(SEED_PRICES.NC) },
+      { kind: 'CA_MAY', rows: seedPriceRows(SEED_PRICES.MAY) },
+      { kind: 'VAT_LIEU', rows: seedPriceRows(SEED_PRICES.VL) },
+      { kind: 'BAO_GIA', rows: seedPriceRows(SEED_PLANT_QUOTE.items.map((i) => [i[0], i[3]])) },
+    ]
+    for (const t of tableSpecs) {
+      const name = SEED_TABLE_NAMES[t.kind]
+      if (doneTables.has(name)) continue
+      const quote = t.kind === 'BAO_GIA'
+      await tx.priceTable.create({
+        data: {
+          name,
+          kind: t.kind,
+          legalBasisId: quote ? null : basis.id,
+          supplier: quote ? SEED_PLANT_QUOTE.supplier : null,
+          quoteRef: quote ? 'Theo file 11.11, sheet Công trình' : null,
+          includes: quote ? SEED_PLANT_QUOTE.includes : null,
+          effectiveDate,
+          note: quote ? `Nạp sẵn từ ${SEED_SOURCE}; tên cây giữ nguyên văn file` : `Nạp sẵn từ ${SEED_SOURCE}${t.kind === 'VAT_LIEU' ? '; giá đã gồm cước đến hiện trường Dốc Đá Trắng, công trình khác cần lập bảng mới' : ''}`,
+          createdById: user.id,
+          items: { create: t.rows.map((r) => ({ resourceId: ids.get(r.code)!, price: r.price })) },
+        },
+      })
+      counts.tables++
+    }
+    await audit(tx, { userId: user.id, action: 'NAP_DANH_MUC_MAU', entity: 'Norm', entityId: '-', detail: `${SEED_SOURCE}: ${counts.resources} tài nguyên, ${counts.norms} định mức, ${counts.tables} bảng giá` })
+  })
+  refresh()
+  if (!counts.resources && !counts.norms && !counts.tables) return { ok: 'Danh mục đã nạp từ trước, không có gì mới' }
+  return { ok: `Đã nạp ${counts.resources} tài nguyên, ${counts.norms} mã định mức, ${counts.tables} bảng giá (nháp). Giám đốc đối chiếu rồi duyệt.` }
+}
+
+/** Duyệt một lần mọi định mức nháp đã có hao phí (Giám đốc), ghi lịch sử từng mã */
+export async function approveDraftNorms(): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveEstimate(user)) return { error: 'Chỉ Giám đốc duyệt định mức' }
+  const drafts = await prisma.norm.findMany({ where: { status: 'NHAP', components: { some: {} } }, select: { id: true, code: true, enteredById: true } })
+  if (!drafts.length) return { error: 'Không có định mức nháp nào có hao phí' }
+  await prisma.$transaction(async (tx) => {
+    await tx.norm.updateMany({ where: { id: { in: drafts.map((d) => d.id) } }, data: { status: 'DA_DUYET', approvedById: user.id, approvedAt: new Date() } })
+    for (const d of drafts) await audit(tx, { userId: user.id, action: 'DUYET', entity: 'Norm', entityId: d.id, detail: d.enteredById === user.id ? `${d.code}: tự nhập, tự duyệt (duyệt hàng loạt)` : `${d.code} (duyệt hàng loạt)` })
+  })
+  refresh()
+  return { ok: `Đã duyệt ${drafts.length} mã định mức` }
+}
+
+/** Duyệt một lần mọi bảng giá nháp đã có dòng giá (Giám đốc), ghi lịch sử từng bảng */
+export async function approveDraftPriceTables(): Promise<ActionState> {
+  const user = await requireUser()
+  if (!can.approveEstimate(user)) return { error: 'Chỉ Giám đốc duyệt bảng giá' }
+  const drafts = await prisma.priceTable.findMany({ where: { status: 'NHAP', items: { some: {} } }, select: { id: true, name: true, createdById: true } })
+  if (!drafts.length) return { error: 'Không có bảng giá nháp nào có dòng giá' }
+  await prisma.$transaction(async (tx) => {
+    await tx.priceTable.updateMany({ where: { id: { in: drafts.map((d) => d.id) } }, data: { status: 'DA_DUYET', approvedById: user.id, approvedAt: new Date() } })
+    for (const d of drafts) await audit(tx, { userId: user.id, action: 'DUYET', entity: 'PriceTable', entityId: d.id, detail: d.createdById === user.id ? `${d.name}: tự lập, tự duyệt (duyệt hàng loạt)` : `${d.name} (duyệt hàng loạt)` })
+  })
+  refresh()
+  return { ok: `Đã duyệt ${drafts.length} bảng giá` }
 }
